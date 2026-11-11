@@ -16,6 +16,7 @@ tools:
   judge_log         按日志文本判定(rc 不可信纪律)
   mesh_refine       PanaPara 并行四面体网格细化(plan/run/convert, 2026-10-25)
   mesh_check        .inp 节点/单元计数与 ×8^n 核对
+  cad_build         参数化 CAD 建模(build123d: ABH管/穿孔板/法兰管→STP, 2026-11-11)
 """
 import json
 import os
@@ -40,6 +41,19 @@ PROTOCOL = '2024-11-05'
 SERVER_INFO = {'name': 'simlib-mcp', 'version': '0.2.0'}
 
 TOOLS = [
+    {
+        'name': 'cad_build',
+        'description': '参数化 CAD 建模(build123d),一次调用=一个完整 STP 零件。'
+                       '模板: abh_duct=幂律变截面管(ABH声学黑洞轮廓,实心;L/r_start/r_end/exponent/n_sections), '
+                       'plate_holes=穿孔板方阵(w/h/t/hole_d/nx/ny/margin), flange_duct=法兰直管(L/d_main/d_flange/t_flange)。'
+                       '单位米。复杂自由几何走 quest_run 跑 build123d 脚本(本工具管参数化常用件)。',
+        'inputSchema': {'type': 'object', 'properties': {
+            'template': {'type': 'string', 'enum': ['abh_duct', 'plate_holes', 'flange_duct']},
+            'params': {'type': 'object', 'description': '模板参数字典(键见 template 描述)'},
+            'out_dir': {'type': 'string', 'default': 'out/cad'},
+            'name': {'type': 'string', 'description': '文件名前缀'}},
+            'required': ['template']},
+    },
     {
         'name': 'comsol_k',
         'description': 'COMSOL 数据反推专用波数 k=2*pi*f/(c0*(1+i*eta))(正分支)。'
@@ -407,6 +421,18 @@ def handle_tool_call(name, args):
         from view3d import clean
         return json.dumps(clean(args['name'], bool(args.get('confirm', False))),
                           ensure_ascii=False, indent=2)
+    if name == 'cad_build':
+        try:
+            from .cad_build import build as _cad_build
+        except ImportError:
+            from cad_build import build as _cad_build
+        template = args.get('template', '')
+        params = args.get('params') or {}
+        out_dir = args.get('out_dir') or 'out/cad'
+        nm = args.get('name') or template
+        result = _cad_build(template, params, out_dir=out_dir, name=nm)
+        return {'tool': name, 'result': result}
+
     if name == 'mesh_refine':
         from panamesh import plan_refine, run_refine, convert_results
         mode = str(args.get('mode', 'plan'))
