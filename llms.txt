@@ -5,6 +5,8 @@
 ## Install
 - `pip install cae-lanes`
 - MCP config: {"mcpServers":{"cae-lanes":{"command":"cae-lanes-mcp"}}}
+- Optional extras: `cae-lanes[cad]` (build123d), `cae-lanes[creo]` (creopyson), `cae-lanes[diagrams]` (pymupdf, playwright)
+- Check your machine: `cae-lanes-doctor` (reports missing paths / optional deps / env vars to set)
 - Python >= 3.9; zero-dependency stdio MCP server
 
 ## Tools (20)

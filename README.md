@@ -76,7 +76,7 @@ Screenshot from the remote 3D viewer (`view3d`). 中文：远程 3D 查看器里
 
 ```bash
 pip install cae-lanes          # or: pip install -e .  (from source)
-# config: edit cae_lanes/config.py or set CAE_* env vars
+# config: cae-lanes-doctor   (shows which CAE_* env vars to set)
 
 cae-lanes-mcp                  # MCP stdio server (console entry point)
 # CLI demos (run from a checkout: git clone ... && cd cae-lanes/cae_lanes)
@@ -101,6 +101,47 @@ print(health_check(3, [1, 2, 3], A=[0.1, 0.2, 1.0]))
 `health_check` is one of the guardrails: it flags the "A == 1.0000" pathological case before you trust the numbers.
 The heavy lanes need the real software (COMSOL, Abaqus, Creo — see Prerequisites per lane). Without them you can
 still use `comsol_k`, `comsol_health`, `judge_log`, `mesh_check`, the diagram tools and the viewer tools.
+
+## Configuration
+
+All paths live in `cae_lanes/config.py` and can be overridden with environment variables (`CAE_*`).
+After installing, run `cae-lanes-doctor` to see which tools are usable on your machine and which variable to set:
+
+```bash
+cae-lanes-doctor
+```
+
+| Env var | What it sets | Default (author's Windows layout) |
+|---|---|---|
+| `CAE_COMSOL_ROOT` | COMSOL install root (derives `bin/win64/comsolbatch.exe` and the bundled `javac`) | `D:\COMSOL64\Multiphysics` |
+| `CAE_COMSOL_WORKDIR` | COMSOL working directory | `D:\comsol_work` |
+| `CAE_ABAQUS_WS` | Abaqus workspace root (runners / decks) | *(empty)* |
+| `CAE_ABAQUS_RUN` | Abaqus run root (where `.odb` files land; needs a big disk) | `D:\temp\abaqus_batch` |
+| `CAE_PY3` | Python 3 interpreter used for analysis-side scripts | `D:\python\python.exe` |
+| `CAE_TORCH_PY3` | Python 3 with torch (optional) | *(empty)* |
+| `CAE_CREO_ROOT` | Creo install root | `D:\PTC\Creo 12.4.0.0` |
+| `CAE_CREO_EXE` | Creo executable (default derived from `CAE_CREO_ROOT`) | `<root>\Parametric\bin\parametric.exe` |
+| `CAE_CREOSON_DIR` | creoson directory | `~/dsh-plugins/creoson` |
+| `CAE_CREOSON_PORT` | creoson port | `9056` |
+| `CAE_VIEW3D_ROOT` | view3d viewer root | `D:\view3d` |
+| `CAE_VIEW3D_PORT` | view3d viewer port | `8178` |
+| `CAE_PANA_ROOT` | PanaParaMesher (`parallel_tetmesh`) root | `D:\parallel_tetmesh\parallel_tetmesh` |
+| `CAE_PANA_MPIEXEC` | MPI launcher (must be on PATH) | `mpiexec` |
+| `CAE_PANA_WORK` | PanaPara scratch root (must be ASCII) | `D:\panamesh` |
+
+If a path is wrong the lane cannot find its executable — run `cae-lanes-doctor` to see which variable to set.
+The pure-Python helpers (`comsol_k`, `comsol_health`, `judge_log`, `mesh_check`) need no paths at all.
+
+### Optional extras
+
+The base install is dependency-free. Install only the extras you use:
+
+| Extra | Installs | Enables |
+|---|---|---|
+| `cae-lanes[cad]` | `build123d` | `builder` lane / `cad_build` MCP tool (OpenCASCADE parametric CAD) |
+| `cae-lanes[creo]` | `creopyson` | `creo` lane |
+| `cae-lanes[diagrams]` | `pymupdf`, `playwright` | `tikz_flow` PNG export (needs a TeX toolchain) / `render_mermaid` (needs Edge) |
+| `cae-lanes[all]` | all of the above | |
 
 ## MCP server (stdio, zero dependencies)
 

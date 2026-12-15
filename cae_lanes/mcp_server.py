@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-simlib-mcp: COMSOL/ABAQUS 已验证通路的薄 MCP 壳(stdio, 纯标准库, 零依赖)
+cae-lanes-mcp: cae-lanes 的 MCP 壳（stdio，纯标准库，零依赖）(stdio, 纯标准库, 零依赖)
 架构(2026-10-07 定稿): 轻操作直答, 重操作只造命令转派 quest 车道——不在本进程跑求解。
 
 tools:
@@ -38,252 +38,218 @@ if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 
 PROTOCOL = '2024-11-05'
-SERVER_INFO = {'name': 'simlib-mcp', 'version': '0.2.0'}
+try:
+    from importlib.metadata import version as _pkg_version
+    _CAE_VERSION = _pkg_version('cae-lanes')
+except Exception:
+    _CAE_VERSION = '0.3.5'
+SERVER_INFO = {'name': 'cae-lanes', 'version': _CAE_VERSION}
 
-TOOLS = [
-    {
-        'name': 'cad_build',
-        'description': '参数化 CAD 建模(build123d),一次调用=一个完整 STP 零件。'
-                       '模板: abh_duct=幂律变截面管(ABH声学黑洞轮廓,实心;L/r_start/r_end/exponent/n_sections), '
-                       'plate_holes=穿孔板方阵(w/h/t/hole_d/nx/ny/margin), flange_duct=法兰直管(L/d_main/d_flange/t_flange)。'
-                       '单位米。复杂自由几何走 quest_run 跑 build123d 脚本(本工具管参数化常用件)。',
-        'inputSchema': {'type': 'object', 'properties': {
-            'template': {'type': 'string', 'enum': ['abh_duct', 'plate_holes', 'flange_duct']},
-            'params': {'type': 'object', 'description': '模板参数字典(键见 template 描述)'},
-            'out_dir': {'type': 'string', 'default': 'out/cad'},
-            'name': {'type': 'string', 'description': '文件名前缀'}},
-            'required': ['template']},
-    },
-    {
-        'name': 'comsol_k',
-        'description': 'COMSOL 数据反推专用波数 k=2*pi*f/(c0*(1+i*eta))(正分支)。'
-                       '不要用 FEM 侧的 k 拟合 COMSOL 数据(共轭分支事故)。',
-        'inputSchema': {'type': 'object', 'properties': {
-            'f': {'type': 'number', 'description': '频率 Hz'},
-            'c0': {'type': 'number', 'default': 340.0},
-            'eta': {'type': 'number', 'default': 0.05}},
-            'required': ['f']},
-    },
-    {
-        'name': 'comsol_read_csv',
-        'description': '解析 COMSOL Data export csv(表头驱动, 2 参数列+每频点 4 列), '
-                       '返回频序/行数/逐频 |p| 统计与 x,y 范围。',
-        'inputSchema': {'type': 'object', 'properties': {
-            'path': {'type': 'string'}}, 'required': ['path']},
-    },
-    {
-        'name': 'comsol_solve_cmd',
-        'description': '生成 2D 无支管求解的 quest_run 命令(重活转派 quest, 本工具不执行)。'
-                       '返回 cmd/cwd/success 判据词。',
-        'inputSchema': {'type': 'object', 'properties': {
-            'name': {'type': 'string'}, 'L': {'type': 'number', 'default': 0.75},
-            'H': {'type': 'number', 'default': 0.15},
-            'freqs': {'type': 'string', 'description': '逗号分隔', 'default': '150,450,900'},
-            'mesh': {'type': 'integer', 'default': 1, 'description': 'N 越小越细'},
-            'c0': {'type': 'number', 'default': 340.0},
-            'eta': {'type': 'number', 'default': 0.05},
-            'python': {'type': 'string', 'default': ''},
-            'cwd': {'type': 'string', 'default': ''}},
-            'required': ['name']},
-    },
-    {
-        'name': 'comsol_eval_snippet',
-        'description': '生成 COMSOL 结果取数 Java 段(手册 §8.2 唯一确认可用路径, '
-                       'numerical().create(tag,"EvalGlobal") + getReal() + stdout)。'
-                       '数值只走 stdout(SecurityManager 拒 Java 写盘); 每行<=20 个数'
-                       '(quest 日志 ~300 字符截断会静默丢数据)。死路: numeric() 不存在/'
-                       'mph 里不能 create("Table")/getEigenvalues 不存在。',
-        'inputSchema': {'type': 'object', 'properties': {
-            'exprs': {'type': 'array', 'items': {'type': 'string'},
-                      'description': '表达式列表, 如 ["abs(ta.S11)"] — 物理场 tag 是 ta 不是 acpr'},
-            'tag': {'type': 'string', 'default': 'ev1'},
-            'data': {'type': 'string', 'default': 'dset1'}},
-            'required': ['exprs']},
-    },
-    {
-        'name': 'comsol_eig',
-        'description': '黏热特征值口径换算(§8.6): f=|Im|/2pi(曾误用 |Im| 高估 2pi 倍), '
-                       '衰减=-|Re|(1/s), Q=pi*f/|Re|。硬壁 TWA 无数值耗散, 可作零耗散基线。',
-        'inputSchema': {'type': 'object', 'properties': {
-            're': {'type': 'array', 'items': {'type': 'number'}},
-            'im': {'type': 'array', 'items': {'type': 'number'}}},
-            'required': ['re', 'im']},
-    },
-    {
-        'name': 'comsol_health',
-        'description': '取数前自检(§10.4 六条): A 恰为 1.0000=病态作废/|S11| 负值=无效/'
-                       '频点数不足/单元数与 hmax 档位偏离/细网格(>17万)须一频点一进程。'
-                       'SUSPECT 的数字不得作为物理结论引用; 报绝对 A 必标 hmax。',
-        'inputSchema': {'type': 'object', 'properties': {
-            'freqs_expected': {'type': 'integer'},
-            'freqs_got': {'type': 'array', 'items': {'type': 'number'}},
-            's11': {'type': 'array', 'items': {'type': 'number'},
-                    'description': '各频点 |S11|'},
-            'a': {'type': 'array', 'items': {'type': 'number'},
-                  'description': '各频点 A=1-|S11|^2(或频均 A)'},
-            'n_elems': {'type': 'integer'},
-            'hmax': {'type': 'number'},
-            'solve_ok': {'type': 'boolean', 'default': True},
-            'one_proc_per_freq': {'type': 'boolean',
-                                  'description': '细网格是否一频点一进程(未知可不传)'}},
-            'required': ['freqs_expected', 'freqs_got']},
-    },
-    {
-        'name': 'creo_cmd',
-        'description': '构建 Creo 操作命令（重活转派 quest_run, 判据词已内置）。op∈ensure/smoke/open/'
-                       'export-step/params-set/dims-set/mass。Creo 经 creoson(9056)+J-Link 连 GUI 实例; '
-                       '参数化模板姿势: open→dims-set(改参+regen)→mass(体积断言)→export-step。'
-                       '注意: 模板须预建尺寸参数; 导出主名≤31字符(库内置护栏)。',
-        'inputSchema': {'type': 'object', 'properties': {
-            'op': {'type': 'string', 'enum': ['ensure', 'smoke', 'open', 'export-step',
-                                              'params-set', 'dims-set', 'mass']},
-            'file': {'type': 'string', 'description': 'op=open: 纯文件名(x.prt)'},
-            'dirname': {'type': 'string', 'description': 'op=open/export-step: 目录'},
-            'stem': {'type': 'string', 'description': 'op=export-step: 导出主名(≤31字符)'},
-            'kv': {'type': 'string', 'description': "op=params-set/dims-set: 'K=V,K=V' 形式"},
-            'regen': {'type': 'boolean', 'default': True}},
-            'required': ['op']},
-    },
-    {
-        'name': 'creo_status',
-        'description': '在线秒查 creoson(9056)/Creo 存活（不拉起、不改状态）。重操作用 creo_cmd 转派。',
-        'inputSchema': {'type': 'object', 'properties': {}},
-    },
-    {
-        'name': 'abaqus_check',
-        'description': 'py2.7 静态检查: extract 侧脚本禁 flush= 与 print 内非 ASCII。',
-        'inputSchema': {'type': 'object', 'properties': {
-            'script': {'type': 'string', 'description': '绝对或相对 abaqus_batch 的脚本名'},
-            'ws_root': {'type': 'string',
-                        'default': ''}},
-            'required': ['script']},
-    },
-    {
-        'name': 'abaqus_disk',
-        'description': '检查 ABAQUS 运行根(D:\\temp\\abaqus_batch 所在盘)可用空间。',
-        'inputSchema': {'type': 'object', 'properties': {
-            'min_free_gb': {'type': 'number', 'default': 20.0}}},
-    },
-    {
-        'name': 'abaqus_cmd',
-        'description': '构建四段式命令(gen/run/extract/analyze)。返回 RunSpec(cmd/cwd/'
-                       'success_keywords/quest 提示); run 段必须经 quest 派发(沙箱 WMI 必死)。',
-        'inputSchema': {'type': 'object', 'properties': {
-            'stage': {'type': 'string', 'enum': ['gen', 'run', 'extract', 'analyze']},
-            'runner': {'type': 'string', 'description': 'gen/run 段脚本名, 如 run_palm_geom.py'},
-            'harness': {'type': 'string', 'description': 'analyze 段 ml/ 下的 harness 名'},
-            'tags': {'type': 'string', 'description': '逗号分隔, 不要带引号'},
-            'slots': {'type': 'integer'}, 'cpus': {'type': 'integer'},
-            'mem_floor_gb': {'type': 'integer'},
-            'extract_script': {'type': 'string', 'default': 'extract_fields.py'},
-            'args': {'type': 'array', 'items': {'type': 'string'}}},
-            'required': ['stage']},
-    },
-    {
-        'name': 'view3d_drop',
-        'description': '投递仿真产物到手机 3D 查看器（复制进 view3d/inbox, autodrop 自动转换, '
-                       '手机刷新即看）。支持: .odb→动画包(分钟级, abaqus 后台导出) / .stp/.step→stl / '
-                       '.vtk/.vtu 同名_N 序列→动画包(COMSOL 多时间步) / .bdf/.nas→stl / '
-                       '.stl/.ply/.glb 直入。path 支持 glob 通配(序列传 demo_*.vtk)与目录; '
-                       'alias 仅单文件时换名。在线执行(本地复制秒级); 服务须在跑(8178), '
-                       'odb 类投完用 view3d_list 查进度。',
-        'inputSchema': {'type': 'object', 'properties': {
-            'path': {'type': 'string', 'description': '源文件/glob/目录 绝对路径'},
-            'alias': {'type': 'string', 'description': '入库显示名(含扩展名, 仅单文件)'}},
-            'required': ['path']},
-    },
-    {
-        'name': 'view3d_list',
-        'description': '查看器全景: 在途转换(inbox 未转出, 含 vtk 序列分组与帧数) / '
-                       '已入库模型(大小/是否动画包/溯源源文件) / autodrop 最近失败。'
-                       '返回手机访问 URL。pattern 对模型名做包含过滤。',
-        'inputSchema': {'type': 'object', 'properties': {
-            'pattern': {'type': 'string', 'default': ''}},
-            'required': []},
-    },
-    {
-        'name': 'view3d_clean',
-        'description': '删除查看器条目: models 产物 + inbox 源 + 溯源记录一起删 '
-                       '（只删一边 autodrop 会重新转出来）。confirm=false 干跑列清单, '
-                       'true 执行。name 给 models 里的产物名或源文件 stem。',
-        'inputSchema': {'type': 'object', 'properties': {
-            'name': {'type': 'string'},
-            'confirm': {'type': 'boolean', 'default': False}},
-            'required': ['name']},
-    },
-    {
-        'name': 'mesh_refine',
-        'description': 'PanaParaMesher 并行四面体网格细化(parallel_tetmesh, 大连理工 LGPL): '
-                       '粗网格 .inp → METIS 分区 + MS-MPI 并行 h-refinement(每级单元×8) → '
-                       '分区 .inp(界面节点已同步, 无需合并)。粗网格用 HyperMesh/Gmsh/Patran 等导出。'
-                       'mode=plan(默认): 校验+估规模+写 ctrl.json, 返回 quest_run 命令(重活转派); '
-                       'mode=run: 小网格(输出≤200万单元)在线直跑含转换与校验; '
-                       'mode=convert: quest 跑完后把分区二进制(*_rst_.refined_json)转可视化 part<i>.inp。'
-                       '工作区强制 ASCII(默认 D:/panamesh/<stem>/), 中文路径源文件自动拷入。'
-                       'numSubdivision 每加 1 单元×8; 64GB 单机建议输出≤1.5亿。',
-        'inputSchema': {'type': 'object', 'properties': {
-            'inp_file': {'type': 'string', 'description': '粗网格 .inp 绝对路径(C3D4 四面体)'},
-            'mode': {'type': 'string', 'enum': ['plan', 'run', 'convert'], 'default': 'plan'},
-            'out_dir': {'type': 'string', 'description': '工作区(ASCII); 缺省 D:/panamesh/<stem>/'},
-            'num_subdivision': {'type': 'integer', 'default': 1, 'description': '细化级数, 单元×8^n'},
-            'num_partition': {'type': 'integer', 'description': '分区数(≥numCore, 多分区降内存峰值)'},
-            'num_core': {'type': 'integer', 'description': 'MPI 进程数; 缺省 min(8, cpu/2)'},
-            'num_smooth': {'type': 'integer', 'default': 0, 'description': '光顺迭代次数'},
-            'par_metis': {'type': 'integer', 'default': 0, 'description': '1=ParMETIS 并行分区(大规模)'},
-            'output_int_type': {'type': 'integer', 'default': 0,
-                                'description': '0=全局唯一节点ID(可视化友好); 1=分区局部ID(超大规模)'},
-            'export_inp': {'type': 'integer', 'default': 1}},
-            'required': ['inp_file']},
-    },
-    {
-        'name': 'mesh_check',
-        'description': '.inp 网格计数: 数 *NODE/*ELEMENT 行, 支持单文件/目录/glob 通配'
-                       '(part*.inp 分区序列)。可选 expect_elements 对总量核对(±5%)——'
-                       '细化后名义总量 = 粗网格单元数 × 8^numSubdivision。',
-        'inputSchema': {'type': 'object', 'properties': {
-            'paths': {'type': 'array', 'items': {'type': 'string'},
-                      'description': '.inp 路径或 glob 列表'},
-            'expect_elements': {'type': 'integer'}},
-            'required': ['paths']},
-    },
-    {
-        'name': 'judge_log',
-        'description': '按日志文本判定成功/失败(abaqus rc 不可信纪律): 命中关键词=ok; '
-                       '出现 Abaqus Error/Traceback/getWMI=failed; 其余 unknown。',
-        'inputSchema': {'type': 'object', 'properties': {
-            'text': {'type': 'string'},
-            'keywords': {'type': 'array', 'items': {'type': 'string'}}},
-            'required': ['text', 'keywords']},
-    },
-    {
-        'name': 'tikz_flow',
-        'description': '科研流程图(TikZ 学术印刷风): 论文场景首选——与 pdflatex/xelatex 正文同字体同排版。'
-                       '调用方只描述结构(节点+边), 样式库模板承担全部审美(低饱和配色/衬线/圆角/回环虚线)。'
-                       '竖排主链+回环/越级侧绕自动布局; 产出 tex+pdf(+png)。'
-                       '流程图禁用 matplotlib 裸画(无设计系统必丑); 快图/讨论可走 mermaid, 精图走 HTML 截图。',
-        'inputSchema': {'type': 'object', 'properties': {
-            'nodes': {'type': 'array', 'description': '按主链顺序; 每项 {id:ASCII标识符, kind:data|model|proc|gate|done, title, desc?}',
-                      'items': {'type': 'object'}},
-            'edges': {'type': 'array', 'description': '每项 {from, to, label?, style?:flow|back|skip}; 相邻=直箭头, to在前=回环虚线, 越级=侧绕',
-                      'items': {'type': 'object'}},
-            'out_dir': {'type': 'string', 'description': '产物目录(绝对路径)'},
-            'name': {'type': 'string', 'default': 'flow', 'description': '产物文件名 stem'}},
-            'required': ['nodes', 'edges', 'out_dir']},
-    },
-    {
-        'name': 'render_mermaid',
-        'description': 'mermaid 源码直接渲染成 PNG(快图/结构讨论链): 本地 mermaid.min.js + '
-                       'playwright(系统 Edge, CDP 通道, 不受 Edge 常驻进程劫持) + 按 svg 内容自适应截图(无白边)。'
-                       '语法字符要转义: |R| 写 &#124;R&#124;(竖线是 mermaid 语法字符); '
-                       '配色用源码内 classDef, 本工具不再改样式。宽度按内容自适应, width/height 只是画布上限。',
-        'inputSchema': {'type': 'object', 'properties': {
-            'code': {'type': 'string', 'description': 'mermaid 源码(flowchart/sequence/... 任意图型)'},
-            'out_png': {'type': 'string', 'description': '输出 PNG 绝对路径'},
-            'width': {'type': 'integer', 'default': 1600},
-            'height': {'type': 'integer', 'default': 1000}},
-            'required': ['code', 'out_png']},
-    },
-]
+TOOLS = [{'name': 'cad_build',
+  'description': '参数化 CAD 建模（build123d）：一次调用生成一个完整 STP 零件。模板：abh_duct=幂律变截面管（ABH '
+                 '声学黑洞轮廓，实心；L/r_start/r_end/exponent/n_sections）、plate_holes=穿孔板方阵（w/h/t/hole_d/nx/ny/margin）、flange_duct=法兰直管（L/d_main/d_flange/t_flange）。单位：米。需要可选依赖：pip '
+                 'install "cae-lanes[cad]"。',
+  'inputSchema': {'type': 'object',
+                  'properties': {'template': {'type': 'string',
+                                              'enum': ['abh_duct', 'plate_holes', 'flange_duct']},
+                                 'params': {'type': 'object', 'description': '模板参数字典(键见 template 描述)'},
+                                 'out_dir': {'type': 'string', 'default': 'out/cad'},
+                                 'name': {'type': 'string', 'description': '文件名前缀'}},
+                  'required': ['template']}},
+ {'name': 'comsol_k',
+  'description': 'COMSOL 数据反推用的波数 k = 2*pi*f / (c0*(1+i*eta))（正分支）。COMSOL 结果拟合请用这一支（共轭分支会给出错误拟合）。',
+  'inputSchema': {'type': 'object',
+                  'properties': {'f': {'type': 'number', 'description': '频率 Hz'},
+                                 'c0': {'type': 'number', 'default': 340.0},
+                                 'eta': {'type': 'number', 'default': 0.05}},
+                  'required': ['f']}},
+ {'name': 'comsol_read_csv',
+  'description': '解析 COMSOL Data export CSV（按表头识别：2 个参数列 + 每频点 4 列），返回频点列表、行数、逐频 |p| 统计与 x/y 范围。',
+  'inputSchema': {'type': 'object', 'properties': {'path': {'type': 'string'}}, 'required': ['path']}},
+ {'name': 'comsol_solve_cmd',
+  'description': '生成 2D 无支管 COMSOL 声学求解的待执行命令（只造命令，不执行）。返回 cmd / cwd / success_keyword。',
+  'inputSchema': {'type': 'object',
+                  'properties': {'name': {'type': 'string'},
+                                 'L': {'type': 'number', 'default': 0.75},
+                                 'H': {'type': 'number', 'default': 0.15},
+                                 'freqs': {'type': 'string', 'description': '逗号分隔', 'default': '150,450,900'},
+                                 'mesh': {'type': 'integer', 'default': 1, 'description': 'N 越小越细'},
+                                 'c0': {'type': 'number', 'default': 340.0},
+                                 'eta': {'type': 'number', 'default': 0.05},
+                                 'python': {'type': 'string', 'default': ''},
+                                 'cwd': {'type': 'string', 'default': ''}},
+                  'required': ['name']}},
+ {'name': 'comsol_eval_snippet',
+  'description': '生成从 COMSOL 取数的 Java 代码段（EvalGlobal：numerical().create + getReal，结果打到 stdout）。每行最多 20 '
+                 '个数。已确认可用路径；numeric()、getEigenvalues、在 mph 里建 Table 都不可用。',
+  'inputSchema': {'type': 'object',
+                  'properties': {'exprs': {'type': 'array',
+                                           'items': {'type': 'string'},
+                                           'description': '表达式列表，如 ["abs(ta.S11)"]（物理场 tag 用 ta）'},
+                                 'tag': {'type': 'string', 'default': 'ev1'},
+                                 'data': {'type': 'string', 'default': 'dset1'}},
+                  'required': ['exprs']}},
+ {'name': 'comsol_eig',
+  'description': '黏热特征值换算：f = |Im|/(2*pi)，衰减 = -|Re| (1/s)，Q = pi*f/|Re|。',
+  'inputSchema': {'type': 'object',
+                  'properties': {'re': {'type': 'array', 'items': {'type': 'number'}},
+                                 'im': {'type': 'array', 'items': {'type': 'number'}}},
+                  'required': ['re', 'im']}},
+ {'name': 'comsol_health',
+  'description': '取数前自检：A 恰为 1.0000（病态解，该档作废）、|S11| 为负（无效）、频点数不足、单元数与 hmax 档位不符、细网格（>17 万）需一频点一进程。被判 SUSPECT '
+                 '的数字不要当物理结论引用；报绝对 A 时须同时给出 hmax。',
+  'inputSchema': {'type': 'object',
+                  'properties': {'freqs_expected': {'type': 'integer'},
+                                 'freqs_got': {'type': 'array', 'items': {'type': 'number'}},
+                                 's11': {'type': 'array',
+                                         'items': {'type': 'number'},
+                                         'description': '各频点 |S11|'},
+                                 'a': {'type': 'array',
+                                       'items': {'type': 'number'},
+                                       'description': '各频点 A=1-|S11|^2(或频均 A)'},
+                                 'n_elems': {'type': 'integer'},
+                                 'hmax': {'type': 'number'},
+                                 'solve_ok': {'type': 'boolean', 'default': True},
+                                 'one_proc_per_freq': {'type': 'boolean',
+                                                       'description': '细网格是否一频点一进程(未知可不传)'}},
+                  'required': ['freqs_expected', 'freqs_got']}},
+ {'name': 'creo_cmd',
+  'description': '构建 Creo 操作命令（只造命令，由你的任务队列执行；成功判据词已内置）。op ∈ '
+                 'ensure/smoke/open/export-step/params-set/dims-set/mass。Creo 经 creoson（端口 9056）+ J-Link '
+                 '连到打开的 Creo 实例。参数化流程：open → dims-set（改参+regen）→ mass（体积断言）→ export-step。模板须预建尺寸参数；导出主名 ≤31 '
+                 '字符（库内已校验）。',
+  'inputSchema': {'type': 'object',
+                  'properties': {'op': {'type': 'string',
+                                        'enum': ['ensure',
+                                                 'smoke',
+                                                 'open',
+                                                 'export-step',
+                                                 'params-set',
+                                                 'dims-set',
+                                                 'mass']},
+                                 'file': {'type': 'string', 'description': 'op=open: 纯文件名(x.prt)'},
+                                 'dirname': {'type': 'string', 'description': 'op=open/export-step: 目录'},
+                                 'stem': {'type': 'string', 'description': 'op=export-step: 导出主名(≤31字符)'},
+                                 'kv': {'type': 'string',
+                                        'description': "op=params-set/dims-set: 'K=V,K=V' 形式"},
+                                 'regen': {'type': 'boolean', 'default': True}},
+                  'required': ['op']}},
+ {'name': 'creo_status',
+  'description': '查询 creoson（9056）/ Creo 是否存活（只读，不拉起、不改状态）。',
+  'inputSchema': {'type': 'object', 'properties': {}}},
+ {'name': 'abaqus_check',
+  'description': 'Abaqus extract 侧脚本（Python 2.7）的静态检查：禁用 flush=，print 中不得有非 ASCII 字符。',
+  'inputSchema': {'type': 'object',
+                  'properties': {'script': {'type': 'string', 'description': '脚本路径或相对 Abaqus 工作区根的脚本名'},
+                                 'ws_root': {'type': 'string', 'default': ''}},
+                  'required': ['script']}},
+ {'name': 'abaqus_disk',
+  'description': '查看 Abaqus 运行根（CAE_ABAQUS_RUN，默认 D:\\temp\\abaqus_batch）所在磁盘的可用空间。',
+  'inputSchema': {'type': 'object', 'properties': {'min_free_gb': {'type': 'number', 'default': 20.0}}}},
+ {'name': 'abaqus_cmd',
+  'description': '构建 Abaqus 四段式命令（gen / run / extract / analyze）：返回 cmd / cwd / '
+                 'success_keywords。长时间运行请交给任务队列（如 dsh-quest）执行，不要在本工具里跑。',
+  'inputSchema': {'type': 'object',
+                  'properties': {'stage': {'type': 'string', 'enum': ['gen', 'run', 'extract', 'analyze']},
+                                 'runner': {'type': 'string',
+                                            'description': 'gen/run 阶段的脚本名（如 run_my_model.py）'},
+                                 'harness': {'type': 'string', 'description': 'analyze 阶段的 harness 名称'},
+                                 'tags': {'type': 'string', 'description': '逗号分隔, 不要带引号'},
+                                 'slots': {'type': 'integer'},
+                                 'cpus': {'type': 'integer'},
+                                 'mem_floor_gb': {'type': 'integer'},
+                                 'extract_script': {'type': 'string', 'default': 'extract_fields.py'},
+                                 'args': {'type': 'array', 'items': {'type': 'string'}}},
+                  'required': ['stage']}},
+ {'name': 'view3d_drop',
+  'description': '把仿真产物投到本机 3D 查看器（拷到它的 inbox，查看器自动转换）：.odb → 动画包（分钟级，Abaqus 后台导出）、.stp/.step → '
+                 'stl、.vtk/.vtu 同名_N 序列 → 动画包、.bdf/.nas → stl、.stl/.ply/.glb 直入；path 可传 glob 或目录，alias '
+                 '仅单文件时改名。需查看器服务在跑（默认端口 8178，根目录 CAE_VIEW3D_ROOT）。',
+  'inputSchema': {'type': 'object',
+                  'properties': {'path': {'type': 'string', 'description': '源文件/glob/目录 绝对路径'},
+                                 'alias': {'type': 'string', 'description': '入库显示名(含扩展名, 仅单文件)'}},
+                  'required': ['path']}},
+ {'name': 'view3d_list',
+  'description': '查看 3D 查看器状态：在途转换、已入库模型（大小/是否动画包/源文件）、最近失败，并返回访问 URL。pattern 可按模型名过滤。',
+  'inputSchema': {'type': 'object',
+                  'properties': {'pattern': {'type': 'string', 'default': ''}},
+                  'required': []}},
+ {'name': 'view3d_clean',
+  'description': '删除查看器条目（models 产物 + inbox 源 + 溯源记录一起删）。confirm=false 只列清单不删；true 才执行。name 给模型产物名或源文件 stem。',
+  'inputSchema': {'type': 'object',
+                  'properties': {'name': {'type': 'string'},
+                                 'confirm': {'type': 'boolean', 'default': False}},
+                  'required': ['name']}},
+ {'name': 'mesh_refine',
+  'description': 'PanaParaMesher（parallel_tetmesh，大连理工大学，LGPL）并行四面体网格细化：粗网格 .inp → METIS 分区 + MPI '
+                 'h-refinement（每级单元 ×8）→ 分区 .inp（界面节点已同步，无需合并）。粗网格可用 HyperMesh / Gmsh / Patran '
+                 '等导出。mode=plan（默认）：校验+估规模+写 ctrl.json 并返回待执行命令；mode=run：小网格（输出 ≤200 '
+                 '万单元）在线直跑并转换校验；mode=convert：把二进制结果（*_rst_.refined_json）转 part<i>.inp。工作区须为 ASCII（默认 '
+                 'CAE_PANA_WORK/<stem>/，中文路径源文件会自动拷入）。numSubdivision 每加 1 单元 ×8；64GB 单机建议输出 ≤1.5 亿单元。',
+  'inputSchema': {'type': 'object',
+                  'properties': {'inp_file': {'type': 'string', 'description': '粗网格 .inp 绝对路径(C3D4 四面体)'},
+                                 'mode': {'type': 'string',
+                                          'enum': ['plan', 'run', 'convert'],
+                                          'default': 'plan'},
+                                 'out_dir': {'type': 'string',
+                                             'description': '工作区（须 ASCII）；缺省 <CAE_PANA_WORK>/<stem>/'},
+                                 'num_subdivision': {'type': 'integer',
+                                                     'default': 1,
+                                                     'description': '细化级数, 单元×8^n'},
+                                 'num_partition': {'type': 'integer',
+                                                   'description': '分区数(≥numCore, 多分区降内存峰值)'},
+                                 'num_core': {'type': 'integer', 'description': 'MPI 进程数; 缺省 min(8, cpu/2)'},
+                                 'num_smooth': {'type': 'integer', 'default': 0, 'description': '光顺迭代次数'},
+                                 'par_metis': {'type': 'integer',
+                                               'default': 0,
+                                               'description': '1=ParMETIS 并行分区(大规模)'},
+                                 'output_int_type': {'type': 'integer',
+                                                     'default': 0,
+                                                     'description': '0=全局唯一节点ID(可视化友好); 1=分区局部ID(超大规模)'},
+                                 'export_inp': {'type': 'integer', 'default': 1}},
+                  'required': ['inp_file']}},
+ {'name': 'mesh_check',
+  'description': '.inp 网格计数：统计 *NODE/*ELEMENT 行，支持单文件 / 目录 / glob（如 part*.inp）。可选 expect_elements '
+                 '对总量核对（±5%）；名义总量 = 粗网格单元数 × 8^numSubdivision。',
+  'inputSchema': {'type': 'object',
+                  'properties': {'paths': {'type': 'array',
+                                           'items': {'type': 'string'},
+                                           'description': '.inp 路径或 glob 列表'},
+                                 'expect_elements': {'type': 'integer'}},
+                  'required': ['paths']}},
+ {'name': 'judge_log',
+  'description': '按日志文本判定成功/失败（exit code 不可信）：命中关键词 = ok；出现 Abaqus Error / Traceback / getWMI = failed；否则 '
+                 'unknown。',
+  'inputSchema': {'type': 'object',
+                  'properties': {'text': {'type': 'string'},
+                                 'keywords': {'type': 'array', 'items': {'type': 'string'}}},
+                  'required': ['text', 'keywords']}},
+ {'name': 'tikz_flow',
+  'description': '科研流程图（TikZ 学术印刷风）：描述节点和边即可，样式与布局库负责（低饱和配色/衬线/圆角/回环虚线；竖排主链，回环/越级边自动侧绕）。产出 .tex + .pdf（+ '
+                 '.png）。',
+  'inputSchema': {'type': 'object',
+                  'properties': {'nodes': {'type': 'array',
+                                           'description': '按主链顺序; 每项 {id:ASCII标识符, '
+                                                          'kind:data|model|proc|gate|done, title, desc?}',
+                                           'items': {'type': 'object'}},
+                                 'edges': {'type': 'array',
+                                           'description': '每项 {from, to, label?, style?:flow|back|skip}; '
+                                                          '相邻=直箭头, to在前=回环虚线, 越级=侧绕',
+                                           'items': {'type': 'object'}},
+                                 'out_dir': {'type': 'string', 'description': '产物目录(绝对路径)'},
+                                 'name': {'type': 'string', 'default': 'flow', 'description': '产物文件名 stem'}},
+                  'required': ['nodes', 'edges', 'out_dir']}},
+ {'name': 'render_mermaid',
+  'description': '把 mermaid 源码渲染成 PNG（本地 mermaid.min.js + 系统 Edge）。标签里的竖线要转义成 &#124;；配色用源码内 '
+                 'classDef。width/height 只是画布上限，截图按内容裁剪。',
+  'inputSchema': {'type': 'object',
+                  'properties': {'code': {'type': 'string',
+                                          'description': 'mermaid 源码(flowchart/sequence/... 任意图型)'},
+                                 'out_png': {'type': 'string', 'description': '输出 PNG 绝对路径'},
+                                 'width': {'type': 'integer', 'default': 1600},
+                                 'height': {'type': 'integer', 'default': 1000}},
+                  'required': ['code', 'out_png']}}]
+
 
 
 def _t(name, **kw):
@@ -317,11 +283,11 @@ def handle_tool_call(name, args):
                    % (nm, float(args.get('L', 0.75)), float(args.get('H', 0.15)),
                       freqs, int(args.get('mesh', 1)), float(args.get('c0', 340.0)),
                       float(args.get('eta', 0.05))))
-        real_cmd = ('%s simlib_runner.py --module simlib.comsol -- %s' % (py, cli_arg))
+        real_cmd = ('"%s" -m cae_lanes.comsol %s' % (py, cli_arg))
         return json.dumps({
             'cmd': real_cmd, 'cwd': cwd,
             'success_keyword': 'SIMLIB_%s_DONE' % nm.upper(),
-            'note': '经 quest_run 派发; simlib_runner.py 在工作区根(ASCII 相对路径, 预检友好)',
+            'note': '用你安装的 Python 运行; 长任务交给任务队列(如 dsh-quest)派发',
         }, ensure_ascii=False, indent=2)
     if name == 'comsol_eval_snippet':
         from comsol import java_eval_global
@@ -347,7 +313,7 @@ def handle_tool_call(name, args):
     if name == 'creo_cmd':
         op = str(args['op'])
         py = _cfg.ABAQUS_PY3
-        base = py + ' simlib/creo.py'
+        base = '"%s" -m cae_lanes.creo' % py
         keywords = {'ensure': 'CREO-ENSURE-DONE', 'smoke': 'CREO-SMOKE-DONE',
                     'open': 'CREO-OPEN-DONE', 'export-step': 'CREO-EXPORT-DONE',
                     'params-set': 'CREO-SET-DONE', 'dims-set': 'CREO-SET-DONE',
@@ -365,7 +331,7 @@ def handle_tool_call(name, args):
         return json.dumps({
             'cmd': base + extra, 'cwd': WS_FALLBACK,
             'success_keyword': keywords,
-            'note': '经 quest_run 派发; 重活不在线执行。CLI 相对路径预检友好。',
+            'note': '用你安装的 Python 运行; 长任务交给任务队列(如 dsh-quest)派发',
         }, ensure_ascii=False, indent=2)
     if name == 'creo_status':
         import socket as _s

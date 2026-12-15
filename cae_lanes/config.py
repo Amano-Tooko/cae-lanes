@@ -45,3 +45,87 @@ PANA_READ_EXE = os.path.join(PANA_BIN, 'ResultRead.exe')
 PANA_MPIEXEC = _p('CAE_PANA_MPIEXEC', 'mpiexec')   # 须在 PATH(MS-MPI)
 # 工作根必须 ASCII：PanaPara 内部窄字符路径, 中文路径会 mojibake
 PANA_WORK_ROOT = _p('CAE_PANA_WORK', r'D:\panamesh')
+
+
+# ── 环境变量总表（README 同步；改配置优先设环境变量） ──────────────
+ENV_VARS = [
+    ('CAE_COMSOL_ROOT', 'COMSOL 安装目录（<root>/bin/win64/comsolbatch.exe 与 java/.../javac.exe 由它派生）', COMSOL_ROOT),
+    ('CAE_COMSOL_WORKDIR', 'COMSOL 工作目录', COMSOL_WORKDIR),
+    ('CAE_ABAQUS_WS', 'Abaqus 工作区根（runner/作业脚本所在目录）', ABAQUS_WS_ROOT),
+    ('CAE_ABAQUS_RUN', 'Abaqus 求解运行根（.odb 落盘处，需大磁盘）', ABAQUS_RUN_ROOT),
+    ('CAE_PY3', '分析侧 Python 3 解释器', ABAQUS_PY3),
+    ('CAE_TORCH_PY3', '带 torch 的 Python 3（可空）', ABAQUS_TORCH_PY3),
+    ('CAE_CREO_ROOT', 'Creo 安装根（Parametric/bin/parametric.exe 与 Common Files 由它派生）', CREO_ROOT),
+    ('CAE_CREO_EXE', 'Creo 可执行文件（缺省由 CAE_CREO_ROOT 派生）', CREO_EXE),
+    ('CAE_CREOSON_DIR', 'creoson 目录', CREOSON_DIR),
+    ('CAE_CREOSON_PORT', 'creoson 端口（默认 9056）', CREOSON_PORT),
+    ('CAE_VIEW3D_ROOT', 'view3d 根目录', VIEW3D_ROOT),
+    ('CAE_VIEW3D_PORT', 'view3d 端口（默认 8178）', VIEW3D_PORT),
+    ('CAE_PANA_ROOT', 'PanaParaMesher（parallel_tetmesh）根目录', PANA_ROOT),
+    ('CAE_PANA_MPIEXEC', 'MPI 启动器（默认 mpiexec，需在 PATH）', PANA_MPIEXEC),
+    ('CAE_PANA_WORK', 'PanaPara 工作根（必须 ASCII）', PANA_WORK_ROOT),
+]
+
+
+def _version():
+    try:
+        from importlib.metadata import version
+        return version('cae-lanes')
+    except Exception:
+        return 'dev'
+
+
+def doctor_main():
+    """本机环境体检：哪些路径就位、缺哪些可选依赖、该设哪个环境变量。"""
+    import importlib.util
+    import shutil
+    import sys as _sys
+    try:
+        _sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:
+        pass
+    print('cae-lanes doctor — Python %s, cae-lanes %s' % (_sys.version.split()[0], _version()))
+    print('')
+    print('Path config (override with env vars; current value shown):')
+    checks = [
+        ('COMSOL', COMSOL_BATCH, 'CAE_COMSOL_ROOT'),
+        ('Abaqus', ABAQUS_RUN_ROOT, 'CAE_ABAQUS_RUN'),
+        ('Creo', CREO_EXE, 'CAE_CREO_ROOT'),
+        ('PanaParaMesher', PANA_EXE, 'CAE_PANA_ROOT'),
+        ('view3d', VIEW3D_ROOT, 'CAE_VIEW3D_ROOT'),
+    ]
+    for label, path, var in checks:
+        ok = os.path.exists(path)
+        print('  [%s] %-14s %s' % ('OK' if ok else '--', label, path))
+        if not ok:
+            print('       -> set %s (or edit cae_lanes/config.py)' % var)
+    print('')
+    print('Optional Python dependencies:')
+    opts = [
+        ('build123d', 'cad_build / builder lane', 'pip install "cae-lanes[cad]"'),
+        ('creopyson', 'creo lane', 'pip install "cae-lanes[creo]"'),
+        ('pymupdf (fitz)', 'tikz_flow PNG export', 'pip install "cae-lanes[diagrams]"'),
+        ('playwright', 'render_mermaid', 'pip install "cae-lanes[diagrams]"'),
+    ]
+    for mod, what, hint in opts:
+        name = 'fitz' if mod.startswith('pymupdf') else mod
+        ok = importlib.util.find_spec(name) is not None
+        print('  [%s] %-16s %s' % ('OK' if ok else '--', mod, what))
+        if not ok:
+            print('       -> %s' % hint)
+    print('')
+    print('External commands:')
+    for exe, what in [('mpiexec', 'PanaParaMesher parallel run'), ('pdflatex', 'tikz_flow'),
+                      ('xelatex', 'tikz_flow (CJK)')]:
+        ok = shutil.which(exe) is not None
+        print('  [%s] %s (%s)' % ('OK' if ok else '--', exe, what))
+    print('')
+    print('Env vars (table):')
+    for var, desc, cur in ENV_VARS:
+        print('  %-18s %s' % (var, desc))
+    print('')
+    print('DOCTOR_DONE')
+
+
+if __name__ == '__main__':
+    doctor_main()

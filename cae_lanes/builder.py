@@ -28,7 +28,20 @@ try:
 except Exception:
     pass
 
-from build123d import Align, Box, Cylinder, Pos, export_step, export_stl
+_B3D_HINT = ('cae_lanes.builder 需要 build123d（OpenCASCADE 建模内核）：'
+             'pip install "cae-lanes[cad]"   （或 pip install build123d）')
+
+try:
+    from build123d import Align, Box, Cylinder, Pos, export_step, export_stl
+    _B3D_IMPORT_ERR = None
+except ImportError as _e:   # build123d 是可选依赖：import 本模块不报错，真调用时才提示安装
+    _B3D_IMPORT_ERR = _e
+    Align = Box = Cylinder = Pos = export_step = export_stl = None
+
+
+def _ensure_b3d():
+    if _B3D_IMPORT_ERR is not None:
+        raise ImportError(_B3D_HINT) from _B3D_IMPORT_ERR
 
 
 class BuilderError(RuntimeError):
@@ -38,18 +51,21 @@ class BuilderError(RuntimeError):
 # ── 通用构造器 ──────────────────────────────────────────────
 def box_between(x0, x1, y0, y1, z0, z1):
     """六个坐标区间直接给盒子（免手算宽高与对齐）。"""
+    _ensure_b3d()
     return Box(x1 - x0, y1 - y0, z1 - z0,
                align=(Align.MIN, Align.MIN, Align.MIN)).moved(Pos(x0, y0, z0))
 
 
 def hole_y(x, z, y0, y1, r):
     """沿 y 轴圆柱（侧壁孔）：rotation 的坑已处理好。"""
+    _ensure_b3d()
     return Cylinder(r, y1 - y0, rotation=(90, 0, 0),
                     align=(Align.CENTER, Align.CENTER, Align.MIN)).moved(Pos(x, y1, z))
 
 
 def hole_z(x, y, z0, z1, r):
     """沿 z 轴圆柱（顶/底壁孔）。"""
+    _ensure_b3d()
     return Cylinder(r, z1 - z0,
                     align=(Align.CENTER, Align.CENTER, Align.MIN)).moved(Pos(x, y, z0))
 
@@ -86,6 +102,7 @@ def export_both(part, out_dir, stem, stl_tolerance=0.05, view3d=True):
     (export_step 不受影响) —— STL 先写 ASCII 临时路径再 os.replace 回目标( rename 支持中文)。
     view3d=True 时顺手把 STL 拷进 view3d 查看服务的模型目录(D:\\view3d\\models)并打印手机
     可访问链接(服务需在跑: D:\\view3d\\view3d-server.py, 端口 8178)——AI 建完把链接发给用户即可。"""
+    _ensure_b3d()
     os.makedirs(out_dir, exist_ok=True)
     sp = os.path.join(out_dir, stem + '.step')
     tp = os.path.join(out_dir, stem + '.stl')
@@ -189,6 +206,7 @@ def export_assembly(parts, out_dir, stem, stl_tolerance=0.05):
     """装配导出: 每零件一个 STL + manifest(asm.json), view3d 查看器支持逐零件显隐。
     parts: [(零件名, part对象, pos_mm, rot_deg, color)] —— pos/rot 可为 None(建模时已定位)。
     返回 manifest 路径。手机: http://<主机IP>:8178/viewer.html?asm=<stem>.json"""
+    _ensure_b3d()
     import shutil
     os.makedirs(out_dir, exist_ok=True)
     entries = []

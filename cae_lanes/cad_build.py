@@ -8,7 +8,7 @@
 能力边界：本模板集覆盖常见参数化几何（声学黑洞管/穿孔板/法兰管）；复杂自由几何
 请走 quest_run 跑 build123d 脚本（脚本车道），两级的分工 AI 都知道（工具描述里写明）。
 
-依赖：build123d>=0.10（cae-lanes 的 D:/python 已装 0.13.0）。
+依赖：build123d（可选依赖，pip install "cae-lanes[cad]"）；未安装时工具会给出安装提示。
 """
 import math
 import time
@@ -91,5 +91,10 @@ def build(template, params=None, out_dir="out/cad", name=None):
         stp = fn(out_dir=out_dir, name=name, **params)
         return {"ok": True, "stp": stp, "template": template, "params": params,
                 "hint": "复杂自由几何走 quest_run 跑 build123d 脚本（本模板集管参数化常用件）"}
+    except ImportError as e:
+        if 'build123d' in str(e):
+            return {"ok": False, "template": template,
+                    "error": '缺少可选依赖 build123d —— 安装: pip install "cae-lanes[cad]"（或 pip install build123d）'}
+        return {"ok": False, "error": f"{type(e).__name__}: {e}", "template": template}
     except Exception as e:
         return {"ok": False, "error": f"{type(e).__name__}: {e}", "template": template}

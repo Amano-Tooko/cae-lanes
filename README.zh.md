@@ -64,7 +64,7 @@ Abaqus 静力校核（B21 梁框架，横向 30 N）：U1max = 0.0723 mm，K ≈
 
 ```bash
 pip install cae-lanes          # 或: pip install -e .  （从源码）
-# 配置：改 cae_lanes/config.py 或设置 CAE_* 环境变量
+# 配置：cae-lanes-doctor   （看该设哪些 CAE_* 环境变量）
 
 cae-lanes-mcp                  # MCP stdio 服务器（pyproject 里的 console 入口）
 # CLI 演示（在仓库 checkout 里跑：git clone ... && cd cae-lanes/cae_lanes）
@@ -89,6 +89,47 @@ print(health_check(3, [1, 2, 3], A=[0.1, 0.2, 1.0]))
 `health_check` 是护栏之一：在信任数字之前，把 "A == 1.0000" 的病态情况标出来。
 重的车道需要真要装软件（COMSOL、Abaqus、Creo，见各车道前提）。没有它们时，
 仍可用 `comsol_k`、`comsol_health`、`judge_log`、`mesh_check`、流程图工具和 3D 查看器工具。
+
+## 配置（CAE_* 环境变量）
+
+路径都在 `cae_lanes/config.py` 里，全部可用环境变量覆盖（`CAE_*`）。装完后跑 `cae-lanes-doctor`
+看看本机哪些能用、该设哪个变量：
+
+```bash
+cae-lanes-doctor
+```
+
+| 环境变量 | 作用 | 默认值（作者的 Windows 布局） |
+|---|---|---|
+| `CAE_COMSOL_ROOT` | COMSOL 安装根（派生 `bin/win64/comsolbatch.exe` 与自带 `javac`） | `D:\COMSOL64\Multiphysics` |
+| `CAE_COMSOL_WORKDIR` | COMSOL 工作目录 | `D:\comsol_work` |
+| `CAE_ABAQUS_WS` | Abaqus 工作区根（runner / 作业脚本） | 空 |
+| `CAE_ABAQUS_RUN` | Abaqus 求解运行根（`.odb` 落盘处，需大磁盘） | `D:\temp\abaqus_batch` |
+| `CAE_PY3` | 分析侧 Python 3 解释器 | `D:\python\python.exe` |
+| `CAE_TORCH_PY3` | 带 torch 的 Python 3（可空） | 空 |
+| `CAE_CREO_ROOT` | Creo 安装根 | `D:\PTC\Creo 12.4.0.0` |
+| `CAE_CREO_EXE` | Creo 可执行文件（默认由 `CAE_CREO_ROOT` 派生） | `<root>\Parametric\bin\parametric.exe` |
+| `CAE_CREOSON_DIR` | creoson 目录 | `~/dsh-plugins/creoson` |
+| `CAE_CREOSON_PORT` | creoson 端口 | `9056` |
+| `CAE_VIEW3D_ROOT` | view3d 根目录 | `D:\view3d` |
+| `CAE_VIEW3D_PORT` | view3d 端口 | `8178` |
+| `CAE_PANA_ROOT` | PanaParaMesher（`parallel_tetmesh`）根 | `D:\parallel_tetmesh\parallel_tetmesh` |
+| `CAE_PANA_MPIEXEC` | MPI 启动器（需在 PATH） | `mpiexec` |
+| `CAE_PANA_WORK` | PanaPara 工作根（必须 ASCII） | `D:\panamesh` |
+
+路径不对时对应功能会找不到可执行文件——跑 `cae-lanes-doctor` 看该设哪个变量。
+纯 Python 的几个（`comsol_k`、`comsol_health`、`judge_log`、`mesh_check`）不需要任何路径配置。
+
+### 可选依赖（extras）
+
+基础安装零依赖；只装自己要用的车道：
+
+| extra | 安装 | 开启 |
+|---|---|---|
+| `cae-lanes[cad]` | `build123d` | `builder` 车道 / `cad_build` MCP 工具（OpenCASCADE 参数化建模） |
+| `cae-lanes[creo]` | `creopyson` | `creo` 车道 |
+| `cae-lanes[diagrams]` | `pymupdf`、`playwright` | `tikz_flow` 出 PNG（另需 TeX 工具链）/ `render_mermaid`（另需 Edge） |
+| `cae-lanes[all]` | 以上全部 | |
 
 ## MCP 服务器（stdio，零依赖）
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cae-lanes"
-version = "0.3.4"
+version = "0.3.5"
 description = "Verified automation lanes for AI agents to drive COMSOL, Abaqus and Creo Parametric — Python + MCP"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -24,6 +24,14 @@ Issues = "https://github.com/Amano-Tooko/cae-lanes/issues"
 
 [project.scripts]
 cae-lanes-mcp = "cae_lanes.mcp_server:main"
+cae-lanes-doctor = "cae_lanes.config:doctor_main"
+
+[project.optional-dependencies]
+# Optional extras — install only what you need (the base install stays dependency-free).
+cad = ["build123d>=0.9"]              # builder lane / cad_build MCP tool (OpenCASCADE parametric CAD)
+creo = ["creopyson"]                  # creo lane (creoson/creopyson)
+diagrams = ["pymupdf", "playwright"]  # tikz_flow PNG export (pymupdf) + render_mermaid (playwright)
+all = ["build123d>=0.9", "creopyson", "pymupdf", "playwright"]
 
 [tool.setuptools]
 packages = ["cae_lanes"]
