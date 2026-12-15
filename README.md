@@ -1,6 +1,7 @@
 # cae-lanes
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/cae-lanes)](https://pypi.org/project/cae-lanes/)
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)
 [![GitHub stars](https://img.shields.io/github/stars/Amano-Tooko/cae-lanes?style=social)](https://github.com/Amano-Tooko/cae-lanes/stargazers)
 [![Release](https://img.shields.io/github/v/release/Amano-Tooko/cae-lanes)](https://github.com/Amano-Tooko/cae-lanes/releases)
@@ -72,11 +73,11 @@ Screenshot from the remote 3D viewer (`view3d`). 中文：远程 3D 查看器里
 ## Quick start
 
 ```bash
-pip install -e .               # or: pip install creopyson   (creo lane needs requests)
+pip install cae-lanes          # or: pip install -e .  (from source)
 # config: edit cae_lanes/config.py or set CAE_* env vars
 
 cae-lanes-mcp                  # MCP stdio server (console entry point)
-cd cae_lanes
+# CLI demos (run from a checkout: git clone ... && cd cae-lanes/cae_lanes)
 python creo.py smoke           # CREO-SMOKE-DONE
 python comsol.py --name demo --L 0.75 --H 0.15 --freqs 150,450,900
 ```

@@ -1,6 +1,7 @@
 # cae-lanes
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/cae-lanes)](https://pypi.org/project/cae-lanes/)
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)
 [![GitHub stars](https://img.shields.io/github/stars/Amano-Tooko/cae-lanes?style=social)](https://github.com/Amano-Tooko/cae-lanes/stargazers)
 [![Release](https://img.shields.io/github/v/release/Amano-Tooko/cae-lanes)](https://github.com/Amano-Tooko/cae-lanes/releases)
@@ -60,11 +61,11 @@ Abaqus 静力校核（B21 梁框架，横向 30 N）：U1max = 0.0723 mm，K ≈
 ## 快速开始
 
 ```bash
-pip install -e .               # 或: pip install creopyson   （creo 车道需要 requests）
+pip install cae-lanes          # 或: pip install -e .  （从源码）
 # 配置：改 cae_lanes/config.py 或设置 CAE_* 环境变量
 
 cae-lanes-mcp                  # MCP stdio 服务器（pyproject 里的 console 入口）
-cd cae_lanes
+# CLI 演示（在仓库 checkout 里跑：git clone ... && cd cae-lanes/cae_lanes）
 python creo.py smoke           # CREO-SMOKE-DONE
 python comsol.py --name demo --L 0.75 --H 0.15 --freqs 150,450,900
 ```
