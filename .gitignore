@@ -3,3 +3,5 @@ __pycache__/
 .DS_Store
 demo_out/
 cae_lanes/assets/edge-profile/
+dist/
+*.egg-info/
