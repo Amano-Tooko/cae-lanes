@@ -11,3 +11,5 @@
 ![麦位 |p| 随频率](curve_p_vs_f.png)
 
 数据来自作者声学项目的历史 COMSOL 运行结果（研究数据，非论文结论）。
+
+复现同类 2D 求解通路：`python cae_lanes/comsol.py --name demo --L 0.75 --H 0.15 --freqs 150,450,900`（本机实测：3 频点 / 5036 单元 / 27 s）。

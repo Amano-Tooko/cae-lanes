@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cae-lanes"
+version = "0.3.2"
+description = "Verified automation lanes for AI agents to drive COMSOL, Abaqus and Creo Parametric — Python + MCP"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Amano-Tooko" }]
+keywords = ["cae", "comsol", "abaqus", "creo", "mcp", "ai-agents", "automation"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering",
+]
+
+[project.urls]
+Homepage = "https://github.com/Amano-Tooko/cae-lanes"
+Repository = "https://github.com/Amano-Tooko/cae-lanes"
+Issues = "https://github.com/Amano-Tooko/cae-lanes/issues"
+
+[project.scripts]
+cae-lanes-mcp = "cae_lanes.mcp_server:main"
+
+[tool.setuptools]
+packages = ["cae_lanes"]
+
+[tool.setuptools.package-data]
+cae_lanes = ["assets/*"]

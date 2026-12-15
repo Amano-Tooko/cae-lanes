@@ -1,5 +1,9 @@
 # cae-lanes
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)
+[![GitHub stars](https://img.shields.io/github/stars/Amano-Tooko/cae-lanes?style=social)](https://github.com/Amano-Tooko/cae-lanes/stargazers)
+
 **Verified automation lanes for AI agents to drive COMSOL, Abaqus and Creo Parametric — from Python and MCP.**
 
 Every lane in this library was battle-tested against real engineering failures (wrong wave-number branches, silently empty selections, meshes that "solve" garbage, jar file locks, GUI popups on every API call...). The result is not a wrapper around the vendors' APIs — it is **the subset of those APIs that actually works**, with the pitfalls turned into built-in guardrails.
@@ -51,9 +55,10 @@ More in [examples/abaqus_bracket](examples/abaqus_bracket/README.md).
 ## Quick start
 
 ```bash
-pip install creopyson          # for the creo lane (requests)
+pip install -e .               # or: pip install creopyson   (creo lane needs requests)
 # config: edit cae_lanes/config.py or set CAE_* env vars
 
+cae-lanes-mcp                  # MCP stdio server (console entry point)
 cd cae_lanes
 python creo.py smoke           # CREO-SMOKE-DONE
 python comsol.py --name demo --L 0.75 --H 0.15 --freqs 150,450,900
@@ -63,11 +68,36 @@ Every CLI ends with an ASCII judge keyword (`CREO-SMOKE-DONE`, `SIMLIB_*_DONE`, 
 
 ## MCP server (stdio, zero dependencies)
 
-`cae_lanes/mcp_server.py` exposes 15 tools (`comsol_k`, `comsol_eval_snippet`, `comsol_health`, `creo_cmd`, `creo_status`, `abaqus_cmd`, `judge_log`, `view3d_drop`, `view3d_list`, `view3d_clean`, ...). Heavy jobs are never executed in-process — the tools **build the command + judge keyword** and hand it to your job queue. The `view3d_*` tools are the exception: they only copy files into a watched inbox (`D:\view3d\inbox` by default, override with `CAE_VIEW3D_ROOT`) and report status, so any AI session can push simulation results to a phone-viewable 3D viewer (`.odb` → playable animation pack, `.stp/.step` → STL, `.vtk/.vtu` frame sequences → animation, `.bdf/.nas` → STL mesh).
+`cae_lanes/mcp_server.py` exposes 20 tools. Heavy jobs are never executed in-process — the tools **build the command + judge keyword** and hand it to your job queue. The `view3d_*` tools are the exception: they only copy files into a watched inbox (`D:\view3d\inbox` by default, override with `CAE_VIEW3D_ROOT`) and report status, so any AI session can push simulation results to a phone-viewable 3D viewer (`.odb` → playable animation pack, `.stp/.step` → STL, `.vtk/.vtu` frame sequences → animation, `.bdf/.nas` → STL mesh).
+
+| Tool | What it does |
+|---|---|
+| `cad_build` | build123d parametric CAD templates: `abh_duct`, `plate_holes`, `flange_duct` (one call = one STP part) |
+| `comsol_k` | COMSOL-consistent wavenumber (correct branch; conjugate-branch accident guard) |
+| `comsol_read_csv` | parse a COMSOL Data-export CSV (2 param cols + 4 cols per frequency) |
+| `comsol_solve_cmd` | build the queue command for a 2D COMSOL solve (command + judge keyword) |
+| `comsol_eval_snippet` | Java `EvalGlobal` snippet for result extraction (≤20 numbers per stdout line) |
+| `comsol_eig` | thermoacoustic eigenvalue → f / decay / Q |
+| `comsol_health` | result health check: `A==1.0000` pathological solution, negative `|S11|`, mesh tier, … |
+| `creo_cmd` | Creo ops via creoson: ensure / smoke / open / export-step / params-set / dims-set / mass |
+| `creo_status` | is creoson (9056) / Creo alive? |
+| `abaqus_check` | Python-2.7 static check for extract scripts (`flush=`, non-ASCII print) |
+| `abaqus_disk` | free-space guard for the Abaqus run root |
+| `abaqus_cmd` | gen / run / extract / analyze four-stage command builder |
+| `view3d_drop` | push a result to the 3D viewer inbox (.odb/.stp/.vtk/…) |
+| `view3d_list` | viewer status: in-flight conversions, stored models, URLs |
+| `view3d_clean` | remove a viewer entry (models + inbox + provenance) |
+| `mesh_refine` | PanaParaMesher parallel tetra refinement (plan / run / convert) |
+| `mesh_check` | count nodes/elements in .inp + ±5% expectation check |
+| `judge_log` | log-text verdict (exit codes are not truth) |
+| `tikz_flow` | TikZ flow diagrams for papers |
+| `render_mermaid` | mermaid → PNG |
 
 ```json
-{ "mcpServers": { "cae-lanes": { "command": "python", "args": ["cae_lanes/mcp_server.py"] } } }
+{ "mcpServers": { "cae-lanes": { "command": "cae-lanes-mcp" } } }
 ```
+
+(without installing the package: `{"command": "python", "args": ["cae_lanes/mcp_server.py"]}`)
 
 ## Prerequisites per lane
 
@@ -78,5 +108,11 @@ Every CLI ends with an ASCII judge keyword (`CREO-SMOKE-DONE`, `SIMLIB_*_DONE`, 
 ## Why "lanes"?
 
 Because "it works on my machine" is not a lane. Each lane here is: a verified path, a judge keyword, a smoke test, and a list of documented dead ends. If your agent drives CAE software, this library is the part of the manual that the vendor forgot to write.
+
+## Related
+
+Pairs with **[dsh-quest](https://github.com/Amano-Tooko/dsh-quest)** — a task-lane service for AI agents (background jobs, machine-verified acceptance, receipts, auto-fix). Use it to carry the long COMSOL/Abaqus runs that cae-lanes builds, and to get a verdict back.
+
+中文文档：[README.zh.md](README.zh.md)
 
 License: MIT.

@@ -1,0 +1,102 @@
+# cae-lanes
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)
+[![GitHub stars](https://img.shields.io/github/stars/Amano-Tooko/cae-lanes?style=social)](https://github.com/Amano-Tooko/cae-lanes/stargazers)
+
+**让 AI agent 驱动 COMSOL / Abaqus / Creo Parametric 的已验证自动化车道——Python + MCP。**
+
+本库的每条车道都在真实工程失败里滚过（波数分支搞错、静默空选择、网格「解出垃圾」、jar 文件锁、每次 API 调用弹 GUI 窗口……）。它不是把厂商 API 包一层，而是**那份真正能用的子集**，并且把踩过的坑做成了内置护栏。
+
+English: [README.md](README.md)
+
+## 车道
+
+| 模块 | 驱动什么 | 亮点护栏 |
+|---|---|---|
+| `comsol` | 2D 参数化声学、A/B 波分解、结果健康检查 | COMSOL 约定的 `k` 分支；`A==1.0000` 病态解判定；stdout 每行 ≤20 个数 |
+| `comsol3d` | 3D 直管/阶梯管、EvalGlobal 取数、STL 几何导入 | Extrude 前 `run("wp1")`；`dom3d` 断言；无 CAD Import 模块也能导入 STL |
+| `abaqus` | gen → run → extract → analyze 四段命令构建 | 不信 rc 的信日志判定；py2.7 `flush=`/非 GBK 静态检查；磁盘配额护栏 |
+| `creo` | creoson REST 客户端：open / set-dims / regenerate / mass-props / export STEP+PDF | 31 字符名检查；文件名/目录拆开；无头 `-g:no_graphics` 零弹窗；jar 锁僵尸进程清理 |
+| `builder` | build123d/OCCT 参数化建模：boxes-between、侧孔、沉孔、槽阵列、体积断言、STEP+STL 双导出 | `export_stl` 遇非 ASCII 路径**静默失败**（返回 False 无文件）——用 ASCII 临时路径+改名兜住 |
+
+## 示例
+
+![2D 声学场](examples/acoustic_2d/field_panel6_db.png)
+
+COMSOL 2D 热黏声学（`ThermoacousticsSinglePhysics`）算管道截面：|p| 场（dB re 1 Pa），h = 1.84 mm 与 50 mm，700 / 900 / 1200 Hz。详见 [examples/acoustic_2d](examples/acoustic_2d/README.md)。
+
+![3D 模型](examples/cad_3d/model_preview.png)
+
+3D 模型是用 `builder` 车道的 build123d 参数化建出来的。远程 3D 查看器（`view3d`）里：
+
+![view3d viewer](examples/cad_3d/view3d_viewer.jpg)
+
+Abaqus 静力校核（B21 梁框架，横向 30 N）：
+
+![Abaqus bracket](examples/abaqus_bracket/bracket_abaqus.png)
+
+详见 [examples/abaqus_bracket](examples/abaqus_bracket/README.md)。
+
+## 快速开始
+
+```bash
+pip install -e .               # 或: pip install creopyson   （creo 车道需要 requests）
+# 配置：改 cae_lanes/config.py 或设置 CAE_* 环境变量
+
+cae-lanes-mcp                  # MCP stdio 服务器（pyproject 里的 console 入口）
+cd cae_lanes
+python creo.py smoke           # CREO-SMOKE-DONE
+python comsol.py --name demo --L 0.75 --H 0.15 --freqs 150,450,900
+```
+
+每个 CLI 末尾都打一个 ASCII 判定词（`CREO-SMOKE-DONE`、`SIMLIB_*_DONE`……）——给队列/CI 车道按日志判定用的，不看退出码。
+
+## MCP 服务器（stdio，零依赖）
+
+`cae_lanes/mcp_server.py` 暴露 20 个工具。重活不在进程内执行——工具只**生成命令 + 判定词**交给你的任务队列。`view3d_*` 例外：只把文件拷进被盯的 inbox（默认 `D:\view3d\inbox`，可用 `CAE_VIEW3D_ROOT` 改）并报告状态，任何 AI 会话都能把仿真结果推到手机可看的 3D 查看器（`.odb`→动画包，`.stp/.step`→STL，`.vtk/.vtu` 序列→动画，`.bdf/.nas`→STL 网格）。
+
+| 工具 | 作用 |
+|---|---|
+| `cad_build` | build123d 参数化 CAD 模板：`abh_duct` / `plate_holes` / `flange_duct`（一次调用=一个 STP 零件） |
+| `comsol_k` | COMSOL 口径波数（正分支；共轭分支事故护栏） |
+| `comsol_read_csv` | 解析 COMSOL Data export CSV |
+| `comsol_solve_cmd` | 2D COMSOL 求解的队列命令（含判定词） |
+| `comsol_eval_snippet` | Java `EvalGlobal` 取数段（每行 ≤20 个数） |
+| `comsol_eig` | 热黏特征值 → f / 衰减 / Q |
+| `comsol_health` | 结果健康检查：`A==1.0000` 病态、`|S11|` 负值、网格档位… |
+| `creo_cmd` | Creo 操作：ensure / smoke / open / export-step / params-set / dims-set / mass |
+| `creo_status` | creoson(9056)/Creo 是否存活 |
+| `abaqus_check` | py2.7 静态检查（`flush=`、print 非 ASCII） |
+| `abaqus_disk` | Abaqus 运行根可用空间 |
+| `abaqus_cmd` | gen / run / extract / analyze 四段命令构建 |
+| `view3d_drop` | 投递结果到 3D 查看器 inbox |
+| `view3d_list` | 查看器状态（在途转换/已入库/URL） |
+| `view3d_clean` | 删除查看器条目（产物+inbox+溯源） |
+| `mesh_refine` | PanaParaMesher 并行四面体细化（plan / run / convert） |
+| `mesh_check` | .inp 节点/单元计数 + ±5% 期望核对 |
+| `judge_log` | 日志文本判定（rc 不可信） |
+| `tikz_flow` | 论文用 TikZ 流程图 |
+| `render_mermaid` | mermaid → PNG |
+
+```json
+{ "mcpServers": { "cae-lanes": { "command": "cae-lanes-mcp" } } }
+```
+
+（没装包时：`{"command": "python", "args": ["cae_lanes/mcp_server.py"]}`）
+
+## 各车道前置要求
+
+- **COMSOL**：本地安装（在 6.4 上测过），Java 工具链随装。STL 导入免费；STEP 导入需要 CAD Import 模块（不作假设）。
+- **Abaqus**：Abaqus 2022 风格命令行；`abaqus python` 是 Python 2.7——静态检查会管。
+- **Creo**：Creo Parametric 2.0+ 带免费 J-Link，本地部署 [creoson](https://github.com/SimplifiedLogic/creoson)（见 `creo.py` 文档串）。
+
+## 为什么叫「车道」
+
+因为「在我机器上能跑」不是车道。这里的每条车道 = 已验证的通路 + 判定词 + 冒烟测试 + 一份写下来的死路清单。AI 驱动 CAE 软件时，这个库就是厂商手册忘写的那部分。
+
+## 相关
+
+配套 **[dsh-quest](https://github.com/Amano-Tooko/dsh-quest)**：给 AI agent 的任务车道服务（后台任务、机器判定验收、回执、自动修复）。cae-lanes 造出来的长 COMSOL/Abaqus 作业，可以交给它跑并拿回判定。
+
+License: MIT.
