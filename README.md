@@ -55,6 +55,8 @@ More in [examples/abaqus_bracket](examples/abaqus_bracket/README.md).
 
 Mesh pipeline: gmsh coarse tetra (75 bodies → 9,688 nodes / 24,193 C3D4, 4.1 s) → PanaParaMesher (DUT) ×1 → 4 partitions, 193,544 elements, 0.0% deviation (1.6 s).
 
+![Mesh refinement (coarse vs ×1)](examples/mesh_refine/mesh_coarse_vs_refined.png)
+
 ## Quick start
 
 ```bash

@@ -41,6 +41,8 @@ Abaqus 静力校核（B21 梁框架，横向 30 N）：
 
 网格流水线：gmsh 粗四面体（75 体 → 9688 节点 / 24193 个 C3D4，4.1 s）→ PanaParaMesher（大连理工）×1 → 4 分区，193544 单元，偏差 0.0%（1.6 s）。
 
+![Mesh refinement (coarse vs ×1)](examples/mesh_refine/mesh_coarse_vs_refined.png)
+
 ## 快速开始
 
 ```bash
