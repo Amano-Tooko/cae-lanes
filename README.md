@@ -33,29 +33,39 @@ cae_lanes.comsol / comsol3d / abaqus / creo      ← guardrails inside
 
 ## Demo
 
-![2D acoustic field](examples/acoustic_2d/field_panel6_db.png)
+The pipeline in order: **CAD → mesh → two FEA runs → 3D viewer**. Every step below is produced by cae-lanes.
 
-COMSOL 2D thermoviscous acoustics (`ThermoacousticsSinglePhysics`) on a duct cross-section: |p| field (dB re 1 Pa), h = 1.84 mm and 50 mm, at 700 / 900 / 1200 Hz. More in [examples/acoustic_2d](examples/acoustic_2d/README.md).
-
-The 3D CAD model in this study is parametric build123d geometry built with the `builder` lane:
+### 1. CAD — parametric model (`builder` lane)
 
 ![3D CAD model](examples/cad_3d/model_preview.png)
 
-More in [examples/cad_3d](examples/cad_3d/README.md).
+The 3D model is parametric build123d geometry built with the `builder` lane. 中文：十字板框架整机，用 `builder` 车道的 build123d 参数化建模。More in [examples/cad_3d](examples/cad_3d/README.md).
 
-Also viewable in the remote 3D viewer (`view3d`):
+### 2. Mesh — gmsh coarse + PanaParaMesher refinement
 
-![view3d viewer](examples/cad_3d/view3d_viewer.jpg)
+gmsh coarse tetra (75 bodies → 9,688 nodes / 24,193 C3D4, 4.1 s) → PanaParaMesher (DUT) ×1 → 4 partitions, 193,544 elements, 0.0% deviation (1.6 s).
 
-Abaqus static check of the simplified bracket (B21 beam frame, 30 N lateral):
+![Mesh refinement (coarse vs ×1)](examples/mesh_refine/mesh_coarse_vs_refined.png)
+
+中文：先用 gmsh 出粗网格，再用大连理工的 PanaParaMesher 并行细化 1 级。
+
+### 3. FEA ① — COMSOL 2D thermoviscous acoustics
+
+![2D acoustic field](examples/acoustic_2d/field_panel6_db.png)
+
+COMSOL 2D thermoviscous acoustics (`ThermoacousticsSinglePhysics`) on a duct cross-section: |p| field (dB re 1 Pa), h = 1.84 mm and 50 mm, at 700 / 900 / 1200 Hz. 中文：COMSOL 2D 热黏声学，管道截面的 |p| 场图。More in [examples/acoustic_2d](examples/acoustic_2d/README.md).
+
+### 4. FEA ② — Abaqus static (simplified bracket)
 
 ![Abaqus bracket](examples/abaqus_bracket/bracket_abaqus.png)
 
-More in [examples/abaqus_bracket](examples/abaqus_bracket/README.md).
+Abaqus static check of the simplified bracket (B21 beam frame, 30 N lateral): U1max = 0.0723 mm, K ≈ 415 N/mm. 中文：Abaqus 静力，简化卡箍支架（B21 梁框架），横向 30 N。More in [examples/abaqus_bracket](examples/abaqus_bracket/README.md).
 
-Mesh pipeline: gmsh coarse tetra (75 bodies → 9,688 nodes / 24,193 C3D4, 4.1 s) → PanaParaMesher (DUT) ×1 → 4 partitions, 193,544 elements, 0.0% deviation (1.6 s).
+### 5. 3D viewer — the model on your phone
 
-![Mesh refinement (coarse vs ×1)](examples/mesh_refine/mesh_coarse_vs_refined.png)
+![view3d viewer](examples/cad_3d/view3d_viewer.jpg)
+
+Screenshot from the remote 3D viewer (`view3d`). 中文：远程 3D 查看器里的同一台模型。
 
 ## Quick start
 
