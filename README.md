@@ -42,6 +42,12 @@ Also viewable in the remote 3D viewer (`view3d`):
 
 ![view3d viewer](examples/cad_3d/view3d_viewer.jpg)
 
+Abaqus static check of the simplified bracket (B21 beam frame, 30 N lateral):
+
+![Abaqus bracket](examples/abaqus_bracket/bracket_abaqus.png)
+
+More in [examples/abaqus_bracket](examples/abaqus_bracket/README.md).
+
 ## Quick start
 
 ```bash
