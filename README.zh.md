@@ -4,6 +4,7 @@
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)
 [![GitHub stars](https://img.shields.io/github/stars/Amano-Tooko/cae-lanes?style=social)](https://github.com/Amano-Tooko/cae-lanes/stargazers)
 [![Release](https://img.shields.io/github/v/release/Amano-Tooko/cae-lanes)](https://github.com/Amano-Tooko/cae-lanes/releases)
+[![Glama](https://glama.ai/mcp/servers/Amano-Tooko/cae-lanes/badges/score.svg)](https://glama.ai/mcp/servers/Amano-Tooko/cae-lanes)
 
 **让 AI agent 驱动 COMSOL / Abaqus / Creo Parametric 的已验证自动化车道——Python + MCP。**
 
