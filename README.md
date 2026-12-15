@@ -53,6 +53,8 @@ Abaqus static check of the simplified bracket (B21 beam frame, 30 N lateral):
 
 More in [examples/abaqus_bracket](examples/abaqus_bracket/README.md).
 
+Mesh pipeline: gmsh coarse tetra (75 bodies → 9,688 nodes / 24,193 C3D4, 4.1 s) → PanaParaMesher (DUT) ×1 → 4 partitions, 193,544 elements, 0.0% deviation (1.6 s).
+
 ## Quick start
 
 ```bash

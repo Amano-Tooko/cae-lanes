@@ -39,6 +39,8 @@ Abaqus 静力校核（B21 梁框架，横向 30 N）：
 
 详见 [examples/abaqus_bracket](examples/abaqus_bracket/README.md)。
 
+网格流水线：gmsh 粗四面体（75 体 → 9688 节点 / 24193 个 C3D4，4.1 s）→ PanaParaMesher（大连理工）×1 → 4 分区，193544 单元，偏差 0.0%（1.6 s）。
+
 ## 快速开始
 
 ```bash
