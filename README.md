@@ -1,6 +1,6 @@
 # cae-lanes
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/Amano-Tooko/cae-lanes/blob/main/LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/cae-lanes)](https://pypi.org/project/cae-lanes/)
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)
 [![GitHub stars](https://img.shields.io/github/stars/Amano-Tooko/cae-lanes?style=social)](https://github.com/Amano-Tooko/cae-lanes/stargazers)
@@ -40,33 +40,33 @@ The pipeline in order: **CAD → mesh → two FEA runs → 3D viewer**. Every st
 
 ### 1. CAD — parametric model (`builder` lane)
 
-![3D CAD model](examples/cad_3d/model_preview.png)
+![3D CAD model](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/cad_3d/model_preview.png)
 
-The 3D model is parametric build123d geometry built with the `builder` lane. 中文：十字板框架整机，用 `builder` 车道的 build123d 参数化建模。More in [examples/cad_3d](examples/cad_3d/README.md).
+The 3D model is parametric build123d geometry built with the `builder` lane. 中文：十字板框架整机，用 `builder` 车道的 build123d 参数化建模。More in [examples/cad_3d](https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/cad_3d/README.md).
 
 ### 2. Mesh — gmsh coarse + PanaParaMesher refinement
 
 gmsh coarse tetra (75 bodies → 9,688 nodes / 24,193 C3D4, 4.1 s) → PanaParaMesher (DUT) ×1 → 4 partitions, 193,544 elements, 0.0% deviation (1.6 s).
 
-![Mesh refinement (coarse vs ×1)](examples/mesh_refine/mesh_coarse_vs_refined.png)
+![Mesh refinement (coarse vs ×1)](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/mesh_refine/mesh_coarse_vs_refined.png)
 
 中文：先用 gmsh 出粗网格，再用大连理工的 PanaParaMesher 并行细化 1 级。
 
 ### 3. FEA ① — COMSOL 2D thermoviscous acoustics
 
-![2D acoustic field](examples/acoustic_2d/field_panel6_db.png)
+![2D acoustic field](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/acoustic_2d/field_panel6_db.png)
 
-COMSOL 2D thermoviscous acoustics (`ThermoacousticsSinglePhysics`) on a duct cross-section: |p| field (dB re 1 Pa), h = 1.84 mm and 50 mm, at 700 / 900 / 1200 Hz. 中文：COMSOL 2D 热黏声学，管道截面的 |p| 场图。More in [examples/acoustic_2d](examples/acoustic_2d/README.md).
+COMSOL 2D thermoviscous acoustics (`ThermoacousticsSinglePhysics`) on a duct cross-section: |p| field (dB re 1 Pa), h = 1.84 mm and 50 mm, at 700 / 900 / 1200 Hz. 中文：COMSOL 2D 热黏声学，管道截面的 |p| 场图。More in [examples/acoustic_2d](https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/acoustic_2d/README.md).
 
 ### 4. FEA ② — Abaqus static (simplified bracket)
 
-![Abaqus bracket](examples/abaqus_bracket/bracket_abaqus.png)
+![Abaqus bracket](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/abaqus_bracket/bracket_abaqus.png)
 
-Abaqus static check of the simplified bracket (B21 beam frame, 30 N lateral): U1max = 0.0723 mm, K ≈ 415 N/mm. 中文：Abaqus 静力，简化卡箍支架（B21 梁框架），横向 30 N。More in [examples/abaqus_bracket](examples/abaqus_bracket/README.md).
+Abaqus static check of the simplified bracket (B21 beam frame, 30 N lateral): U1max = 0.0723 mm, K ≈ 415 N/mm. 中文：Abaqus 静力，简化卡箍支架（B21 梁框架），横向 30 N。More in [examples/abaqus_bracket](https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/abaqus_bracket/README.md).
 
 ### 5. 3D viewer — the model on your phone
 
-![view3d viewer](examples/cad_3d/view3d_viewer.jpg)
+![view3d viewer](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/cad_3d/view3d_viewer.jpg)
 
 Screenshot from the remote 3D viewer (`view3d`). 中文：远程 3D 查看器里的同一台模型。
 
@@ -83,6 +83,22 @@ python comsol.py --name demo --L 0.75 --H 0.15 --freqs 150,450,900
 ```
 
 Every CLI ends with an ASCII judge keyword (`CREO-SMOKE-DONE`, `SIMLIB_*_DONE`, ...) — designed for queue/CI lanes that judge by log text, not exit codes.
+
+## Minimal example (no COMSOL/Abaqus needed)
+
+Two helpers are pure Python, so they run right after `pip install cae-lanes`:
+
+```python
+from cae_lanes.comsol import k_comsol, health_check
+print(k_comsol(700))
+# -> (12.90371047389089-0.6451855236945445j)
+print(health_check(3, [1, 2, 3], A=[0.1, 0.2, 1.0]))
+# -> ('SUSPECT', ['A[2]=1.0000 恰为 1.0000 ⇒ 病态解, 该档作废'])
+```
+
+`health_check` is one of the guardrails: it flags the "A == 1.0000" pathological case before you trust the numbers.
+The heavy lanes need the real software (COMSOL, Abaqus, Creo — see Prerequisites per lane). Without them you can
+still use `comsol_k`, `comsol_health`, `judge_log`, `mesh_check`, the diagram tools and the viewer tools.
 
 ## MCP server (stdio, zero dependencies)
 
@@ -136,6 +152,6 @@ Because "it works on my machine" is not a lane. Each lane here is: a verified pa
 
 Pairs with **[dsh-quest](https://github.com/Amano-Tooko/dsh-quest)** — a task-lane service for AI agents (background jobs, machine-verified acceptance, receipts, auto-fix). Use it to carry the long COMSOL/Abaqus runs that cae-lanes builds, and to get a verdict back.
 
-中文文档：[README.zh.md](README.zh.md)
+中文文档：[README.zh.md](https://github.com/Amano-Tooko/cae-lanes/blob/main/README.zh.md)
 
 License: MIT.

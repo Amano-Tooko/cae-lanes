@@ -1,6 +1,6 @@
 # cae-lanes
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/Amano-Tooko/cae-lanes/blob/main/LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/cae-lanes)](https://pypi.org/project/cae-lanes/)
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)
 [![GitHub stars](https://img.shields.io/github/stars/Amano-Tooko/cae-lanes?style=social)](https://github.com/Amano-Tooko/cae-lanes/stargazers)
@@ -30,31 +30,31 @@ English: [README.md](README.md)
 
 ### 1. 建模 — 参数化 CAD（`builder` 车道）
 
-![3D 模型](examples/cad_3d/model_preview.png)
+![3D 模型](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/cad_3d/model_preview.png)
 
-十字板框架整机，用 `builder` 车道的 build123d 参数化建模。详见 [examples/cad_3d](examples/cad_3d/README.md)。
+十字板框架整机，用 `builder` 车道的 build123d 参数化建模。详见 [examples/cad_3d](https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/cad_3d/README.md)。
 
 ### 2. 画网格 — gmsh 粗网格 + PanaParaMesher 细化
 
 gmsh 粗四面体（75 体 → 9688 节点 / 24193 个 C3D4，4.1 s）→ PanaParaMesher（大连理工）×1 → 4 分区，193544 单元，偏差 0.0%（1.6 s）。
 
-![Mesh refinement (coarse vs ×1)](examples/mesh_refine/mesh_coarse_vs_refined.png)
+![Mesh refinement (coarse vs ×1)](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/mesh_refine/mesh_coarse_vs_refined.png)
 
 ### 3. 有限元分析 ① — COMSOL 2D 热黏声学
 
-![2D 声学场](examples/acoustic_2d/field_panel6_db.png)
+![2D 声学场](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/acoustic_2d/field_panel6_db.png)
 
-COMSOL 2D 热黏声学（`ThermoacousticsSinglePhysics`）算管道截面：|p| 场（dB re 1 Pa），h = 1.84 mm 与 50 mm，700 / 900 / 1200 Hz。详见 [examples/acoustic_2d](examples/acoustic_2d/README.md)。
+COMSOL 2D 热黏声学（`ThermoacousticsSinglePhysics`）算管道截面：|p| 场（dB re 1 Pa），h = 1.84 mm 与 50 mm，700 / 900 / 1200 Hz。详见 [examples/acoustic_2d](https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/acoustic_2d/README.md)。
 
 ### 4. 有限元分析 ② — Abaqus 静力（简化支架）
 
-![Abaqus 支架](examples/abaqus_bracket/bracket_abaqus.png)
+![Abaqus 支架](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/abaqus_bracket/bracket_abaqus.png)
 
-Abaqus 静力校核（B21 梁框架，横向 30 N）：U1max = 0.0723 mm，K ≈ 415 N/mm。详见 [examples/abaqus_bracket](examples/abaqus_bracket/README.md)。
+Abaqus 静力校核（B21 梁框架，横向 30 N）：U1max = 0.0723 mm，K ≈ 415 N/mm。详见 [examples/abaqus_bracket](https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/abaqus_bracket/README.md)。
 
 ### 5. 3D 查看器 — 手机上转着看
 
-![view3d viewer](examples/cad_3d/view3d_viewer.jpg)
+![view3d viewer](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/cad_3d/view3d_viewer.jpg)
 
 远程 3D 查看器（`view3d`）里的同一台模型。
 
@@ -71,6 +71,22 @@ python comsol.py --name demo --L 0.75 --H 0.15 --freqs 150,450,900
 ```
 
 每个 CLI 末尾都打一个 ASCII 判定词（`CREO-SMOKE-DONE`、`SIMLIB_*_DONE`……）——给队列/CI 车道按日志判定用的，不看退出码。
+
+## 最小示例（不用装 COMSOL/Abaqus）
+
+有两个纯 Python 小工具，`pip install cae-lanes` 后立刻能跑：
+
+```python
+from cae_lanes.comsol import k_comsol, health_check
+print(k_comsol(700))
+# -> (12.90371047389089-0.6451855236945445j)
+print(health_check(3, [1, 2, 3], A=[0.1, 0.2, 1.0]))
+# -> ('SUSPECT', ['A[2]=1.0000 恰为 1.0000 ⇒ 病态解, 该档作废'])
+```
+
+`health_check` 是护栏之一：在信任数字之前，把 "A == 1.0000" 的病态情况标出来。
+重的车道需要真要装软件（COMSOL、Abaqus、Creo，见各车道前提）。没有它们时，
+仍可用 `comsol_k`、`comsol_health`、`judge_log`、`mesh_check`、流程图工具和 3D 查看器工具。
 
 ## MCP 服务器（stdio，零依赖）
 
