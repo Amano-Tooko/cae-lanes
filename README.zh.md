@@ -19,6 +19,7 @@ English: [README.md](README.md)
 | `abaqus` | gen → run → extract → analyze 四段命令构建 | 不信 rc 的信日志判定；py2.7 `flush=`/非 GBK 静态检查；磁盘配额护栏 |
 | `creo` | creoson REST 客户端：open / set-dims / regenerate / mass-props / export STEP+PDF | 31 字符名检查；文件名/目录拆开；无头 `-g:no_graphics` 零弹窗；jar 锁僵尸进程清理 |
 | `builder` | build123d/OCCT 参数化建模：boxes-between、侧孔、沉孔、槽阵列、体积断言、STEP+STL 双导出 | `export_stl` 遇非 ASCII 路径**静默失败**（返回 False 无文件）——用 ASCII 临时路径+改名兜住 |
+| `panamesh` | **PanaParaMesher（大连理工，LGPL）** 并行四面体细化：METIS 分区 + MS-MPI h-refinement → 分区 .inp，无需合并 | 全 ASCII 工作区护栏；×8^n 单元数核对（±5%）；plan/run/convert 三模式 |
 
 ## 示例
 
@@ -94,6 +95,15 @@ python comsol.py --name demo --L 0.75 --H 0.15 --freqs 150,450,900
 ## 为什么叫「车道」
 
 因为「在我机器上能跑」不是车道。这里的每条车道 = 已验证的通路 + 判定词 + 冒烟测试 + 一份写下来的死路清单。AI 驱动 CAE 软件时，这个库就是厂商手册忘写的那部分。
+
+## 致谢 / Credits
+
+- **[PanaParaMesher](https://atomgit.com/yanhekaiyuan/parallel_tetmesh)**（`parallel_tetmesh`，另见 [gitcode](https://gitcode.com/yongcae/parallelTetmesh)）——
+  **大连理工大学** 工业装备结构分析优化与CAE软件全国重点实验室（炎核 CAX 开源开放平台）的并行四面体网格细化程序：
+  MPI + METIS 分区、边界节点 ID 同步、无需合并步骤；LGPL。
+  本仓库的 `mesh_refine` MCP 工具 / `cae_lanes/panamesh.py` 是对它的**集成封装**
+  （调 `PanaPara.exe` / `ResultRead.exe`，plan/run/convert 三模式 + 护栏）——算法与程序归原作者所有。
+  据我们所知（2026-12），这是第一个把 PanaParaMesher 接进 MCP 的集成。
 
 ## 相关
 

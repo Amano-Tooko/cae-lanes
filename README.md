@@ -29,6 +29,7 @@ cae_lanes.comsol / comsol3d / abaqus / creo      ← guardrails inside
 | `abaqus` | gen → run → extract → analyze command building | rc-is-not-truth log judging, py2.7 `flush=`/non-GBK static checks, disk quota guard |
 | `creo` | creoson REST client: open / set-dims / regenerate / mass-props / export STEP+PDF, plus OTK tools | 31-char name check, filename/dirname split, headless `-g:no_graphics` (zero popups), `otk-api` signature lookup without javap, `kill` for the jar-lock zombie loop |
 | `builder` | build123d/OCCT parametric modeling: boxes-between, side holes, counter-bores, slot arrays, volume assertions, STEP+STL dual export | `export_stl` **silently fails on non-ASCII paths** (returns False, no file) — handled via ASCII temp + rename |
+| `panamesh` | **PanaParaMesher (DUT, LGPL)** parallel tetrahedral refinement: METIS partition + MS-MPI h-refinement → partitioned .inp, no merge step | ASCII-only workspace guard, ×8^n element-count check (±5%), plan/run/convert modes |
 
 ## Demo
 
@@ -108,6 +109,11 @@ Every CLI ends with an ASCII judge keyword (`CREO-SMOKE-DONE`, `SIMLIB_*_DONE`, 
 ## Why "lanes"?
 
 Because "it works on my machine" is not a lane. Each lane here is: a verified path, a judge keyword, a smoke test, and a list of documented dead ends. If your agent drives CAE software, this library is the part of the manual that the vendor forgot to write.
+
+## Credits / Acknowledgements
+
+- **[PanaParaMesher](https://atomgit.com/yanhekaiyuan/parallel_tetmesh)** (`parallel_tetmesh`, also on [gitcode](https://gitcode.com/yongcae/parallelTetmesh)) — parallel tetrahedral mesh refinement by **Dalian University of Technology** (State Key Laboratory of Structural Analysis, Optimization and CAE Software for Industrial Equipment / Yanhe CAX open platform): MPI + METIS partitioning, boundary-node ID sync, no merge step; LGPL. Our `mesh_refine` MCP tool / `cae_lanes/panamesh.py` is an **integration wrapper** (`PanaPara.exe` / `ResultRead.exe`, plan/run/convert modes + guardrails) — the algorithm and the program are theirs.
+  To our knowledge (2026-12) this is the first MCP integration of PanaParaMesher.
 
 ## Related
 

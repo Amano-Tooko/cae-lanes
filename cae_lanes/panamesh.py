@@ -1,6 +1,12 @@
 # -*- coding: utf-8 -*-
 """panamesh: PanaParaMesher(parallel_tetmesh) 并行四面体网格细化的封装。
 
+上游: PanaParaMesher —— 大连理工大学 工业装备结构分析优化与CAE软件全国重点实验室
+      （炎核 CAX 开源开放平台）的并行四面体网格细化程序，LGPL。
+      上游地址: https://atomgit.com/yanhekaiyuan/parallel_tetmesh
+                https://gitcode.com/yongcae/parallelTetmesh
+      本文件只做集成封装（调用 PanaPara.exe / ResultRead.exe），算法与程序归原作者。
+
 链路: 粗网格 .inp →(PanaPara.exe: METIS 分区 + MS-MPI 并行 h-refinement)→ 分区二进制
 →(ResultRead.exe + *_rst_.refined_json 清单)→ 分区 .inp。
 每次细分单元数 ×8(numSubdivision=n → ×8^n), 节点约 ×2^n。
