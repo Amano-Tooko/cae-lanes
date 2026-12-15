@@ -32,6 +32,12 @@ cae_lanes.comsol / comsol3d / abaqus / creo      ← guardrails inside
 
 COMSOL 2D thermoviscous acoustics (`ThermoacousticsSinglePhysics`) on a duct cross-section: |p| field (dB re 1 Pa), h = 1.84 mm and 50 mm, at 700 / 900 / 1200 Hz. More in [examples/acoustic_2d](examples/acoustic_2d/README.md).
 
+The 3D CAD model in this study is parametric build123d geometry built with the `builder` lane:
+
+![3D CAD model](examples/cad_3d/model_preview.png)
+
+More in [examples/cad_3d](examples/cad_3d/README.md).
+
 ## Quick start
 
 ```bash
