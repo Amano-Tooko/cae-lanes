@@ -5,3 +5,8 @@
 STEP / STL / 多视角图在 `D:\view3d\inbox\十字板框架_20261023__*`。
 
 ![model preview](model_preview.png)
+
+
+远程 3D 查看器（服务器上的 view3d 服务，浏览器/手机上直接转着看）里的同一台模型：
+
+![view3d viewer](view3d_viewer.jpg)

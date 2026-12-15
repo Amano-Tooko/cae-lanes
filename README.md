@@ -38,6 +38,10 @@ The 3D CAD model in this study is parametric build123d geometry built with the `
 
 More in [examples/cad_3d](examples/cad_3d/README.md).
 
+Also viewable in the remote 3D viewer (`view3d`):
+
+![view3d viewer](examples/cad_3d/view3d_viewer.jpg)
+
 ## Quick start
 
 ```bash
