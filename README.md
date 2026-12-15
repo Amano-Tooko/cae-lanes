@@ -26,6 +26,12 @@ cae_lanes.comsol / comsol3d / abaqus / creo      ← guardrails inside
 | `creo` | creoson REST client: open / set-dims / regenerate / mass-props / export STEP+PDF, plus OTK tools | 31-char name check, filename/dirname split, headless `-g:no_graphics` (zero popups), `otk-api` signature lookup without javap, `kill` for the jar-lock zombie loop |
 | `builder` | build123d/OCCT parametric modeling: boxes-between, side holes, counter-bores, slot arrays, volume assertions, STEP+STL dual export | `export_stl` **silently fails on non-ASCII paths** (returns False, no file) — handled via ASCII temp + rename |
 
+## Demo
+
+![2D acoustic field](examples/acoustic_2d/field_panel6_db.png)
+
+COMSOL 2D thermoviscous acoustics (`ThermoacousticsSinglePhysics`) on a duct cross-section: |p| field (dB re 1 Pa), h = 1.84 mm and 50 mm, at 700 / 900 / 1200 Hz. More in [examples/acoustic_2d](examples/acoustic_2d/README.md).
+
 ## Quick start
 
 ```bash
