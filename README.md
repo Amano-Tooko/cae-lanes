@@ -1,5 +1,7 @@
 # cae-lanes
 
+<!-- mcp-name: io.github.Amano-Tooko/cae-lanes -->
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/Amano-Tooko/cae-lanes/blob/main/LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/cae-lanes)](https://pypi.org/project/cae-lanes/)
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)
