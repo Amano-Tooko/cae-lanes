@@ -25,6 +25,16 @@ cae_lanes.comsol / comsol3d / abaqus / creo      ← guardrails inside
    └─ Creo:    creoson (J-Link async REST) → headless Creo, zero popups
 ```
 
+## Highlights
+
+- **20 MCP tools** over the real COMSOL / Abaqus / Creo interfaces: CAD, solve-command builders, result extraction, meshing, 3D viewer, diagrams.
+- **First MCP integration of PanaParaMesher** (Dalian University of Technology, LGPL): gmsh coarse mesh → parallel refinement — 24,193 → 193,544 tets in 1.6 s on the 75-body model.
+- **Guardrails from real failures**: wrong k branch, `A==1.0000` pathological solutions, py2.7 syntax checks, silent non-ASCII path failures, log-text judging instead of exit codes.
+- **`cae-lanes-doctor`**: one command checks COMSOL / Abaqus / Creo / PanaPara / view3d paths, optional dependencies and external tools.
+- **3D viewer pipeline**: `.odb` → animation pack; `.vtk/.vtu` sequences → animation; results viewable on a phone/browser.
+- **Diagrams for papers**: TikZ flow + mermaid rendering.
+- Pure-Python helpers (`k_comsol`, `health_check`) run with no commercial software installed.
+
 ## Lanes
 
 | Module | What it drives | Highlight guardrails |

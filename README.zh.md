@@ -15,6 +15,16 @@
 
 English: [README.md](README.md)
 
+## 亮点
+
+- **20 个 MCP 工具**，覆盖 COMSOL / Abaqus / Creo 真实接口：建模、求解命令、取数、网格、3D 查看器、流程图。
+- **第一个 PanaParaMesher 的 MCP 集成**（大连理工，LGPL）：gmsh 粗网格 → 并行细化——75 体整机 24,193 → 193,544 单元，1.6 秒。
+- **护栏来自踩过的坑**：波数取错分支、A==1.0000 病态解、py2.7 语法、非 ASCII 路径静默失败、按日志文本而非退出码判定。
+- **cae-lanes-doctor**：一条命令查 COMSOL/Abaqus/Creo/PanaPara/view3d 路径、可选依赖和外部命令。
+- **3D 查看器**：`.odb` → 动画包、`.vtk/.vtu` 序列 → 动画，手机/浏览器看结果。
+- **论文图**：TikZ 流程图 + mermaid 渲染。
+- 纯 Python 工具（`k_comsol`、`health_check`）不装商业软件也能跑。
+
 ## 车道
 
 | 模块 | 驱动什么 | 亮点护栏 |
