@@ -112,6 +112,12 @@ print(health_check(3, [1, 2, 3], A=[0.1, 0.2, 1.0]))
 The heavy lanes need the real software (COMSOL, Abaqus, Creo — see Prerequisites per lane). Without them you can
 still use `comsol_k`, `comsol_health`, `judge_log`, `mesh_check`, the diagram tools and the viewer tools.
 
+Or run the built-in offline demo (wavenumbers, a PASS/SUSPECT health check, eigenvalues, the tool list):
+
+```bash
+cae-lanes-demo
+```
+
 ## Configuration
 
 All paths live in `cae_lanes/config.py` and can be overridden with environment variables (`CAE_*`).

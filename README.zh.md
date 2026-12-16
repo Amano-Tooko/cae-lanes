@@ -100,6 +100,12 @@ print(health_check(3, [1, 2, 3], A=[0.1, 0.2, 1.0]))
 重的车道需要真要装软件（COMSOL、Abaqus、Creo，见各车道前提）。没有它们时，
 仍可用 `comsol_k`、`comsol_health`、`judge_log`、`mesh_check`、流程图工具和 3D 查看器工具。
 
+也可以直接跑内置的离线演示（波数、PASS/SUSPECT 自检、特征值、工具列表）：
+
+```bash
+cae-lanes-demo
+```
+
 ## 配置（CAE_* 环境变量）
 
 路径都在 `cae_lanes/config.py` 里，全部可用环境变量覆盖（`CAE_*`）。装完后跑 `cae-lanes-doctor`
