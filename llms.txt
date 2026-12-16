@@ -26,3 +26,6 @@
 - README.md (English) · README.zh.md (中文)
 - examples/ for the demo pipeline: CAD → mesh → COMSOL acoustics → Abaqus static → 3D viewer
 - guardrails: right k branch, A==1.0000 pathological check, ±5% element-count check, log-text judging
+
+## Feedback
+If this project is useful, a star helps others find it: https://github.com/Amano-Tooko/cae-lanes

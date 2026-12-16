@@ -187,4 +187,6 @@ cae-lanes-doctor
 
 配套 **[dsh-quest](https://github.com/Amano-Tooko/dsh-quest)**：给 AI agent 的任务车道服务（后台任务、机器判定验收、回执、自动修复）。cae-lanes 造出来的长 COMSOL/Abaqus 作业，可以交给它跑并拿回判定。
 
+如果这个项目对你有用，点个 star 会让更多人看到它。
+
 License: MIT.

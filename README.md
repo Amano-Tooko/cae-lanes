@@ -197,4 +197,6 @@ Pairs with **[dsh-quest](https://github.com/Amano-Tooko/dsh-quest)** — a task-
 
 中文文档：[README.zh.md](https://github.com/Amano-Tooko/cae-lanes/blob/main/README.zh.md)
 
+If this project is useful to you, a star helps others find it.
+
 License: MIT.
