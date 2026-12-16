@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cae-lanes"
-version = "0.3.5"
+version = "0.3.6"
 description = "Verified automation lanes for AI agents to drive COMSOL, Abaqus and Creo Parametric — Python + MCP"
 readme = "README.md"
 requires-python = ">=3.9"
