@@ -9,11 +9,11 @@
 [![Release](https://img.shields.io/github/v/release/Amano-Tooko/cae-lanes)](https://github.com/Amano-Tooko/cae-lanes/releases)
 [![Glama](https://glama.ai/mcp/servers/Amano-Tooko/cae-lanes/badges/score.svg)](https://glama.ai/mcp/servers/Amano-Tooko/cae-lanes)
 
+[English](README.md) · **中文**
+
 **让 AI agent 驱动 COMSOL / Abaqus / Creo Parametric 的已验证自动化车道——Python + MCP。**
 
 本库的每条车道都在真实工程失败里滚过（波数分支搞错、静默空选择、网格「解出垃圾」、jar 文件锁、每次 API 调用弹 GUI 窗口……）。它不是把厂商 API 包一层，而是**那份真正能用的子集**，并且把踩过的坑做成了内置护栏。
-
-English: [README.md](README.md)
 
 ## 亮点
 

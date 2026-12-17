@@ -9,6 +9,8 @@
 [![Release](https://img.shields.io/github/v/release/Amano-Tooko/cae-lanes)](https://github.com/Amano-Tooko/cae-lanes/releases)
 [![Glama](https://glama.ai/mcp/servers/Amano-Tooko/cae-lanes/badges/score.svg)](https://glama.ai/mcp/servers/Amano-Tooko/cae-lanes)
 
+**English** · [中文](README.zh.md)
+
 **Verified automation lanes for AI agents to drive COMSOL, Abaqus and Creo Parametric — from Python and MCP.**
 
 Every lane in this library was battle-tested against real engineering failures (wrong wave-number branches, silently empty selections, meshes that "solve" garbage, jar file locks, GUI popups on every API call...). The result is not a wrapper around the vendors' APIs — it is **the subset of those APIs that actually works**, with the pitfalls turned into built-in guardrails.
