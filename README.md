@@ -2,6 +2,32 @@
 
 <!-- mcp-name: io.github.Amano-Tooko/cae-lanes -->
 
+<p align="center">
+  <img src="examples/cad_3d/model_preview.png" alt="cae-lanes: parametric CAD model" width="700">
+</p>
+
+<h3 align="center">Automation lanes for AI agents to drive COMSOL, Abaqus and Creo</h3>
+
+<p align="center">
+From Python and MCP — parametric CAD, meshing, solver command builders, result extraction, 3D viewer, diagrams.<br>
+Every lane was battle-tested against real engineering failures; the pitfalls are built-in guardrails.
+</p>
+
+<p align="center">
+  <a href="#highlights">Highlights</a> &nbsp;·&nbsp;
+  <a href="#lanes">Lanes</a> &nbsp;·&nbsp;
+  <a href="#demo">Demo</a> &nbsp;·&nbsp;
+  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+  <a href="https://pypi.org/project/cae-lanes/">PyPI</a>
+</p>
+
+<p align="center">
+  <sub>
+    <strong>English</strong> ·
+    <a href="README.zh.md">中文</a>
+  </sub>
+</p>
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/Amano-Tooko/cae-lanes/blob/main/LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/cae-lanes)](https://pypi.org/project/cae-lanes/)
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)
@@ -9,11 +35,7 @@
 [![Release](https://img.shields.io/github/v/release/Amano-Tooko/cae-lanes)](https://github.com/Amano-Tooko/cae-lanes/releases)
 [![Glama](https://glama.ai/mcp/servers/Amano-Tooko/cae-lanes/badges/score.svg)](https://glama.ai/mcp/servers/Amano-Tooko/cae-lanes)
 
-**English** · [中文](README.zh.md)
-
-**Verified automation lanes for AI agents to drive COMSOL, Abaqus and Creo Parametric — from Python and MCP.**
-
-Every lane in this library was battle-tested against real engineering failures (wrong wave-number branches, silently empty selections, meshes that "solve" garbage, jar file locks, GUI popups on every API call...). The result is not a wrapper around the vendors' APIs — it is **the subset of those APIs that actually works**, with the pitfalls turned into built-in guardrails.
+---
 
 ```
 your script / AI session
