@@ -9,6 +9,7 @@
 | `comsol` | 2D parametric acoustics, A/B wave decomposition, result-health checks | correct `k` branch per COMSOL convention, `A==1.0000` pathological-solution detection, ≤20 numbers per stdout line |
 | `comsol3d` | 3D straight/stepped ducts, `EvalGlobal` result extraction, STL geometry import | `run("wp1")` before Extrude, `dom3d` assertion, `java_import_geom()` (STL works without the CAD Import module) |
 | `abaqus` | gen → run → extract → analyze command building | rc-is-not-truth log judging, py2.7 `flush=`/non-GBK static checks, disk quota guard |
+| `nastran` | MSC Nastran batch (tested 2020 SP1): SOL 101 cantilever, f06 judging, OP2 displacement/stress via pyNastran, NH5RDB → deformed GIF via `nastran-gif-tool` | `FATAL` beats `END OF JOB` in f06; OP2 needs `PARAM,POST,-2` and HDF5 on 2020 needs `MDLPRM,HDF5,2`; static single-domain HDF5 auto-framed (gif_tool only reads `DOMAIN_ID>=2`); pyNastran stdout silenced for MCP stdio |
 | `creo` | creoson REST client: open / set-dims / regenerate / mass-props / export STEP+PDF, plus OTK tools | 31-char name check, filename/dirname split, headless `-g:no_graphics` (zero popups), `otk-api` signature lookup without javap, `kill` for the jar-lock zombie loop |
 | `builder` | build123d/OCCT parametric modeling: boxes-between, side holes, counter-bores, slot arrays, volume assertions, STEP+STL dual export | `export_stl` **silently fails on non-ASCII paths** (returns False, no file) — handled via ASCII temp + rename |
 | `panamesh` | **PanaParaMesher (DUT, LGPL)** parallel tetrahedral refinement: METIS partition + MS-MPI h-refinement → partitioned .inp, no merge step | ASCII-only workspace guard, ×8^n element-count check (±5%), plan/run/convert modes |
@@ -43,6 +44,12 @@ COMSOL 2D thermoviscous acoustics (`ThermoacousticsSinglePhysics`) on a duct cro
 
 Abaqus static check of the simplified bracket (B21 beam frame, 30 N lateral): U1max = 0.0723 mm, K ≈ 415 N/mm. 中文：Abaqus 静力，简化卡箍支架（B21 梁框架），横向 30 N。More in [examples/abaqus_bracket](https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/abaqus_bracket/README.md).
 
+### 4b. FEA ③ — MSC Nastran static (solid cantilever)
+
+![Nastran cantilever deformed GIF](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/nastran_cantilever/beam_deform.gif)
+
+MSC Nastran 2020 SP1 SOL 101, 1000×10×10 mm steel cantilever, 640 CHEXA / 1025 GRID, 100 N tip load: max |U| = 189.44 mm at node 1011 (Euler–Bernoulli 190.48 mm, −0.55%), peak von Mises 642.45 MPa (nominal 600 MPa, corner of the restrained element). The GIF is rendered from the single-domain static HDF5 (ramped to 12 frames) by `nastran-gif-tool`. More in [examples/nastran_cantilever](https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/nastran_cantilever/README.md).
+
 ### 5. 3D viewer — the model on your phone
 
 ![view3d viewer](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/cad_3d/view3d_viewer.jpg)
@@ -59,6 +66,8 @@ cae-lanes-mcp                  # MCP stdio server (console entry point)
 # CLI demos (run from a checkout: git clone ... && cd cae-lanes/cae_lanes)
 python creo.py smoke           # CREO-SMOKE-DONE
 python comsol.py --name demo --L 0.75 --H 0.15 --freqs 150,450,900
+python -m cae_lanes.nastran run --bdf examples/nastran_cantilever/beam.bdf --workdir out/beam
+python -m cae_lanes.nastran gif --bdf examples/nastran_cantilever/beam.bdf --h5 out/beam/beam.h5 --out out/beam/deform.gif
 ```
 
 Every CLI ends with an ASCII judge keyword (`CREO-SMOKE-DONE`, `SIMLIB_*_DONE`, ...) — designed for queue/CI lanes that judge by log text, not exit codes.
@@ -108,6 +117,10 @@ cae-lanes-doctor
 | `CAE_CREOSON_PORT` | creoson port | `9056` |
 | `CAE_VIEW3D_ROOT` | view3d viewer root | `D:\view3d` |
 | `CAE_VIEW3D_PORT` | view3d viewer port | `8178` |
+| `CAE_NASTRAN_ROOT` | MSC Nastran install root (derives `bin\nastran.exe`) | `D:\MSC.Software\MSC_Nastran\2020sp1` |
+| `CAE_NASTRAN_EXE` | `nastran.exe` (default derived from `CAE_NASTRAN_ROOT`) | `<root>\bin\nastran.exe` |
+| `CAE_NASTRAN_GIF_TOOL` | `nastran-gif-tool` directory (master branch, contains `gif_tool_v2.py`) | `D:\nastran-gif-tool` |
+| `CAE_PYNASTRAN_SRC` | pyNastran source dir (sys.path fallback when not pip-installed) | `D:\pyNastran-main\pyNastran-main` |
 | `CAE_PANA_ROOT` | PanaParaMesher (`parallel_tetmesh`) root | `D:\parallel_tetmesh\parallel_tetmesh` |
 | `CAE_PANA_MPIEXEC` | MPI launcher (must be on PATH) | `mpiexec` |
 | `CAE_PANA_WORK` | PanaPara scratch root (must be ASCII) | `D:\panamesh` |
@@ -123,12 +136,13 @@ The base install is dependency-free. Install only the extras you use:
 |---|---|---|
 | `cae-lanes[cad]` | `build123d` | `builder` lane / `cad_build` MCP tool (OpenCASCADE parametric CAD) |
 | `cae-lanes[creo]` | `creopyson` | `creo` lane |
+| `cae-lanes[nastran]` | `pyNastran` (Python <3.13; PyPI pins numpy<2), `h5py` | `nastran` lane OP2 reader / HDF5 frames (on 3.13+ point `CAE_PYNASTRAN_SRC` at pyNastran source) |
 | `cae-lanes[diagrams]` | `pymupdf`, `playwright` | `tikz_flow` PNG export (needs a TeX toolchain) / `render_mermaid` (needs Edge) |
 | `cae-lanes[all]` | all of the above | |
 
 ## MCP server (stdio, zero dependencies)
 
-`cae_lanes/mcp_server.py` exposes 20 tools. Heavy jobs are never executed in-process — the tools **build the command + judge keyword** and hand it to your job queue. The `view3d_*` tools are the exception: they only copy files into a watched inbox (`D:\view3d\inbox` by default, override with `CAE_VIEW3D_ROOT`) and report status, so any AI session can push simulation results to a phone-viewable 3D viewer (`.odb` → playable animation pack, `.stp/.step` → STL, `.vtk/.vtu` frame sequences → animation, `.bdf/.nas` → STL mesh).
+`cae_lanes/mcp_server.py` exposes 25 tools. Heavy jobs are never executed in-process — the tools **build the command + judge keyword** and hand it to your job queue. The `view3d_*` tools are the exception: they only copy files into a watched inbox (`D:\view3d\inbox` by default, override with `CAE_VIEW3D_ROOT`) and report status, so any AI session can push simulation results to a phone-viewable 3D viewer (`.odb` → playable animation pack, `.stp/.step` → STL, `.vtk/.vtu` frame sequences → animation, `.bdf/.nas` → STL mesh).
 
 | Tool | What it does |
 |---|---|
@@ -144,6 +158,10 @@ The base install is dependency-free. Install only the extras you use:
 | `abaqus_check` | Python-2.7 static check for extract scripts (`flush=`, non-ASCII print) |
 | `abaqus_disk` | free-space guard for the Abaqus run root |
 | `abaqus_cmd` | gen / run / extract / analyze four-stage command builder |
+| `nastran_cmd` | MSC Nastran run-command builder (CLI wrapper + raw `nastran.exe`, cwd, f06 verdict rules) |
+| `nastran_check` | judge f06 text: `USER/SYSTEM FATAL MESSAGE` → failed; else `END OF JOB` → ok |
+| `nastran_op2` | read OP2 displacements / peak stress (pyNastran; optional `node`) |
+| `nastran_gif` | BDF + HDF5 → deformed GIF via `nastran-gif-tool` (single-domain static HDF5 auto-framed) |
 | `view3d_drop` | push a result to the 3D viewer inbox (.odb/.stp/.vtk/…) |
 | `view3d_list` | viewer status: in-flight conversions, stored models, URLs |
 | `view3d_clean` | remove a viewer entry (models + inbox + provenance) |
@@ -163,6 +181,7 @@ The base install is dependency-free. Install only the extras you use:
 
 - **COMSOL**: local install (tested 6.4), Java toolchain ships with it. STL import is free; STEP import needs the CAD Import module (not assumed).
 - **Abaqus**: Abaqus 2022-style command line; `abaqus python` is Python 2.7 — the static checker enforces that.
+- **Nastran**: MSC Nastran 2020 SP1 tested (Windows); `nastran.exe job.bdf` writes `.f06/.op2/.h5` into the cwd. For GIFs clone `nastran-gif-tool` branch **master** next to the checkout (default `D:\nastran-gif-tool`) and set `CAE_NASTRAN_GIF_TOOL`.
 - **Creo**: Creo Parametric 2.0+ with the free J-Link component, plus [creoson](https://github.com/SimplifiedLogic/creoson) deployed locally (see `creo.py` docstrings).
 
 ## Why "lanes"?

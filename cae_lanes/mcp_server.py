@@ -13,6 +13,10 @@ tools:
   abaqus_check      py2.7 静态检查(flush=/非 ASCII print)
   abaqus_disk       运行根磁盘护栏
   abaqus_cmd        四段式命令构建(gen/run/extract/analyze)
+  nastran_cmd       生成 MSC Nastran 求解命令(只造命令, 重活交任务队列)
+  nastran_check     判 f06 文本(FATAL 优先; 无 FATAL+END OF JOB 才 ok)
+  nastran_op2       读 OP2 位移/应力(pyNastran)
+  nastran_gif       BDF+HDF5 → 变形 GIF(nastran-gif-tool; 单域静态自动合帧)
   judge_log         按日志文本判定(rc 不可信纪律)
   mesh_refine       PanaPara 并行四面体网格细化(plan/run/convert, 2026-10-25)
   mesh_check        .inp 节点/单元计数与 ×8^n 核对
@@ -180,6 +184,51 @@ TOOLS = [{'name': 'cad_build',
                   'properties': {'name': {'type': 'string'},
                                  'confirm': {'type': 'boolean', 'default': False}},
                   'required': ['name']}},
+ {'name': 'nastran_cmd',
+  'description': '构建 MSC Nastran 求解命令（只造命令，不执行；同 abaqus_cmd / comsol_solve_cmd 模式）。返回 '
+                 'cmd（cae_lanes.nastran CLI 包装，末行打 NASTRAN-RUN-OK/FAILED/UNKNOWN）/ raw_cmd（裸 '
+                 'nastran.exe）/ cwd / 预期 f06,op2,h5 路径 / 判据。Nastran 在 cwd 写 <job>.f06/.op2/.h5：OP2 '
+                 '需 BDF 里 PARAM,POST,-2；HDF5（2020 版）需 MDLPRM,HDF5,2。判据按 f06 文本：USER/SYSTEM '
+                 'FATAL MESSAGE 优先（有 FATAL 时末尾仍有 END OF JOB），无 FATAL 且有 END OF JOB 才 ok。',
+  'inputSchema': {'type': 'object',
+                  'properties': {'bdf': {'type': 'string', 'description': 'BDF 文件绝对路径'},
+                                 'workdir': {'type': 'string',
+                                             'description': '运行目录（f06/op2/h5 落盘处）；缺省=BDF 所在目录'}},
+                  'required': ['bdf']}},
+ {'name': 'nastran_check',
+  'description': '判定 MSC Nastran f06 文本（rc 不可信）：出现 *** USER/SYSTEM FATAL MESSAGE → '
+                 'failed（哪怕末尾有 END OF JOB）；无 FATAL 且有 END OF JOB → ok；否则 unknown。返回 verdict / '
+                 'fatal 明细（含模块与下一行说明）/ warnings / 版本。',
+  'inputSchema': {'type': 'object',
+                  'properties': {'path': {'type': 'string', 'description': 'f06 文件路径（与 text 二选一）'},
+                                 'text': {'type': 'string', 'description': 'f06 文本内容（与 path 二选一）'}},
+                  'required': []}},
+ {'name': 'nastran_op2',
+  'description': '读 MSC Nastran OP2（pyNastran）：位移表（最大 |U| 节点与分量；可选 node 查指定节点位移）+ '
+                 '应力表峰值（优先 von Mises；CHEXA/CTETRA/CQUAD4 等）。需要可选依赖 pip install '
+                 '"cae-lanes[nastran]" 或 CAE_PYNASTRAN_SRC。',
+  'inputSchema': {'type': 'object',
+                  'properties': {'path': {'type': 'string', 'description': 'OP2 文件路径'},
+                                 'node': {'type': 'integer', 'description': '可选：要查询位移的节点号'}},
+                  'required': ['path']}},
+ {'name': 'nastran_gif',
+  'description': '调 nastran-gif-tool（gif_tool_v2.py，需 clone -b master 到 CAE_NASTRAN_GIF_TOOL，默认 '
+                 'D:\\nastran-gif-tool）把 BDF + HDF5 结果画成变形 GIF。注意：gif_tool 只读 '
+                 'NASTRAN/RESULT/NODAL/DISPLACEMENT 且只取 DOMAIN_ID>=2；SOL 101 静态 HDF5 只有域 ID=1 → '
+                 '本工具自动复制 h5 并合成 frames 帧 ramp（位移×k/(frames-1)，t=帧号，原 h5 不动）；多域（瞬态等）直接用原 '
+                 'h5；SOL 103 模态只有 EIGENVECTOR → 明确报错。',
+  'inputSchema': {'type': 'object',
+                  'properties': {'bdf': {'type': 'string'}, 'h5': {'type': 'string'},
+                                 'out': {'type': 'string',
+                                         'description': '输出 GIF 绝对路径；缺省 <h5 stem>_deform.gif'},
+                                 'frames': {'type': 'integer', 'default': 12},
+                                 'rotate': {'type': 'string', 'enum': ['none', 'x90', 'x-90'], 'default': 'none'},
+                                 'elev': {'type': 'number', 'default': 20.0},
+                                 'azim': {'type': 'number', 'default': -60.0},
+                                 'duration': {'type': 'integer', 'default': 600},
+                                 'highlight': {'type': 'string', 'default': ''},
+                                 'region': {'type': 'string', 'default': ''}},
+                  'required': ['bdf', 'h5']}},
  {'name': 'mesh_refine',
   'description': 'PanaParaMesher（parallel_tetmesh，大连理工大学，LGPL）并行四面体网格细化：粗网格 .inp → METIS 分区 + MPI '
                  'h-refinement（每级单元 ×8）→ 分区 .inp（界面节点已同步，无需合并）。粗网格可用 HyperMesh / Gmsh / Patran '
@@ -250,7 +299,7 @@ TOOLS = [{'name': 'cad_build',
                                  'height': {'type': 'integer', 'default': 1000}},
                   'required': ['code', 'out_png']}},
  {'name': 'cae_cases',
-  'description': '内置案例空间（Case Space）：列出可复现案例，并标注本机哪些依赖已就位（COMSOL / Abaqus / Creo / PanaParaMesher / view3d / build123d）。传 id 看单个案例。',
+  'description': '内置案例空间（Case Space）：列出可复现案例，并标注本机哪些依赖已就位（COMSOL / Abaqus / Creo / Nastran / PanaParaMesher / view3d / build123d）。传 id 看单个案例。',
   'inputSchema': {'type': 'object',
                   'properties': {'id': {'type': 'string', 'description': '可选：案例 id（如 offline-demo / mesh-refine / cad-param）'}}}}]
 
@@ -442,6 +491,35 @@ def handle_tool_call(name, args):
         p = render_png(args['code'], args['out_png'],
                        int(args.get('width', 1600)), int(args.get('height', 1000)))
         return 'MERMAID-PNG-OK %s' % p
+    if name in ('nastran_cmd', 'nastran_check', 'nastran_op2', 'nastran_gif'):
+        try:
+            from . import nastran as _nas
+        except ImportError:
+            import nastran as _nas
+        if name == 'nastran_cmd':
+            return json.dumps(_nas.build_run(args['bdf'], workdir=args.get('workdir')),
+                              ensure_ascii=False, indent=2)
+        if name == 'nastran_check':
+            if args.get('path'):
+                res = _nas.judge_f06_file(args['path'])
+            elif args.get('text') is not None:
+                res = _nas.judge_f06(args['text'])
+            else:
+                raise ValueError('nastran_check 需要 path 或 text')
+            return _nas.f06_summary_text(res)
+        if name == 'nastran_op2':
+            res = _nas.read_op2(args['path'], node=args.get('node'))
+            return _nas.op2_summary_text(res)
+        out = args.get('out') or os.path.splitext(args['h5'])[0] + '_deform.gif'
+        res = _nas.run_gif(args['bdf'], args['h5'], out,
+                           frames=int(args.get('frames', 12)),
+                           rotate=args.get('rotate', 'none'),
+                           elev=float(args.get('elev', 20.0)),
+                           azim=float(args.get('azim', -60.0)),
+                           duration=int(args.get('duration', 600)),
+                           highlight=args.get('highlight', '') or '',
+                           region=args.get('region', '') or '')
+        return json.dumps(res, ensure_ascii=False, indent=2)
     if name == 'cae_cases':
         try:
             from .cases import cases_text

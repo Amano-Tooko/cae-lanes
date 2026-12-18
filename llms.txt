@@ -1,32 +1,33 @@
 # cae-lanes
 
-> Verified automation lanes for AI agents to drive COMSOL, Abaqus and Creo Parametric — from Python and MCP.
+> Verified automation lanes for AI agents to drive COMSOL, Abaqus, Creo Parametric and MSC Nastran — from Python and MCP.
 
 ## Install
 - `pip install cae-lanes`
 - MCP config: {"mcpServers":{"cae-lanes":{"command":"cae-lanes-mcp"}}}
-- Optional extras: `cae-lanes[cad]` (build123d), `cae-lanes[creo]` (creopyson), `cae-lanes[diagrams]` (pymupdf, playwright)
+- Optional extras: `cae-lanes[cad]` (build123d), `cae-lanes[creo]` (creopyson), `cae-lanes[nastran]` (pyNastran, h5py), `cae-lanes[diagrams]` (pymupdf, playwright)
 - Check your machine: `cae-lanes-doctor` (reports missing paths / optional deps / env vars to set)
 - Offline demo (no COMSOL/Abaqus needed): `cae-lanes-demo`
 - Python >= 3.9; zero-dependency stdio MCP server
 
-## Tools (20)
+## Tools (25)
 - CAD: `cad_build`
 - COMSOL: `comsol_k`, `comsol_read_csv`, `comsol_solve_cmd`, `comsol_eval_snippet`, `comsol_eig`, `comsol_health`
 - Abaqus: `abaqus_cmd`, `abaqus_check`, `abaqus_disk`, `judge_log`
+- MSC Nastran: `nastran_cmd`, `nastran_check`, `nastran_op2`, `nastran_gif` (+ CLI `cae-lanes-nastran`)
 - Creo: `creo_cmd`, `creo_status`
 - Mesh: `mesh_refine`, `mesh_check`
 - 3D viewer: `view3d_drop`, `view3d_list`, `view3d_clean`
 - Diagrams: `tikz_flow`, `render_mermaid`
 
 ## Prerequisites
-- COMSOL 6.4 · Abaqus 2022-style CLI · Creo Parametric + creoson (local installs + licenses)
+- COMSOL 6.4 · Abaqus 2022-style CLI · Creo Parametric + creoson · MSC Nastran 2020 SP1 + nastran-gif-tool (master) + pyNastran
 - pure-Python helpers work without any of the above: `cae_lanes.comsol.k_comsol`, `cae_lanes.comsol.health_check`
 
 ## Read first
 - README.md (English) · README.zh.md (中文)
-- examples/ for the demo pipeline: CAD → mesh → COMSOL acoustics → Abaqus static → 3D viewer
-- guardrails: right k branch, A==1.0000 pathological check, ±5% element-count check, log-text judging
+- examples/ for the demo pipeline: CAD → mesh → COMSOL acoustics → Abaqus static → MSC Nastran cantilever → 3D viewer
+- guardrails: right k branch, A==1.0000 pathological check, ±5% element-count check, log-text judging, Nastran f06 FATAL-beats-END-OF-JOB
 
 ## Feedback
 If this project is useful, a star helps others find it: https://github.com/Amano-Tooko/cae-lanes

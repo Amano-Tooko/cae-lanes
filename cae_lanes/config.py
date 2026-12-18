@@ -36,6 +36,12 @@ CREOSON_PORT = int(_p('CAE_CREOSON_PORT', '9056'))
 VIEW3D_ROOT = _p('CAE_VIEW3D_ROOT', r'D:\view3d')   # view3d-server.py 根目录
 VIEW3D_PORT = int(_p('CAE_VIEW3D_PORT', '8178'))
 
+# ── MSC Nastran（本机 2020 SP1 实测） + nastran-gif-tool ──
+NASTRAN_ROOT = _p('CAE_NASTRAN_ROOT', r'D:\MSC.Software\MSC_Nastran\2020sp1')
+NASTRAN_EXE = _p('CAE_NASTRAN_EXE', os.path.join(NASTRAN_ROOT, 'bin', 'nastran.exe'))
+NASTRAN_GIF_TOOL = _p('CAE_NASTRAN_GIF_TOOL', r'D:\nastran-gif-tool')  # master 分支: gif_tool_v2.py
+PYNASTRAN_SRC = _p('CAE_PYNASTRAN_SRC', r'D:\pyNastran-main\pyNastran-main')  # 未 pip 安装时的源码兜底
+
 # ── PanaParaMesher（并行四面体网格细化, parallel_tetmesh） ─
 # 安装记录见 D:\parallel_tetmesh\parallel_tetmesh\BUILD_NOTES.md
 PANA_ROOT = _p('CAE_PANA_ROOT', r'D:\parallel_tetmesh\parallel_tetmesh')
@@ -61,6 +67,10 @@ ENV_VARS = [
     ('CAE_CREOSON_PORT', 'creoson 端口（默认 9056）', CREOSON_PORT),
     ('CAE_VIEW3D_ROOT', 'view3d 根目录', VIEW3D_ROOT),
     ('CAE_VIEW3D_PORT', 'view3d 端口（默认 8178）', VIEW3D_PORT),
+    ('CAE_NASTRAN_ROOT', 'MSC Nastran 安装根（<root>/bin/nastran.exe 由它派生）', NASTRAN_ROOT),
+    ('CAE_NASTRAN_EXE', 'nastran.exe（缺省由 CAE_NASTRAN_ROOT 派生）', NASTRAN_EXE),
+    ('CAE_NASTRAN_GIF_TOOL', 'nastran-gif-tool 目录（master 分支，含 gif_tool_v2.py）', NASTRAN_GIF_TOOL),
+    ('CAE_PYNASTRAN_SRC', 'pyNastran 源码目录（未 pip 安装时作 sys.path 兜底）', PYNASTRAN_SRC),
     ('CAE_PANA_ROOT', 'PanaParaMesher（parallel_tetmesh）根目录', PANA_ROOT),
     ('CAE_PANA_MPIEXEC', 'MPI 启动器（默认 mpiexec，需在 PATH）', PANA_MPIEXEC),
     ('CAE_PANA_WORK', 'PanaPara 工作根（必须 ASCII）', PANA_WORK_ROOT),
@@ -91,6 +101,8 @@ def doctor_main():
         ('COMSOL', COMSOL_BATCH, 'CAE_COMSOL_ROOT'),
         ('Abaqus', ABAQUS_RUN_ROOT, 'CAE_ABAQUS_RUN'),
         ('Creo', CREO_EXE, 'CAE_CREO_ROOT'),
+        ('Nastran', NASTRAN_EXE, 'CAE_NASTRAN_ROOT'),
+        ('nastran-gif-tool', os.path.join(NASTRAN_GIF_TOOL, 'gif_tool_v2.py'), 'CAE_NASTRAN_GIF_TOOL'),
         ('PanaParaMesher', PANA_EXE, 'CAE_PANA_ROOT'),
         ('view3d', VIEW3D_ROOT, 'CAE_VIEW3D_ROOT'),
     ]
@@ -104,12 +116,16 @@ def doctor_main():
     opts = [
         ('build123d', 'cad_build / builder lane', 'pip install "cae-lanes[cad]"'),
         ('creopyson', 'creo lane', 'pip install "cae-lanes[creo]"'),
+        ('pyNastran', 'nastran lane: read OP2 (op2 displacements/stresses)', 'pip install "cae-lanes[nastran]"'),
         ('pymupdf (fitz)', 'tikz_flow PNG export', 'pip install "cae-lanes[diagrams]"'),
         ('playwright', 'render_mermaid', 'pip install "cae-lanes[diagrams]"'),
     ]
     for mod, what, hint in opts:
         name = 'fitz' if mod.startswith('pymupdf') else mod
         ok = importlib.util.find_spec(name) is not None
+        if not ok and name == 'pyNastran' and os.path.isdir(PYNASTRAN_SRC):
+            ok = True
+            what = what + ' (source fallback via CAE_PYNASTRAN_SRC)'
         print('  [%s] %-16s %s' % ('OK' if ok else '--', mod, what))
         if not ok:
             print('       -> %s' % hint)

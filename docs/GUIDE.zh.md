@@ -9,6 +9,7 @@
 | `comsol` | 2D 参数化声学、A/B 波分解、结果健康检查 | COMSOL 约定的 `k` 分支；`A==1.0000` 病态解判定；stdout 每行 ≤20 个数 |
 | `comsol3d` | 3D 直管/阶梯管、EvalGlobal 取数、STL 几何导入 | Extrude 前 `run("wp1")`；`dom3d` 断言；无 CAD Import 模块也能导入 STL |
 | `abaqus` | gen → run → extract → analyze 四段命令构建 | 不信 rc 的信日志判定；py2.7 `flush=`/非 GBK 静态检查；磁盘配额护栏 |
+| `nastran` | MSC Nastran 批处理（本机 2020 SP1 实测）：SOL 101 悬臂梁、f06 判定、pyNastran 读 OP2 位移/应力、NH5RDB → nastran-gif-tool 变形 GIF | f06 里 `FATAL` 优先于 `END OF JOB`；OP2 要 `PARAM,POST,-2`，2020 版 HDF5 要 `MDLPRM,HDF5,2`；静态单域 HDF5 自动合帧（gif_tool 只取 `DOMAIN_ID>=2`）；pyNastran 的 stdout 已重定向以保护 MCP stdio |
 | `creo` | creoson REST 客户端：open / set-dims / regenerate / mass-props / export STEP+PDF | 31 字符名检查；文件名/目录拆开；无头 `-g:no_graphics` 零弹窗；jar 锁僵尸进程清理 |
 | `builder` | build123d/OCCT 参数化建模：boxes-between、侧孔、沉孔、槽阵列、体积断言、STEP+STL 双导出 | `export_stl` 遇非 ASCII 路径**静默失败**（返回 False 无文件）——用 ASCII 临时路径+改名兜住 |
 | `panamesh` | **PanaParaMesher（大连理工，LGPL）** 并行四面体细化：METIS 分区 + MS-MPI h-refinement → 分区 .inp，无需合并 | 全 ASCII 工作区护栏；×8^n 单元数核对（±5%）；plan/run/convert 三模式 |
@@ -41,6 +42,12 @@ COMSOL 2D 热黏声学（`ThermoacousticsSinglePhysics`）算管道截面：|p| 
 
 Abaqus 静力校核（B21 梁框架，横向 30 N）：U1max = 0.0723 mm，K ≈ 415 N/mm。详见 [examples/abaqus_bracket](https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/abaqus_bracket/README.md)。
 
+### 4b. 有限元分析 ③ — MSC Nastran 静力（实体悬臂梁）
+
+![Nastran 悬臂梁变形 GIF](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/nastran_cantilever/beam_deform.gif)
+
+MSC Nastran 2020 SP1 SOL 101，1000×10×10 mm 钢悬臂梁，640 CHEXA / 1025 GRID，端部 100 N：最大 |U| = 189.44 mm（节点 1011；Euler–Bernoulli 190.48 mm，差 −0.55%），峰值 von Mises 642.45 MPa（名义 600 MPa，固支端角点单元）。GIF 由 `nastran-gif-tool` 从单域静态 HDF5（合成 12 帧 ramp）渲染。详见 [examples/nastran_cantilever](https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/nastran_cantilever/README.md)。
+
 ### 5. 3D 查看器 — 手机上转着看
 
 ![view3d viewer](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/cad_3d/view3d_viewer.jpg)
@@ -57,6 +64,8 @@ cae-lanes-mcp                  # MCP stdio 服务器（pyproject 里的 console 
 # CLI 演示（在仓库 checkout 里跑：git clone ... && cd cae-lanes/cae_lanes）
 python creo.py smoke           # CREO-SMOKE-DONE
 python comsol.py --name demo --L 0.75 --H 0.15 --freqs 150,450,900
+python -m cae_lanes.nastran run --bdf examples/nastran_cantilever/beam.bdf --workdir out/beam
+python -m cae_lanes.nastran gif --bdf examples/nastran_cantilever/beam.bdf --h5 out/beam/beam.h5 --out out/beam/deform.gif
 ```
 
 每个 CLI 末尾都打一个 ASCII 判定词（`CREO-SMOKE-DONE`、`SIMLIB_*_DONE`……）——给队列/CI 车道按日志判定用的，不看退出码。
@@ -106,6 +115,10 @@ cae-lanes-doctor
 | `CAE_CREOSON_PORT` | creoson 端口 | `9056` |
 | `CAE_VIEW3D_ROOT` | view3d 根目录 | `D:\view3d` |
 | `CAE_VIEW3D_PORT` | view3d 端口 | `8178` |
+| `CAE_NASTRAN_ROOT` | MSC Nastran 安装根（派生 `bin\nastran.exe`） | `D:\MSC.Software\MSC_Nastran\2020sp1` |
+| `CAE_NASTRAN_EXE` | `nastran.exe`（缺省由 `CAE_NASTRAN_ROOT` 派生） | `<root>\bin\nastran.exe` |
+| `CAE_NASTRAN_GIF_TOOL` | `nastran-gif-tool` 目录（master 分支，含 `gif_tool_v2.py`） | `D:\nastran-gif-tool` |
+| `CAE_PYNASTRAN_SRC` | pyNastran 源码目录（未 pip 安装时 sys.path 兜底） | `D:\pyNastran-main\pyNastran-main` |
 | `CAE_PANA_ROOT` | PanaParaMesher（`parallel_tetmesh`）根 | `D:\parallel_tetmesh\parallel_tetmesh` |
 | `CAE_PANA_MPIEXEC` | MPI 启动器（需在 PATH） | `mpiexec` |
 | `CAE_PANA_WORK` | PanaPara 工作根（必须 ASCII） | `D:\panamesh` |
@@ -121,12 +134,13 @@ cae-lanes-doctor
 |---|---|---|
 | `cae-lanes[cad]` | `build123d` | `builder` 车道 / `cad_build` MCP 工具（OpenCASCADE 参数化建模） |
 | `cae-lanes[creo]` | `creopyson` | `creo` 车道 |
+| `cae-lanes[nastran]` | `pyNastran`（Python <3.13；PyPI 锁定 numpy<2）、`h5py` | `nastran` 车道读 OP2 / HDF5 帧（3.13+ 用 `CAE_PYNASTRAN_SRC` 指向源码） |
 | `cae-lanes[diagrams]` | `pymupdf`、`playwright` | `tikz_flow` 出 PNG（另需 TeX 工具链）/ `render_mermaid`（另需 Edge） |
 | `cae-lanes[all]` | 以上全部 | |
 
 ## MCP 服务器（stdio，零依赖）
 
-`cae_lanes/mcp_server.py` 暴露 20 个工具。重活不在进程内执行——工具只**生成命令 + 判定词**交给你的任务队列。`view3d_*` 例外：只把文件拷进被盯的 inbox（默认 `D:\view3d\inbox`，可用 `CAE_VIEW3D_ROOT` 改）并报告状态，任何 AI 会话都能把仿真结果推到手机可看的 3D 查看器（`.odb`→动画包，`.stp/.step`→STL，`.vtk/.vtu` 序列→动画，`.bdf/.nas`→STL 网格）。
+`cae_lanes/mcp_server.py` 暴露 25 个工具。重活不在进程内执行——工具只**生成命令 + 判定词**交给你的任务队列。`view3d_*` 例外：只把文件拷进被盯的 inbox（默认 `D:\view3d\inbox`，可用 `CAE_VIEW3D_ROOT` 改）并报告状态，任何 AI 会话都能把仿真结果推到手机可看的 3D 查看器（`.odb`→动画包，`.stp/.step`→STL，`.vtk/.vtu` 序列→动画，`.bdf/.nas`→STL 网格）。
 
 | 工具 | 作用 |
 |---|---|
@@ -142,6 +156,10 @@ cae-lanes-doctor
 | `abaqus_check` | py2.7 静态检查（`flush=`、print 非 ASCII） |
 | `abaqus_disk` | Abaqus 运行根可用空间 |
 | `abaqus_cmd` | gen / run / extract / analyze 四段命令构建 |
+| `nastran_cmd` | MSC Nastran 求解命令构建（CLI 包装 + 裸 `nastran.exe`、cwd、f06 判据） |
+| `nastran_check` | 判 f06 文本：有 `USER/SYSTEM FATAL MESSAGE` → failed；否则有 `END OF JOB` → ok |
+| `nastran_op2` | 读 OP2 位移 / 应力峰值（pyNastran；可选 `node`） |
+| `nastran_gif` | BDF + HDF5 → 变形 GIF（nastran-gif-tool；静态单域 HDF5 自动合帧） |
 | `view3d_drop` | 投递结果到 3D 查看器 inbox |
 | `view3d_list` | 查看器状态（在途转换/已入库/URL） |
 | `view3d_clean` | 删除查看器条目（产物+inbox+溯源） |
@@ -161,6 +179,7 @@ cae-lanes-doctor
 
 - **COMSOL**：本地安装（在 6.4 上测过），Java 工具链随装。STL 导入免费；STEP 导入需要 CAD Import 模块（不作假设）。
 - **Abaqus**：Abaqus 2022 风格命令行；`abaqus python` 是 Python 2.7——静态检查会管。
+- **Nastran**：本机测的是 MSC Nastran 2020 SP1（Windows）；`nastran.exe job.bdf` 在 cwd 写 `.f06/.op2/.h5`。要出 GIF 请 clone `nastran-gif-tool` 的 **master** 分支（默认 `D:\nastran-gif-tool`）并设 `CAE_NASTRAN_GIF_TOOL`。
 - **Creo**：Creo Parametric 2.0+ 带免费 J-Link，本地部署 [creoson](https://github.com/SimplifiedLogic/creoson)（见 `creo.py` 文档串）。
 
 ## 为什么叫「车道」

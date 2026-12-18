@@ -1,0 +1,90 @@
+$ beam.f06 excerpt (machine-generated from the real run; full file is 23059 lines / 2447958 chars)
+$ judge_f06: verdict=ok  end_of_job=True  fatal_count=0  warnings=0  version=2020SP1-CL749017
+
+==== [1] header (lines 1-32) ====
+1
+ 
+ 
+ 
+ 
+                      Warning: This computer program is protected by copyright law and international treaties.       
+                  Unauthorized use, reproduction or distribution of this computer program, or any portion of it, may 
+                                          result in severe civil and criminal penalties.                             
+                         Copyright (C) 2020 MSC Software Corporation and its licensors. All rights reserved.         
+ 
+ 
+                                              * * * * * * * * * * * * * * * * * * * *
+                                              * * * * * * * * * * * * * * * * * * * *
+                                              * *                                 * *
+                                              * *           MSC Software          * *
+                                              * *               CORP              * *
+                                              * *                                 * *
+                                              * *      M S C   N a s t r a n      * *
+                                              * *                                 * *
+                                              * *                                 * *
+                                              * *                                 * *
+                                              * *     Version 2020SP1-CL749017    * *
+                                              * *                                 * *
+                                              * *                                 * *
+                                              * *                                 * *
+                                              * *          AUG  4, 2020           * *
+                                              * *                                 * *
+                                              * *              Intel              * *
+                                              * *MODEL Xeon/7889 (DESKTOP-STD5122 * *
+                                              * *     Windows 10 Pro 6.2 9200     * *
+                                              * * Compiled for 8664 (SINGLE Mode) * *
+                                              * *                                 * *
+
+==== [2] DISPLACEMENT VECTOR table around node 1011 (lines 1537-1557) ====
+0                                                                                                                                   
+ 
+                                             D I S P L A C E M E N T   V E C T O R
+ 
+      POINT ID.   TYPE          T1             T2             T3             R1             R2             R3
+          1001      G     -1.423465E+00  -4.847680E-05  -1.894375E+02   0.0            0.0            0.0
+          1002      G     -7.117211E-01  -3.681720E-05  -1.894375E+02   0.0            0.0            0.0
+          1003      G     -1.557759E-07  -2.252013E-05  -1.894375E+02   0.0            0.0            0.0
+          1004      G      7.117208E-01  -8.223058E-06  -1.894375E+02   0.0            0.0            0.0
+          1005      G      1.423464E+00   3.436540E-06  -1.894375E+02   0.0            0.0            0.0
+          1006      G     -1.423465E+00  -3.502125E-05  -1.894376E+02   0.0            0.0            0.0
+          1007      G     -7.117219E-01  -2.973359E-05  -1.894375E+02   0.0            0.0            0.0
+          1008      G     -7.788629E-08  -2.252013E-05  -1.894375E+02   0.0            0.0            0.0
+          1009      G      7.117218E-01  -1.530666E-05  -1.894375E+02   0.0            0.0            0.0
+          1010      G      1.423465E+00  -1.001901E-05  -1.894376E+02   0.0            0.0            0.0
+          1011      G     -1.423465E+00  -2.252104E-05  -1.894376E+02   0.0            0.0            0.0
+          1012      G     -7.117220E-01  -2.252058E-05  -1.894375E+02   0.0            0.0            0.0
+          1013      G      3.435532E-12  -2.252013E-05  -1.894375E+02   0.0            0.0            0.0
+          1014      G      7.117220E-01  -2.251967E-05  -1.894375E+02   0.0            0.0            0.0
+          1015      G      1.423465E+00  -2.251922E-05  -1.894376E+02   0.0            0.0            0.0
+          1016      G     -1.423465E+00  -1.002083E-05  -1.894376E+02   0.0            0.0            0.0
+
+==== [3] first HEXA stress table block (lines 1633-1650) ====
+ 
+                      S T R E S S E S   I N   H E X A H E D R O N   S O L I D   E L E M E N T S   ( H E X A )
+0                CORNER        ------CENTER AND CORNER POINT STRESSES---------       DIR.  COSINES       MEAN                   
+  ELEMENT-ID    GRID-ID        NORMAL              SHEAR             PRINCIPAL       -A-  -B-  -C-     PRESSURE       VON MISES 
+0         1           0GRID CS  8 GP
+0                CENTER  X  -4.471819E+02  XY  -4.886877E+00   A  -7.163242E+01  LX 0.00 1.00 0.01   1.970519E+02    3.752953E+02
+                         Y  -7.233443E+01  YZ   6.441952E-02   B  -4.472485E+02  LY 0.08 0.01-1.00
+                         Z  -7.163937E+01  ZX   1.043611E+00   C  -7.227478E+01  LZ 1.00-0.00 0.08
+0                     1  X  -5.881373E+02  XY  -7.527882E+00   A  -1.920034E+02  LX 0.01 1.00 0.02   3.378937E+02    3.773905E+02
+                         Y  -2.334833E+02  YZ  -1.178759E-17   B  -5.883538E+02  LY-0.00 0.02-1.00
+                         Z  -1.920605E+02  ZX   4.744555E+00   C  -2.333238E+02  LZ 1.00-0.01-0.00
+0                    26  X  -5.881373E+02  XY  -7.527882E+00   A   6.038600E+01  LX-0.01 1.00-0.01   1.600214E+02    6.424504E+02
+                         Y   6.029819E+01  YZ   1.288390E-01   B  -5.882601E+02  LY 1.00 0.01 0.01
+                         Z   4.777496E+01  ZX   4.744555E+00   C   4.780994E+01  LZ 0.01-0.01-1.00
+0                    31  X  -5.851193E+02  XY  -7.527882E+00   A   6.038822E+01  LX-0.01 1.00 0.00   1.586183E+02    6.399763E+02
+                         Y   6.029819E+01  YZ   1.288390E-01   B  -5.852182E+02  LY 1.00 0.01 0.01
+                         Z   4.896631E+01  ZX  -2.657334E+00   C   4.897519E+01  LZ 0.01 0.00-1.00
+
+==== [4] tail (last 10 lines) ====
+ DESIGN CYCLE = THE LAST DESIGN CYCLE (ONLY VALID IN OPTIMIZATION).
+ SENSITIVITY = SENSITIVITY MATRIX GENERATION FLAG.
+ 
+ No PARAM values were set in the Control File.
+ 
+1                                        * * * END OF JOB * * *
+ 
+ 
+ No Symbolic Replacement variables or values were specified.
+

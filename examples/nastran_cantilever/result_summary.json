@@ -1,0 +1,89 @@
+{
+  "case": "nastran_cantilever",
+  "what": "MSC Nastran SOL 101 linear static, 1000x10x10 mm solid cantilever, 640 CHEXA / 1025 GRID, tip load 100 N in -Z, E=210 GPa nu=0.3",
+  "solver": {
+    "f06_version": "2020SP1-CL749017",
+    "log_real_seconds": 1.073,
+    "log_nsexit": 0
+  },
+  "f06_verdict": {
+    "verdict": "ok",
+    "end_of_job": true,
+    "fatal_count": 0,
+    "warnings": 0,
+    "chars": 2447958,
+    "lines": 23059
+  },
+  "op2_displacement": {
+    "max_translation_mm": 189.4429168701172,
+    "max_translation_node": 1011,
+    "max_tz_mm": -189.43756103515625,
+    "max_tx_mm": 1.423465371131897,
+    "n_nodes": 1025,
+    "node_1011_xyz_mm": [
+      -1.4234648942947388,
+      -2.25210369535489e-05,
+      -189.43756103515625,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "op2_stress": {
+    "element": "CHEXA",
+    "table": "stress.chexa_stress",
+    "n_rows": 5760,
+    "von_mises_peak_mpa": 642.4503784179688,
+    "peak_kind": "column:von_mises",
+    "peak_eid": 1,
+    "peak_node": 26
+  },
+  "analytic_euler_bernoulli": {
+    "I_mm4": 833.3333333333334,
+    "delta_tip_mm": 190.47619047619048,
+    "sigma_nominal_mpa": 600.0,
+    "delta_fea_vs_eb_pct": -0.5452804565429715,
+    "sigma_peak_vs_nominal_pct": 7.075063069661458,
+    "note": "3D solid FEA includes shear/ Poisson effects; peak von Mises is at the restrained corner element (stress concentration), nominal M*c/I is at the extreme fibre."
+  },
+  "hdf5": {
+    "domains": [
+      {
+        "id": 1,
+        "subcase": 1,
+        "time_freq_eigr": 0.0
+      }
+    ],
+    "displacement_domain_ids": [
+      1
+    ],
+    "displacement_rows": 1025,
+    "max_translation_mm": 189.4429016181817
+  },
+  "gif": {
+    "file": "beam_deform.gif",
+    "bytes": 821520,
+    "frames": 12,
+    "size_px": [
+      880,
+      715
+    ]
+  },
+  "artifacts_in_run_dir": {
+    "beam.anim.h5": 1571872,
+    "beam.bdf": 70379,
+    "beam.f04": 100243,
+    "beam.f06": 2471017,
+    "beam.h5": 719072,
+    "beam.log": 9413,
+    "beam.op2": 751260,
+    "beam_deform.gif": 821520,
+    "gif_console.log": 491,
+    "run_console.log": 1309
+  },
+  "reproduce": [
+    "python examples/nastran_cantilever/make_beam.py",
+    "python -m cae_lanes.nastran run --bdf <run_dir>/beam.bdf --workdir <run_dir>",
+    "python -m cae_lanes.nastran gif --bdf <run_dir>/beam.bdf --h5 <run_dir>/beam.h5 --out <run_dir>/beam_deform.gif --frames 12 --duration 300"
+  ]
+}
