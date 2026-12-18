@@ -34,6 +34,7 @@ Every lane was battle-tested against real engineering failures; the pitfalls are
 [![GitHub stars](https://img.shields.io/github/stars/Amano-Tooko/cae-lanes?style=social)](https://github.com/Amano-Tooko/cae-lanes/stargazers)
 [![Release](https://img.shields.io/github/v/release/Amano-Tooko/cae-lanes)](https://github.com/Amano-Tooko/cae-lanes/releases)
 [![Glama](https://glama.ai/mcp/servers/Amano-Tooko/cae-lanes/badges/score.svg)](https://glama.ai/mcp/servers/Amano-Tooko/cae-lanes)
+[![Cae Lanes MCP on mcprush](https://mcprush.com/badge/cae-lanes-mcp/score.svg)](https://mcprush.com/to/cae-lanes-mcp?ref=badge)
 
 ---
 
