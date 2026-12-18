@@ -3,7 +3,7 @@
 <!-- mcp-name: io.github.Amano-Tooko/cae-lanes -->
 
 <p align="center">
-  <img src="examples/cad_3d/model_preview.png" alt="cae-lanes 参数化 CAD 模型" width="700">
+  <img src="docs/hero-mesh-results.zh.png" alt="cae-lanes 网格细化与仿真结果" width="780">
 </p>
 
 <h3 align="center">让 AI agent 驱动 COMSOL / Abaqus / Creo Parametric 的自动化车道</h3>

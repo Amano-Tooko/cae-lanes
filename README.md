@@ -3,7 +3,7 @@
 <!-- mcp-name: io.github.Amano-Tooko/cae-lanes -->
 
 <p align="center">
-  <img src="examples/cad_3d/model_preview.png" alt="cae-lanes: parametric CAD model" width="700">
+  <img src="docs/hero-mesh-results.png" alt="cae-lanes: mesh refinement and FEA results" width="780">
 </p>
 
 <h3 align="center">Automation lanes for AI agents to drive COMSOL, Abaqus and Creo</h3>
