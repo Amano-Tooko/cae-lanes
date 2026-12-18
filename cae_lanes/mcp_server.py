@@ -248,7 +248,11 @@ TOOLS = [{'name': 'cad_build',
                                  'out_png': {'type': 'string', 'description': '输出 PNG 绝对路径'},
                                  'width': {'type': 'integer', 'default': 1600},
                                  'height': {'type': 'integer', 'default': 1000}},
-                  'required': ['code', 'out_png']}}]
+                  'required': ['code', 'out_png']}},
+ {'name': 'cae_cases',
+  'description': '内置案例空间（Case Space）：列出可复现案例，并标注本机哪些依赖已就位（COMSOL / Abaqus / Creo / PanaParaMesher / view3d / build123d）。传 id 看单个案例。',
+  'inputSchema': {'type': 'object',
+                  'properties': {'id': {'type': 'string', 'description': '可选：案例 id（如 offline-demo / mesh-refine / cad-param）'}}}}]
 
 
 
@@ -438,6 +442,12 @@ def handle_tool_call(name, args):
         p = render_png(args['code'], args['out_png'],
                        int(args.get('width', 1600)), int(args.get('height', 1000)))
         return 'MERMAID-PNG-OK %s' % p
+    if name == 'cae_cases':
+        try:
+            from .cases import cases_text
+        except ImportError:
+            from cases import cases_text
+        return cases_text(args.get('id'))
     raise ValueError('unknown tool: %s' % name)
 
 

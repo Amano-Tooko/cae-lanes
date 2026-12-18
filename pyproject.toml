@@ -26,6 +26,7 @@ Issues = "https://github.com/Amano-Tooko/cae-lanes/issues"
 cae-lanes-mcp = "cae_lanes.mcp_server:main"
 cae-lanes-doctor = "cae_lanes.config:doctor_main"
 cae-lanes-demo = "cae_lanes.offline_demo:main"
+cae-lanes-cases = "cae_lanes.cases:cases_main"
 
 [project.optional-dependencies]
 # Optional extras — install only what you need (the base install stays dependency-free).

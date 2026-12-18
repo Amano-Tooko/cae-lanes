@@ -52,7 +52,8 @@ cae_lanes.comsol / comsol3d / abaqus / creo      ← guardrails inside
 
 ## Highlights
 
-- **20 MCP tools** over the real COMSOL / Abaqus / Creo interfaces: CAD, solve-command builders, result extraction, meshing, 3D viewer, diagrams.
+- **21 MCP tools** over the real COMSOL / Abaqus / Creo interfaces: CAD, solve-command builders, result extraction, meshing, 3D viewer, diagrams.
+- **Case Space**: `cae-lanes-cases` (or the `cae_cases` MCP tool) lists the built-in reproducible cases and which ones your machine can run right now.
 - **First MCP integration of PanaParaMesher** (Dalian University of Technology, LGPL): gmsh coarse mesh → parallel refinement — 24,193 → 193,544 tets in 1.6 s on the 75-body model.
 - **Guardrails from real failures**: wrong k branch, `A==1.0000` pathological solutions, py2.7 syntax checks, silent non-ASCII path failures, log-text judging instead of exit codes.
 - **`cae-lanes-doctor`**: one command checks COMSOL / Abaqus / Creo / PanaPara / view3d paths, optional dependencies and external tools.
@@ -69,6 +70,7 @@ pip install cae-lanes
 cae-lanes-mcp      # MCP stdio server
 cae-lanes-demo     # offline demo (no COMSOL / Abaqus required)
 cae-lanes-doctor   # check paths on this machine
+cae-lanes-cases    # Case Space: what can run on this machine?
 ```
 
 ---
@@ -76,6 +78,7 @@ cae-lanes-doctor   # check paths on this machine
 ## Docs
 
 - [docs/GUIDE.md](docs/GUIDE.md) — lanes, demo, configuration, MCP tool table, prerequisites, credits
+- [docs/MCP-CLIENTS.md](docs/MCP-CLIENTS.md) — wire it into Claude Code / Codex / Cursor / Claude Desktop / DSH / WorkBuddy / Doubao
 - [examples/](examples/) — CAD, mesh refinement, COMSOL acoustics, Abaqus static
 - [PyPI](https://pypi.org/project/cae-lanes/)
 
