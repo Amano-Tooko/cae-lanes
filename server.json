@@ -1,7 +1,7 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Amano-Tooko/cae-lanes",
-  "description": "Verified automation lanes for AI agents driving COMSOL, Abaqus, Creo and MSC Nastran: CAD, mesh, acoustics, FEA.",
+  "description": "Verified automation lanes for AI agents: COMSOL, Abaqus, Creo, MSC Nastran — CAD, mesh, FEA.",
   "repository": {
     "url": "https://github.com/Amano-Tooko/cae-lanes",
     "source": "github"
