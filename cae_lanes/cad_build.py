@@ -14,6 +14,11 @@ import math
 import time
 from pathlib import Path
 
+# Public templates accept metres. build123d and the exported STEP use mm.
+# Convert before modelling so tolerances are also applied at the correct scale.
+def _mm(*lengths):
+    return tuple(length * 1000.0 for length in lengths)
+
 def _export(part, out_dir, name):
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -31,6 +36,7 @@ def abh_duct(L=0.5, r_start=0.05, r_end=0.005, exponent=2.0, n_sections=24,
     L=总长(m), r_start=入口半径, r_end=出口半径, exponent=幂指数(2=经典ABH)
     """
     from build123d import Circle, Pos, loft
+    L, r_start, r_end = _mm(L, r_start, r_end)
 
     def r_at(x):
         return r_end + (r_start - r_end) * (1.0 - x / L) ** exponent
@@ -47,6 +53,7 @@ def plate_holes(w=0.2, h=0.2, t=0.003, hole_d=0.008, nx=10, ny=10,
     w=宽, h=高(板面), t=厚度, hole_d=孔径, nx/ny=行列数, margin=边距
     """
     from build123d import Box, Cylinder, Pos, Rot
+    w, h, t, hole_d, margin = _mm(w, h, t, hole_d, margin)
 
     plate = Box(w, t, h)
     px = (w - 2 * margin) / (nx - 1) if nx > 1 else 0
@@ -65,6 +72,7 @@ def flange_duct(L=0.3, d_main=0.06, d_flange=0.12, t_flange=0.008,
                 out_dir="out/cad", name="flange_duct"):
     """带两端法兰的直管段（台架/声管试验件）。单位 m。"""
     from build123d import Cylinder, Pos
+    L, d_main, d_flange, t_flange = _mm(L, d_main, d_flange, t_flange)
 
     main = Cylinder(d_main / 2, L)
     f1 = Pos(0, 0, -L / 2 + t_flange / 2) * Cylinder(d_flange / 2, t_flange)
