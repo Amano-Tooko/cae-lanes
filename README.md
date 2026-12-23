@@ -1,5 +1,7 @@
 # cae-lanes
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-amano-tooko-cae-lanes-5388c77c/badge.svg)](https://www.tensorblock.co/mcp/servers/github-amano-tooko-cae-lanes-5388c77c)
+
 <!-- mcp-name: io.github.Amano-Tooko/cae-lanes -->
 
 <p align="center">
