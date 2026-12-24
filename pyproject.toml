@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cae-lanes"
-version = "0.4.1"
-description = "Verified automation lanes for AI agents to drive COMSOL, Abaqus, Creo Parametric and MSC Nastran — Python + MCP"
+version = "0.5.0"
+description = "Verified automation lanes for AI agents to drive CalculiX, COMSOL, Abaqus, Creo Parametric and MSC Nastran — Python + MCP"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [{ name = "Amano-Tooko" }]
-keywords = ["cae", "comsol", "abaqus", "creo", "nastran", "mcp", "ai-agents", "automation"]
+keywords = ["cae", "calculix", "comsol", "abaqus", "creo", "nastran", "mcp", "ai-agents", "automation"]
 classifiers = [
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
@@ -28,15 +28,20 @@ cae-lanes-doctor = "cae_lanes.config:doctor_main"
 cae-lanes-demo = "cae_lanes.offline_demo:main"
 cae-lanes-cases = "cae_lanes.cases:cases_main"
 cae-lanes-nastran = "cae_lanes.nastran:main"
+cae-lanes-calculix = "cae_lanes.calculix:main"
+
+cae-lanes-plate = "cae_lanes.plate:main"
 
 [project.optional-dependencies]
+plate = ["build123d>=0.9; python_version >= '3.10' and python_version < '3.15'", "gmsh>=4.12", "matplotlib>=3.6"]
+calculix = ["matplotlib>=3.6"]
 # Optional extras — install only what you need (the base install stays dependency-free).
 # build123d only supports Python 3.10–3.14; keep it out of the resolution for 3.9 / 3.15+ (uv sync).
 cad = ["build123d>=0.9; python_version >= '3.10' and python_version < '3.15'"]              # builder lane / cad_build MCP tool (OpenCASCADE parametric CAD)
 creo = ["creopyson"]                  # creo lane (creoson/creopyson)
 nastran = ["pyNastran; python_version < '3.13'", "h5py"]  # nastran lane: OP2 reader + HDF5 frames (PyPI pyNastran pins numpy<2; on 3.13+ point CAE_PYNASTRAN_SRC at pyNastran source)
 diagrams = ["pymupdf", "playwright"]  # tikz_flow PNG export (pymupdf) + render_mermaid (playwright)
-all = ["build123d>=0.9; python_version >= '3.10' and python_version < '3.15'", "creopyson", "pyNastran; python_version < '3.13'", "h5py", "pymupdf", "playwright"]
+all = ["gmsh>=4.12", "matplotlib>=3.6", "build123d>=0.9; python_version >= '3.10' and python_version < '3.15'", "creopyson", "pyNastran; python_version < '3.13'", "h5py", "pymupdf", "playwright"]
 
 [tool.setuptools]
 packages = ["cae_lanes"]

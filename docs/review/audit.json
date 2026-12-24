@@ -1,0 +1,85 @@
+{
+  "1N-linear": {
+    "mesh": [
+      40,
+      4,
+      4
+    ],
+    "elements": 640,
+    "nodes": 1025,
+    "aspect_ratio": 10.0,
+    "tip_mean_mm": -1.8942897600000002,
+    "theory_mm": -1.9047619047619047,
+    "theory_error": 0.0054978759999998635,
+    "root_rf3_N": 1.0000199999999957,
+    "balance_error": 1.9999999995690132e-05,
+    "root_u_max_mm": 0.0,
+    "ccx": "2.21",
+    "warnings": 0,
+    "tip_mean_x_mm": 1.843388439999981e-14,
+    "tip_node_1011_mm": -1.89429
+  },
+  "1N-nl": {
+    "mesh": [
+      40,
+      4,
+      4
+    ],
+    "elements": 640,
+    "nodes": 1025,
+    "aspect_ratio": 10.0,
+    "tip_mean_mm": -1.89428232,
+    "theory_mm": -1.9047619047619047,
+    "root_rf3_N": 0.9999900000000004,
+    "balance_error": 9.999999999621423e-06,
+    "root_u_max_mm": 0.0,
+    "ccx": "2.21",
+    "warnings": 0,
+    "tip_mean_x_mm": -0.00215683176,
+    "tip_node_1011_mm": -1.894262
+  },
+  "100N-linear": {
+    "mesh": [
+      40,
+      4,
+      4
+    ],
+    "elements": 640,
+    "nodes": 1025,
+    "aspect_ratio": 10.0,
+    "tip_mean_mm": -189.428976,
+    "theory_mm": -190.47619047619048,
+    "theory_error": 0.005497875999999998,
+    "root_rf3_N": 100.00199999999904,
+    "balance_error": 1.9999999990432117e-05,
+    "root_u_max_mm": 0.0,
+    "node_1011_u3_mm": -189.429,
+    "ccx": "2.21",
+    "warnings": 0,
+    "tip_mean_x_mm": 1.848006920000028e-12,
+    "tip_node_1011_mm": -189.429
+  },
+  "100N-nl": {
+    "mesh": [
+      40,
+      4,
+      4
+    ],
+    "elements": 640,
+    "nodes": 1025,
+    "aspect_ratio": 10.0,
+    "tip_mean_mm": -182.8632,
+    "theory_mm": -190.47619047619048,
+    "root_rf3_N": 99.99699999999939,
+    "balance_error": 3.0000000006111804e-05,
+    "root_u_max_mm": 0.0,
+    "node_1011_u3_mm": -182.673,
+    "ccx": "2.21",
+    "warnings": 0,
+    "tip_mean_x_mm": -20.335546,
+    "tip_node_1011_mm": -182.673
+  },
+  "1N_reduction": 3.927593421604314e-06,
+  "100N_reduction": 0.03466088524915001,
+  "scaling_error": 0.0
+}

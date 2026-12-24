@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """panamesh: PanaParaMesher(parallel_tetmesh) 并行四面体网格细化的封装。
 
-上游: PanaParaMesher —— 大连理工大学 工业装备结构分析优化与CAE软件全国重点实验室
+上游: PanaParaMesher ——
       （炎核 CAX 开源开放平台）的并行四面体网格细化程序，LGPL。
       上游地址: https://atomgit.com/yanhekaiyuan/parallel_tetmesh
                 https://gitcode.com/yongcae/parallelTetmesh

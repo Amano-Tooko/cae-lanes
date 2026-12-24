@@ -1,35 +1,15 @@
 # MSC Nastran 静力示例：实体悬臂梁（SOL 101）→ f06 / op2 / h5 → 变形 GIF
 
-本机 **MSC Nastran 2020 SP1**（`D:\MSC.Software\MSC_Nastran\2020sp1\bin\nastran.exe`）实测。
+需要本地授权的 MSC Nastran。
 
 - 模型：1000 × 10 × 10 mm 实心悬臂梁，40 × 4 × 4 = **640 CHEXA**，**1025 节点**
 - 材料：E = 210 GPa，ν = 0.3（mm / N / MPa 单位制）
 - 边界：x = 0 端面固支（SPC 123456）；载荷：自由端 25 个节点各 4 N，沿 −Z 共 **100 N**
 - 解析对照（Euler–Bernoulli）：δ = PL³/(3EI) = **190.476 mm**；名义弯曲应力 Mc/I = **600 MPa**
 
-![deformed](beam_deform.gif)
+## 本地输出
 
-## 实测读数（`result_summary.json`，由 `make_evidence.py` 从真实结果机器生成）
-
-| 项 | 数值 |
-|---|---|
-| f06 判定 | `verdict=ok`，`version=2020SP1-CL749017`，`END OF JOB`，FATAL 0，warnings 0 |
-| `.log` 末状态 | `NSEXIT: EXIT(0)`，`Real: 1.073 s` |
-| OP2 最大位移 | **189.443 mm** @ 节点 1011（T3 = −189.438 mm，T1 = 1.423 mm） |
-| 对解析解 | **−0.545%**（3D 实体含剪切/Poisson 效应，略刚于 Euler–Bernoulli） |
-| OP2 峰值 von Mises | **642.45 MPa** @ 单元 1 节点 26（固支端角点；较名义 600 MPa 高 7.1%） |
-| HDF5 | `beam.h5` 719 KB；`DOMAINS` 只有域 ID=1（静态单域） |
-| GIF | `beam_deform.gif` 821,520 B，**12 帧**，1025 节点 / 7680 边（880×715） |
-| 耗时 | CLI 求解整段 7.47 s（其中 Nastran 内核 `Real` 1.07 s，其余为启动/估算）；GIF 5.08 s |
-
-## 文件
-
-- `beam.bdf`：输入卡（由 `make_beam.py` 生成；自由字段格式，gif_tool 的 BDF 解析器可读）
-- `make_beam.py`：生成 `beam.bdf` 的脚本（参数都在文件头）
-- `f06_excerpt.txt`：从真实 `beam.f06`（23059 行 / 2.45 MB）切出的机器生成节选：版本头、节点 1011 位移表、首个 HEXA 应力块（含节点 26 的 von Mises 6.424504E+02，与 OP2 读数一致）、末尾 `END OF JOB`
-- `result_summary.json`：全部读数 + 解析对照 + 运行目录产物大小
-- `make_evidence.py`：从一次真实运行目录生成上面两个证据文件
-- `beam_deform.gif`：nastran-gif-tool 输出
+输入卡和脚本保留在本目录。用 make_evidence.py 在授权范围内生成本地参考值。请勿提交求解日志和结果。
 
 ## 复现
 

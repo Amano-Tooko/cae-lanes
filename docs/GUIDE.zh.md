@@ -1,5 +1,7 @@
 # cae-lanes — 详细文档
 
+[CalculiX · CAD → FEA → Verification](../README.zh.md) · [Review](review/REPORT.zh.md)
+
 > 详细文档，正文见 [README](../README.zh.md)。
 
 ## 车道
@@ -12,7 +14,7 @@
 | `nastran` | MSC Nastran 批处理（本机 2020 SP1 实测）：SOL 101 悬臂梁、f06 判定、pyNastran 读 OP2 位移/应力、NH5RDB → nastran-gif-tool 变形 GIF | f06 里 `FATAL` 优先于 `END OF JOB`；OP2 要 `PARAM,POST,-2`，2020 版 HDF5 要 `MDLPRM,HDF5,2`；静态单域 HDF5 自动合帧（gif_tool 只取 `DOMAIN_ID>=2`）；pyNastran 的 stdout 已重定向以保护 MCP stdio |
 | `creo` | creoson REST 客户端：open / set-dims / regenerate / mass-props / export STEP+PDF | 31 字符名检查；文件名/目录拆开；无头 `-g:no_graphics` 零弹窗；jar 锁僵尸进程清理 |
 | `builder` | build123d/OCCT 参数化建模：boxes-between、侧孔、沉孔、槽阵列、体积断言、STEP+STL 双导出 | `export_stl` 遇非 ASCII 路径**静默失败**（返回 False 无文件）——用 ASCII 临时路径+改名兜住 |
-| `panamesh` | **PanaParaMesher（大连理工，LGPL）** 并行四面体细化：METIS 分区 + MS-MPI h-refinement → 分区 .inp，无需合并 | 全 ASCII 工作区护栏；×8^n 单元数核对（±5%）；plan/run/convert 三模式 |
+| `panamesh` | **PanaParaMesher（LGPL）** 并行四面体细化：METIS 分区 + MS-MPI h-refinement → 分区 .inp，无需合并 | 全 ASCII 工作区护栏；×8^n 单元数核对（±5%）；plan/run/convert 三模式 |
 
 ## 示例
 
@@ -26,7 +28,7 @@
 
 ### 2. 画网格 — gmsh 粗网格 + PanaParaMesher 细化
 
-gmsh 粗四面体（75 体 → 9688 节点 / 24193 个 C3D4，4.1 s）→ PanaParaMesher（大连理工）×1 → 4 分区，193544 单元，偏差 0.0%（1.6 s）。
+Gmsh → PanaParaMesher → MPI
 
 ![Mesh refinement (coarse vs ×1)](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/mesh_refine/mesh_coarse_vs_refined.png)
 
@@ -44,9 +46,7 @@ Abaqus 静力校核（B21 梁框架，横向 30 N）：U1max = 0.0723 mm，K ≈
 
 ### 4b. 有限元分析 ③ — MSC Nastran 静力（实体悬臂梁）
 
-![Nastran 悬臂梁变形 GIF](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/nastran_cantilever/beam_deform.gif)
-
-MSC Nastran 2020 SP1 SOL 101，1000×10×10 mm 钢悬臂梁，640 CHEXA / 1025 GRID，端部 100 N：最大 |U| = 189.44 mm（节点 1011；Euler–Bernoulli 190.48 mm，差 −0.55%），峰值 von Mises 642.45 MPa（名义 600 MPa，固支端角点单元）。GIF 由 `nastran-gif-tool` 从单域静态 HDF5（合成 12 帧 ramp）渲染。详见 [examples/nastran_cantilever](https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/nastran_cantilever/README.md)。
+[SOL 101 · BDF → F06 / OP2 / HDF5](../examples/nastran_cantilever/README.md)
 
 ### 5. 3D 查看器 — 手机上转着看
 
@@ -189,7 +189,7 @@ cae-lanes-doctor
 ## 致谢 / Credits
 
 - **[PanaParaMesher](https://atomgit.com/yanhekaiyuan/parallel_tetmesh)**（`parallel_tetmesh`，另见 [gitcode](https://gitcode.com/yongcae/parallelTetmesh)）——
-  **大连理工大学** 工业装备结构分析优化与CAE软件全国重点实验室（炎核 CAX 开源开放平台）的并行四面体网格细化程序：
+  炎核 CAX 开源开放平台的并行四面体网格细化程序：
   MPI + METIS 分区、边界节点 ID 同步、无需合并步骤；LGPL。
   本仓库的 `mesh_refine` MCP 工具 / `cae_lanes/panamesh.py` 是对它的**集成封装**
   （调 `PanaPara.exe` / `ResultRead.exe`，plan/run/convert 三模式 + 护栏）——算法与程序归原作者所有。

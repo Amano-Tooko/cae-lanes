@@ -31,7 +31,7 @@ except ImportError:
     import config as _cfg      # standalone MCP mode
 DEFAULT_WS_ROOT = _cfg.ABAQUS_WS_ROOT or '.'
 DEFAULT_RUN_ROOT = _cfg.ABAQUS_RUN_ROOT
-DEFAULT_PY3 = r'E:\python_env\pinn\Scripts\python.exe'
+DEFAULT_PY3 = os.environ.get("CAE_PY3", sys.executable)
 DEFAULT_ABAQUS_BAT = r'D:\SIMULIA\Commands\abaqus.bat'
 
 # 手册 §4.1 判据词表(节选常用的; 脚本可自带覆盖)

@@ -1,5 +1,7 @@
 # cae-lanes — full documentation
 
+[CalculiX · CAD → FEA → Verification](../README.md) · [Review](review/REPORT.zh.md)
+
 > 详细文档，正文见 [README](../README.md)。
 
 ## Lanes
@@ -12,7 +14,7 @@
 | `nastran` | MSC Nastran batch (tested 2020 SP1): SOL 101 cantilever, f06 judging, OP2 displacement/stress via pyNastran, NH5RDB → deformed GIF via `nastran-gif-tool` | `FATAL` beats `END OF JOB` in f06; OP2 needs `PARAM,POST,-2` and HDF5 on 2020 needs `MDLPRM,HDF5,2`; static single-domain HDF5 auto-framed (gif_tool only reads `DOMAIN_ID>=2`); pyNastran stdout silenced for MCP stdio |
 | `creo` | creoson REST client: open / set-dims / regenerate / mass-props / export STEP+PDF, plus OTK tools | 31-char name check, filename/dirname split, headless `-g:no_graphics` (zero popups), `otk-api` signature lookup without javap, `kill` for the jar-lock zombie loop |
 | `builder` | build123d/OCCT parametric modeling: boxes-between, side holes, counter-bores, slot arrays, volume assertions, STEP+STL dual export | `export_stl` **silently fails on non-ASCII paths** (returns False, no file) — handled via ASCII temp + rename |
-| `panamesh` | **PanaParaMesher (DUT, LGPL)** parallel tetrahedral refinement: METIS partition + MS-MPI h-refinement → partitioned .inp, no merge step | ASCII-only workspace guard, ×8^n element-count check (±5%), plan/run/convert modes |
+| `panamesh` | **PanaParaMesher (LGPL)** parallel tetrahedral refinement: METIS partition + MS-MPI h-refinement → partitioned .inp, no merge step | ASCII-only workspace guard, ×8^n element-count check (±5%), plan/run/convert modes |
 
 ## Demo
 
@@ -26,11 +28,11 @@ The 3D model is parametric build123d geometry built with the `builder` lane. 中
 
 ### 2. Mesh — gmsh coarse + PanaParaMesher refinement
 
-gmsh coarse tetra (75 bodies → 9,688 nodes / 24,193 C3D4, 4.1 s) → PanaParaMesher (DUT) ×1 → 4 partitions, 193,544 elements, 0.0% deviation (1.6 s).
+Gmsh → PanaParaMesher → MPI
 
 ![Mesh refinement (coarse vs ×1)](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/mesh_refine/mesh_coarse_vs_refined.png)
 
-中文：先用 gmsh 出粗网格，再用大连理工的 PanaParaMesher 并行细化 1 级。
+中文：先用 gmsh 出粗网格，再用的 PanaParaMesher 并行细化 1 级。
 
 ### 3. FEA ① — COMSOL 2D thermoviscous acoustics
 
@@ -46,9 +48,7 @@ Abaqus static check of the simplified bracket (B21 beam frame, 30 N lateral): U1
 
 ### 4b. FEA ③ — MSC Nastran static (solid cantilever)
 
-![Nastran cantilever deformed GIF](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/nastran_cantilever/beam_deform.gif)
-
-MSC Nastran 2020 SP1 SOL 101, 1000×10×10 mm steel cantilever, 640 CHEXA / 1025 GRID, 100 N tip load: max |U| = 189.44 mm at node 1011 (Euler–Bernoulli 190.48 mm, −0.55%), peak von Mises 642.45 MPa (nominal 600 MPa, corner of the restrained element). The GIF is rendered from the single-domain static HDF5 (ramped to 12 frames) by `nastran-gif-tool`. More in [examples/nastran_cantilever](https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/nastran_cantilever/README.md).
+[SOL 101 · BDF → F06 / OP2 / HDF5](../examples/nastran_cantilever/README.md)
 
 ### 5. 3D viewer — the model on your phone
 
@@ -190,7 +190,7 @@ Because "it works on my machine" is not a lane. Each lane here is: a verified pa
 
 ## Credits / Acknowledgements
 
-- **[PanaParaMesher](https://atomgit.com/yanhekaiyuan/parallel_tetmesh)** (`parallel_tetmesh`, also on [gitcode](https://gitcode.com/yongcae/parallelTetmesh)) — parallel tetrahedral mesh refinement by **Dalian University of Technology** (State Key Laboratory of Structural Analysis, Optimization and CAE Software for Industrial Equipment / Yanhe CAX open platform): MPI + METIS partitioning, boundary-node ID sync, no merge step; LGPL. Our `mesh_refine` MCP tool / `cae_lanes/panamesh.py` is an **integration wrapper** (`PanaPara.exe` / `ResultRead.exe`, plan/run/convert modes + guardrails) — the algorithm and the program are theirs.
+- **[PanaParaMesher](https://atomgit.com/yanhekaiyuan/parallel_tetmesh)** (`parallel_tetmesh`, also on [gitcode](https://gitcode.com/yongcae/parallelTetmesh)) — parallel tetrahedral mesh refinement by the Yanhe CAX open platform: MPI + METIS partitioning, boundary-node ID sync, no merge step; LGPL. Our `mesh_refine` MCP tool / `cae_lanes/panamesh.py` is an **integration wrapper** (`PanaPara.exe` / `ResultRead.exe`, plan/run/convert modes + guardrails) — the algorithm and the program are theirs.
   To our knowledge (2026-12) this is the first MCP integration of PanaParaMesher.
 
 ## Related

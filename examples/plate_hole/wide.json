@@ -1,0 +1,129 @@
+{
+  "plate": {
+    "length": 1200.0,
+    "width": 400.0,
+    "diameter": 20.0,
+    "thickness": 1.0,
+    "young": 210000.0,
+    "poisson": 0.3,
+    "traction": 10.0
+  },
+  "kirsch_gross": 3.0,
+  "finite_gross": 3.002080657894737,
+  "tolerance": 0.003,
+  "levels": [
+    {
+      "arc": 6,
+      "nodes": 1343,
+      "elements": 630,
+      "arc_step_mm": 2.6179938779914944,
+      "min_det": 4.031043357799585,
+      "ccx": {
+        "crown_s11_MPa": 29.27626,
+        "kt_gross": 2.927626,
+        "kt_net": 2.7812447,
+        "peak_ip_s11_MPa": 27.8062,
+        "edge_strain_MPa": 30.118336787207966,
+        "reaction_x_N": -1999.99998,
+        "force_error": 9.999999974752426e-09,
+        "symmetry_mm": 0.0,
+        "edge_error": 0.027958940533715552,
+        "finite_error": 0.02480101848660849,
+        "kirsch_error": 0.024124666666666645
+      }
+    },
+    {
+      "arc": 12,
+      "nodes": 1587,
+      "elements": 746,
+      "arc_step_mm": 1.3089969389957472,
+      "min_det": 1.203485214585838,
+      "ccx": {
+        "crown_s11_MPa": 29.89456666666667,
+        "kt_gross": 2.989456666666667,
+        "kt_net": 2.8399838333333336,
+        "peak_ip_s11_MPa": 28.9811,
+        "edge_strain_MPa": 30.129822992774617,
+        "reaction_x_N": -1999.999983,
+        "force_error": 8.500000035382982e-09,
+        "symmetry_mm": 0.0,
+        "edge_error": 0.007808088556124736,
+        "finite_error": 0.004205080631285587,
+        "kirsch_error": 0.003514444444444346,
+        "change": 0.02068291116445914
+      }
+    },
+    {
+      "arc": 24,
+      "nodes": 2013,
+      "elements": 950,
+      "arc_step_mm": 0.6544984694978736,
+      "min_det": 0.28963561650778546,
+      "ccx": {
+        "crown_s11_MPa": 30.080060000000003,
+        "kt_gross": 3.0080060000000004,
+        "kt_net": 2.8576057,
+        "peak_ip_s11_MPa": 29.57617,
+        "edge_strain_MPa": 30.103248169919965,
+        "reaction_x_N": -2000.000013,
+        "force_error": 6.500000040432497e-09,
+        "symmetry_mm": 0.0,
+        "edge_error": 0.0007702879698919718,
+        "finite_error": 0.0019737451389525125,
+        "kirsch_error": 0.002668666666666771,
+        "change": 0.006166654366159352
+      }
+    },
+    {
+      "arc": 48,
+      "nodes": 2715,
+      "elements": 1286,
+      "arc_step_mm": 0.3272492347489368,
+      "min_det": 0.06435083381176775,
+      "ccx": {
+        "crown_s11_MPa": 30.12840166666667,
+        "kt_gross": 3.012840166666667,
+        "kt_net": 2.8621981583333334,
+        "peak_ip_s11_MPa": 29.85407,
+        "edge_strain_MPa": 30.090029135536785,
+        "reaction_x_N": -1999.999974,
+        "force_error": 1.2999999967178155e-08,
+        "symmetry_mm": 0.0,
+        "edge_error": 0.001275257360404659,
+        "finite_error": 0.003584017219402412,
+        "kirsch_error": 0.0042800555555556246,
+        "change": 0.0016045214479515112
+      }
+    },
+    {
+      "arc": 96,
+      "nodes": 4053,
+      "elements": 1928,
+      "arc_step_mm": 0.1636246173744684,
+      "min_det": 0.018175480058011735,
+      "ccx": {
+        "crown_s11_MPa": 30.145556666666664,
+        "kt_gross": 3.0145556666666664,
+        "kt_net": 2.863827883333333,
+        "peak_ip_s11_MPa": 29.99806,
+        "edge_strain_MPa": 30.087480381022864,
+        "reaction_x_N": -2000.0000723,
+        "force_error": 3.61500000281012e-08,
+        "symmetry_mm": 0.0,
+        "edge_error": 0.0019302475617210717,
+        "finite_error": 0.004155454231092352,
+        "kirsch_error": 0.004851888888888804,
+        "change": 0.0005690722579677703
+      }
+    }
+  ],
+  "checks": {
+    "mesh": true,
+    "ccx_equilibrium": true,
+    "ccx_converged": true,
+    "ccx_wide_kirsch": true,
+    "ccx_finite_width": true,
+    "ccx_edge_strain": true
+  },
+  "passed": true
+}

@@ -3,7 +3,7 @@
 simlib.comsol3d —— 3D 挤出管(W6 姿势): Port 入口 + S11 直读
 规格: 手册 §9.1(run("wp1") 唯一必需条件 / dom3d 断言 / Extrude 默认 input) +
       §9.3(Port 参数名 p/kn/pamp, 缺 pamp=奇异矩阵, 没有 p_in)
-姿势来源: aic_race/w6_3d.py(实测 dom3d=1+求解+S11) 与 ae1_geo3d.py(dom3d=2)
+
 守卫: dom3d<1 拦截(§9.1: dom3d=0 仍可能"解出"垃圾)、上边界 x 单调(§5.11)、
       autoMeshSize 唯一旋钮(§5.8/§9.4)、唯一类名/文件名(§5.18)
 """
@@ -263,7 +263,7 @@ def java_import_geom(mesh_file, geom='geom1', comp='comp1', unit='mm'):
     => After building the model with build123d, use export_stl(tolerance<=0.05) to convert to STL then import.
     Note that STL is a triangular approximation: circular holes become polygonal facets, precision is controlled by tolerance;
     analytical geometry should still be built directly via API with priority.
-    Tested examples: aic_race/step_imp_test_build.py + step_imp_test_comsol.py."""
+    """
     mf = str(mesh_file).replace(chr(92), chr(92) * 2)
     return (
         'm.component("%s").geom().create("%s", 3);' + chr(10) +

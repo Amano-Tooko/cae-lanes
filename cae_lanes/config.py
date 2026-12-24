@@ -7,6 +7,32 @@
 """
 import os
 
+
+def ccx_command(*, strict=False):
+    import shutil
+    import subprocess
+    exe = os.environ.get('CAE_CCX_EXE', 'ccx')
+    found = shutil.which(exe)
+    if found:
+        return [os.path.abspath(found)]
+    if strict and os.path.isfile(exe):
+        raise PermissionError('ccx exists but is not executable. Check permissions and CAE_CCX_EXE.')
+    if os.name == 'nt' and exe == 'ccx' and shutil.which('wsl.exe'):
+        cmd = ['wsl.exe', '-d', os.environ.get('CAE_CCX_DISTRO', 'Ubuntu'), '--exec']
+        try:
+            probe = subprocess.run(cmd + ['which', 'ccx'], capture_output=True, timeout=10, check=False)
+            if probe.returncode == 0:
+                return cmd + ['ccx']
+            if strict:
+                response = (probe.stdout + probe.stderr).replace(b'\x00', b'')
+                detail = 'Wsl/E_ACCESSDENIED' if b'E_ACCESSDENIED' in response else 'ccx unavailable'
+                raise RuntimeError(f'{detail} in WSL ({cmd[2]}). Run Python inside Ubuntu or set CAE_CCX_EXE to native ccx.')
+        except (OSError, subprocess.TimeoutExpired):
+            if strict:
+                raise
+    return []
+
+
 def _p(key, default):
     v = os.environ.get(key)
     return v if v else default
@@ -97,6 +123,8 @@ def doctor_main():
     print('cae-lanes doctor — Python %s, cae-lanes %s' % (_sys.version.split()[0], _version()))
     print('')
     print('Path config (override with env vars; current value shown):')
+    ccx = ccx_command()
+    print('  [OK] CalculiX      ' + ' '.join(ccx) if ccx else '  [--] CalculiX      set CAE_CCX_EXE or install ccx')
     checks = [
         ('COMSOL', COMSOL_BATCH, 'CAE_COMSOL_ROOT'),
         ('Abaqus', ABAQUS_RUN_ROOT, 'CAE_ABAQUS_RUN'),
@@ -114,6 +142,7 @@ def doctor_main():
     print('')
     print('Optional Python dependencies:')
     opts = [
+        ('matplotlib', 'CalculiX charts', 'pip install "cae-lanes[calculix]"'),
         ('build123d', 'cad_build / builder lane', 'pip install "cae-lanes[cad]"'),
         ('creopyson', 'creo lane', 'pip install "cae-lanes[creo]"'),
         ('pyNastran', 'nastran lane: read OP2 (op2 displacements/stresses)', 'pip install "cae-lanes[nastran]"'),

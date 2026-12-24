@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 simlib.comsol —— COMSOL 6.4 自动化的"已验证通路"封装
-规格来源: aic_race\\out\\COMSOL-AI使用手册.md (2026-10-07) + s20_selftest.py (实测模板)
+
 
 v1 范围: 2D 无支管模型(主管矩形 + Pressure 入口 + PlaneWaveRadiation 出口 + SoundHard 补集)
   - 有支管 2D / 3D 待 v1.1 (需先提炼 s23_clean_full.py / s28_3d.py 的几何写法)

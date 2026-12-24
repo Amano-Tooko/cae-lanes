@@ -1,0 +1,26 @@
+name: Open simulation verification
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  open:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install open solver and Gmsh runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends calculix-ccx libglu1-mesa libxft2 libxrender1 libxcursor1 libxinerama1 libsm6
+      - name: Build and install the wheel
+        run: |
+          python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/wheels" .
+          wheel=$(find "$RUNNER_TEMP/wheels" -name 'cae_lanes-*.whl' -print -quit)
+          python -m pip install "${wheel}[plate]"
+      - name: Solve, re-read raw tables and exercise negative controls
+        run: bash tools/verify_open.sh

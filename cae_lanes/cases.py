@@ -23,17 +23,24 @@ CASES = [
      "what": "用 build123d 写尺寸、孔、槽，导出 STEP / STL；改参数重导即可。"},
     {"id": "mesh-refine", "title": "网格：gmsh 粗四面体 → PanaParaMesher 并行细化",
      "needs": ["PanaParaMesher"], "how": "MCP 工具 mesh_refine；参考 examples/mesh_refine",
-     "what": "gmsh 出粗网格 → PanaParaMesher 分区细化 → 分区 .inp；实测 75 实体 24,193 → 193,544 四面体 1.6 秒。"},
+     "what": "gmsh 出粗网格 → PanaParaMesher 分区细化 → 分区 .inp。"},
     {"id": "comsol-acoustics", "title": "COMSOL 2D 热黏声学（|p| 场）",
      "needs": ["COMSOL"], "how": "examples/acoustic_2d；MCP comsol_solve_cmd / comsol_read_csv",
      "what": "2D 无支管声学求解命令构建、CSV 取数、健康检查。"},
     {"id": "abaqus-static", "title": "Abaqus 静力分析（悬臂梁 / 支架）",
      "needs": ["Abaqus"], "how": "examples/abaqus_bracket；MCP abaqus_cmd / abaqus_check / judge_log",
      "what": "四段式命令构建、py2.7 静态检查、按日志文本判定、磁盘护栏。"},
+    {"id": "plate-hole", "title": "Circular hole / stress concentration",
+     "needs": ["CalculiX", "build123d", "gmsh", "matplotlib"],
+     "how": "cae-lanes-plate study --out hole-study",
+     "what": "STEP, Gmsh local refinement, CPS6 stress convergence, finite-width fit and optional Abaqus comparison."},
+    {"id": "calculix-static", "title": "CalculiX open cantilever / mesh convergence",
+     "needs": ["CalculiX"], "how": "cae-lanes-calculix study --out ccx-study --no-plot",
+     "what": "C3D8I, 5 meshes, reaction and tip checks. Install cae-lanes[calculix] and omit --no-plot for charts."},
     {"id": "nastran-static", "title": "MSC Nastran 静力悬臂梁（CHEXA）→ f06/op2/h5 → 变形 GIF",
      "needs": ["Nastran", "pyNastran", "nastran-gif-tool"],
      "how": "examples/nastran_cantilever；MCP nastran_cmd / nastran_check / nastran_op2 / nastran_gif；CLI cae-lanes-nastran",
-     "what": "SOL 101 悬臂梁 640 CHEXA / 1025 节点：f06 文本判定、OP2 位移/应力（端部 189.44 mm，von Mises 642.45 MPa）、HDF5→GIF。"},
+     "what": "SOL 101 悬臂梁 640 CHEXA / 1025 节点：f06 文本判定、OP2 位移/应力、HDF5→GIF。"},
     {"id": "creo-params", "title": "Creo 参数化改参 + 导出 STEP",
      "needs": ["Creo"], "how": "MCP 工具 creo_cmd（creoson, 端口 9056）",
      "what": "ensure / smoke / open / params-set / dims-set / mass / export-step。"},
@@ -49,7 +56,9 @@ def _availability():
         from . import config as c
     except ImportError:
         import config as c
-    out = {}
+    from importlib.util import find_spec
+    out = {"CalculiX": bool(c.ccx_command()), "gmsh": find_spec("gmsh") is not None,
+           "matplotlib": find_spec("matplotlib") is not None}
     try:
         import build123d  # noqa: F401
         out["build123d"] = True

@@ -14,19 +14,16 @@ Euler-Bernoulli reference: delta = P L^3 / (3 E I), I = b h^3 / 12
 """
 import os
 
-L = 1000.0
-NX, NY, NZ = 40, 4, 4
-B, H = 10.0, 10.0
-E, NU = 2.1e5, 0.3
-F_TOTAL = 100.0
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from cae_lanes.cantilever import Beam
+
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'beam.bdf')
 
 
-def gid(ix, iy, iz):
-    return ix * (NY + 1) * (NZ + 1) + iy * (NZ + 1) + iz + 1
-
-
-def build():
+def build(beam=Beam()):
     lines = []
 
     def card(s):
@@ -34,7 +31,7 @@ def build():
 
     card('SOL 101')
     card('CEND')
-    card('TITLE = cae-lanes minimal cantilever beam (CHEXA, 100 N tip load)')
+    card('TITLE = cae-lanes minimal cantilever beam (CHEXA, %g N tip load)' % beam.load)
     card('ECHO = NONE')
     card('SPC = 1')
     card('LOAD = 1')
@@ -46,30 +43,16 @@ def build():
     card('MDLPRM,HDF5,2')
     card('PARAM,POST,-2')
     card('PARAM,PRGPST,NO')
-    for ix in range(NX + 1):
-        for iy in range(NY + 1):
-            for iz in range(NZ + 1):
-                card('GRID,%d,0,%.6f,%.6f,%.6f'
-                     % (gid(ix, iy, iz), ix * L / NX, iy * B / NY, iz * H / NZ))
-    eid = 0
-    for ix in range(NX):
-        for iy in range(NY):
-            for iz in range(NZ):
-                eid += 1
-                ns = [gid(ix, iy, iz), gid(ix + 1, iy, iz),
-                      gid(ix + 1, iy + 1, iz), gid(ix, iy + 1, iz),
-                      gid(ix, iy, iz + 1), gid(ix + 1, iy, iz + 1),
-                      gid(ix + 1, iy + 1, iz + 1), gid(ix, iy + 1, iz + 1)]
-                card('CHEXA,%d,1,' % eid + ','.join(str(n) for n in ns))
+    for node in beam.nodes():
+        card('GRID,%d,0,%.6f,%.6f,%.6f' % node)
+    for eid, ns in enumerate(beam.elements(), 1):
+        card('CHEXA,%d,1,' % eid + ','.join(str(n) for n in ns))
     card('PSOLID,1,1')
-    card('MAT1,1,2.1E5,,0.3')
-    for iy in range(NY + 1):
-        for iz in range(NZ + 1):
-            card('SPC,1,%d,123456' % gid(0, iy, iz))
-    f_node = F_TOTAL / ((NY + 1) * (NZ + 1))
-    for iy in range(NY + 1):
-        for iz in range(NZ + 1):
-            card('FORCE,1,%d,0,%.6f,0.,0.,-1.' % (gid(NX, iy, iz), f_node))
+    card('MAT1,1,%s,,%g' % ('2.1E5' if beam.young == 210000 else str(beam.young), beam.poisson))
+    for n in beam.face(0):
+        card('SPC,1,%d,123456' % n)
+    for n in beam.face(beam.nx):
+        card('FORCE,1,%d,0,%.6f,0.,0.,-1.' % (n, beam.load / beam.face_size))
     card('ENDDATA')
     return '\n'.join(lines) + '\n', eid
 
@@ -79,4 +62,4 @@ if __name__ == '__main__':
     with open(OUT, 'w', encoding='ascii', newline='\n') as fh:
         fh.write(text)
     print('wrote %s  lines=%d  CHEXA=%d  GRID=%d'
-          % (OUT, text.count('\n'), eid, (NX + 1) * (NY + 1) * (NZ + 1)))
+          % (OUT, text.count('\n'), eid, (Beam().nx + 1) * Beam().face_size))

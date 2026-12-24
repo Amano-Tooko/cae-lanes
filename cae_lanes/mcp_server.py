@@ -184,6 +184,30 @@ TOOLS = [{'name': 'cad_build',
                   'properties': {'name': {'type': 'string'},
                                  'confirm': {'type': 'boolean', 'default': False}},
                   'required': ['name']}},
+ {'name': 'plate_cmd',
+  'description': 'Generate a centered-hole plate stress study command (build123d/Gmsh/ccx). Units mm, MPa. No execution.',
+  'inputSchema': {'type':'object','required':['out'],'additionalProperties':False,
+                  'properties':{'out':{'type':'string','description':'New output folder'},
+                                'initial':{'type':'integer','minimum':4},
+                                'levels':{'type':'integer','minimum':3,'maximum':7},
+                                **{k:{'type':'number'} for k in ('tol','length','width','diameter','thickness','young','poisson','traction')}}}},
+ {'name': 'plate_check',
+  'description': 'Recompute stress concentration from raw CPS6 tables. With abaqus_dir verify an existing comparison.',
+  'inputSchema': {'type':'object','required':['out'],'additionalProperties':False,
+                  'properties':{'out':{'type':'string'},'abaqus_dir':{'type':'string'}}}},
+ {'name': 'calculix_cmd',
+  'description': 'Build a CalculiX cantilever command, no execution. Units mm/N/MPa. study=true refines all axes. charts needs matplotlib.',
+  'inputSchema': {'type': 'object', 'additionalProperties': False, 'required': ['out'],
+                  'properties': {'out': {'type': 'string', 'description': 'New output directory'},
+                                 'study': {'type': 'boolean'}, 'charts': {'type': 'boolean'},
+                                 'mesh': {'type': 'array', 'items': {'type':'integer', 'minimum':1},
+                                          'minItems':3, 'maxItems':3},
+                                 'levels': {'type':'integer', 'minimum':3, 'maximum':6},
+                                 'tol': {'type':'number', 'exclusiveMinimum':0, 'exclusiveMaximum':1},
+                                 **{k:{'type':'number'} for k in ('length','width','height','young','poisson','load')}}}},
+ {'name': 'calculix_check',
+  'description': 'Recheck CalculiX study inputs, logs, displacements, reactions and convergence against summary.json.',
+  'inputSchema': {'type':'object', 'required':['out'], 'properties':{'out':{'type':'string'}}}},
  {'name': 'nastran_cmd',
   'description': '构建 MSC Nastran 求解命令（只造命令，不执行；同 abaqus_cmd / comsol_solve_cmd 模式）。返回 '
                  'cmd（cae_lanes.nastran CLI 包装，末行打 NASTRAN-RUN-OK/FAILED/UNKNOWN）/ raw_cmd（裸 '
@@ -230,7 +254,7 @@ TOOLS = [{'name': 'cad_build',
                                  'region': {'type': 'string', 'default': ''}},
                   'required': ['bdf', 'h5']}},
  {'name': 'mesh_refine',
-  'description': 'PanaParaMesher（parallel_tetmesh，大连理工大学，LGPL）并行四面体网格细化：粗网格 .inp → METIS 分区 + MPI '
+  'description': 'PanaParaMesher（parallel_tetmesh，LGPL）并行四面体网格细化：粗网格 .inp → METIS 分区 + MPI '
                  'h-refinement（每级单元 ×8）→ 分区 .inp（界面节点已同步，无需合并）。粗网格可用 HyperMesh / Gmsh / Patran '
                  '等导出。mode=plan（默认）：校验+估规模+写 ctrl.json 并返回待执行命令；mode=run：小网格（输出 ≤200 '
                  '万单元）在线直跑并转换校验；mode=convert：把二进制结果（*_rst_.refined_json）转 part<i>.inp。工作区须为 ASCII（默认 '
@@ -491,6 +515,23 @@ def handle_tool_call(name, args):
         p = render_png(args['code'], args['out_png'],
                        int(args.get('width', 1600)), int(args.get('height', 1000)))
         return 'MERMAID-PNG-OK %s' % p
+    if name in ('plate_cmd', 'plate_check'):
+        if __package__:
+            from . import plate
+        else:
+            import plate
+        if name == 'plate_cmd':
+            return json.dumps(plate.build_run(**args), ensure_ascii=False)
+        from pathlib import Path as PlatePath
+        ref = PlatePath(args['abaqus_dir']) if args.get('abaqus_dir') else None
+        return json.dumps(plate.summarize(PlatePath(args['out']), ref, verify=True), ensure_ascii=False)
+    if name in ('calculix_cmd', 'calculix_check'):
+        if __package__:
+            from . import calculix
+        else:
+            import calculix
+        result = calculix.build_run(**args) if name == 'calculix_cmd' else calculix.check(args['out'])
+        return json.dumps(result, ensure_ascii=False, indent=2)
     if name in ('nastran_cmd', 'nastran_check', 'nastran_op2', 'nastran_gif'):
         try:
             from . import nastran as _nas

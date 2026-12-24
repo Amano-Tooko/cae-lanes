@@ -48,9 +48,9 @@ def abh_duct(L=0.5, r_start=0.05, r_end=0.005, exponent=2.0, n_sections=24,
 
 
 def plate_holes(w=0.2, h=0.2, t=0.003, hole_d=0.008, nx=10, ny=10,
-                margin=0.02, out_dir="out/cad", name="plate_holes"):
+                margin=0.02, out_dir="out/cad", name="plate_holes", center_single=False):
     """穿孔板（板+方阵通孔，微穿孔吸声结构常用）。单位 m。
-    w=宽, h=高(板面), t=厚度, hole_d=孔径, nx/ny=行列数, margin=边距
+    w=宽, h=高(板面), t=厚度, hole_d=孔径, nx/ny=行列数, margin=边距。center_single=True 时单行/单列沿对应方向居中。
     """
     from build123d import Box, Cylinder, Pos, Rot
     w, h, t, hole_d, margin = _mm(w, h, t, hole_d, margin)
@@ -61,7 +61,9 @@ def plate_holes(w=0.2, h=0.2, t=0.003, hole_d=0.008, nx=10, ny=10,
     holes = None
     for i in range(nx):
         for j in range(ny):
-            c = Pos(-w / 2 + margin + i * px, 0, -h / 2 + margin + j * pz) \
+            x = 0 if center_single and nx == 1 else -w / 2 + margin + i * px
+            z = 0 if center_single and ny == 1 else -h / 2 + margin + j * pz
+            c = Pos(x, 0, z) \
                 * Rot(90, 0, 0) * Cylinder(hole_d / 2, t * 1.2)
             holes = c if holes is None else holes + c
     part = plate - holes

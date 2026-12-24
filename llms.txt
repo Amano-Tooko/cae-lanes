@@ -1,6 +1,6 @@
 # cae-lanes
 
-> Verified automation lanes for AI agents to drive COMSOL, Abaqus, Creo Parametric and MSC Nastran — from Python and MCP.
+> Verified automation lanes for AI agents to drive CalculiX, COMSOL, Abaqus, Creo Parametric and MSC Nastran — from Python and MCP.
 
 ## Install
 - `pip install cae-lanes`
@@ -10,10 +10,12 @@
 - Offline demo (no COMSOL/Abaqus needed): `cae-lanes-demo`
 - Python >= 3.9; zero-dependency stdio MCP server
 
-## Tools (25)
+## Tools (29)
+- Hole stress: `plate_cmd`, `plate_check` (CLI `cae-lanes-plate`, extra [plate], external ccx)
 - CAD: `cad_build`
 - COMSOL: `comsol_k`, `comsol_read_csv`, `comsol_solve_cmd`, `comsol_eval_snippet`, `comsol_eig`, `comsol_health`
 - Abaqus: `abaqus_cmd`, `abaqus_check`, `abaqus_disk`, `judge_log`
+- CalculiX: `calculix_cmd`, `calculix_check` (+ CLI `cae-lanes-calculix`, external ccx, optional matplotlib via [calculix])
 - MSC Nastran: `nastran_cmd`, `nastran_check`, `nastran_op2`, `nastran_gif` (+ CLI `cae-lanes-nastran`)
 - Creo: `creo_cmd`, `creo_status`
 - Mesh: `mesh_refine`, `mesh_check`

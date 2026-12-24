@@ -1,0 +1,120 @@
+{
+  "initial": {
+    "length": 1000.0,
+    "width": 10.0,
+    "height": 10.0,
+    "young": 210000.0,
+    "poisson": 0.3,
+    "load": 100.0,
+    "nx": 10,
+    "ny": 1,
+    "nz": 1
+  },
+  "change_tolerance": 0.003,
+  "levels": [
+    {
+      "mesh": [
+        10,
+        1,
+        1
+      ],
+      "elements": 10,
+      "nodes": 44,
+      "aspect_ratio": 10.0,
+      "tip_mean_mm": -188.1342,
+      "theory_mm": -190.47619047619048,
+      "theory_error": 0.012295450000000065,
+      "root_rf3_N": 100.0,
+      "balance_error": 0.0,
+      "root_u_max_mm": 0.0,
+      "ccx": "2.21",
+      "warnings": 0
+    },
+    {
+      "mesh": [
+        20,
+        2,
+        2
+      ],
+      "elements": 80,
+      "nodes": 189,
+      "aspect_ratio": 10.0,
+      "tip_mean_mm": -188.5273777777778,
+      "theory_mm": -190.47619047619048,
+      "theory_error": 0.010231266666666648,
+      "root_rf3_N": 100.00599999999758,
+      "balance_error": 5.999999997584382e-05,
+      "root_u_max_mm": 0.0,
+      "ccx": "2.21",
+      "warnings": 0,
+      "change": 0.002085520853322656
+    },
+    {
+      "mesh": [
+        40,
+        4,
+        4
+      ],
+      "elements": 640,
+      "nodes": 1025,
+      "aspect_ratio": 10.0,
+      "tip_mean_mm": -189.428976,
+      "theory_mm": -190.47619047619048,
+      "theory_error": 0.005497875999999998,
+      "root_rf3_N": 100.00199999999904,
+      "balance_error": 1.9999999990432117e-05,
+      "root_u_max_mm": 0.0,
+      "node_1011_u3_mm": -189.429,
+      "ccx": "2.21",
+      "warnings": 0,
+      "change": 0.004759558127064041
+    },
+    {
+      "mesh": [
+        80,
+        8,
+        8
+      ],
+      "elements": 5120,
+      "nodes": 6561,
+      "aspect_ratio": 10.0,
+      "tip_mean_mm": -189.9384975308642,
+      "theory_mm": -190.47619047619048,
+      "theory_error": 0.002822887962962994,
+      "root_rf3_N": 99.99979999999965,
+      "balance_error": 2.000000003476998e-06,
+      "root_u_max_mm": 0.0,
+      "ccx": "2.21",
+      "warnings": 0,
+      "change": 0.0026825606050789996
+    },
+    {
+      "mesh": [
+        160,
+        16,
+        16
+      ],
+      "elements": 40960,
+      "nodes": 46529,
+      "aspect_ratio": 10.0,
+      "tip_mean_mm": -190.1859,
+      "theory_mm": -190.47619047619048,
+      "theory_error": 0.0015240250000000087,
+      "root_rf3_N": 99.99993999999984,
+      "balance_error": 6.000000016115336e-07,
+      "root_u_max_mm": 0.0,
+      "ccx": "2.21",
+      "warnings": 0,
+      "change": 0.0013008454840017412
+    }
+  ],
+  "checks": {
+    "clamp": true,
+    "equilibrium": true,
+    "downward": true,
+    "theory": true,
+    "solver_warnings_absent": true,
+    "mesh_converged": true
+  },
+  "passed": true
+}
