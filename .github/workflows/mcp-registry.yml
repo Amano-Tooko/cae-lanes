@@ -1,0 +1,32 @@
+name: Sync a released version to the MCP Registry
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  sync:
+    if: github.repository == 'Amano-Tooko/cae-lanes' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the published manifest and package
+        run: |
+          set -euo pipefail
+          version=$(jq -er '.version | select(test("^[0-9]+[.][0-9]+[.][0-9]+$"))' server.json)
+          jq -e --arg v "$version" '.name == "io.github.Amano-Tooko/cae-lanes" and .packages[0].identifier == "cae-lanes" and .packages[0].version == $v' server.json
+          curl -fsSL "https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/v$version/server.json" | cmp - server.json
+          curl -fsSL "https://pypi.org/pypi/cae-lanes/$version/json" | jq -e --arg v "$version" '.info.version == $v and (.info.description | contains("mcp-name: io.github.Amano-Tooko/cae-lanes"))'
+      - name: Publish with a short-lived GitHub identity
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/modelcontextprotocol/registry/releases/download/v1.8.41/mcp-publisher_linux_amd64.tar.gz -o publisher.tgz
+          echo '19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821  publisher.tgz' | sha256sum -c -
+          tar -xzf publisher.tgz mcp-publisher
+          ./mcp-publisher validate
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
