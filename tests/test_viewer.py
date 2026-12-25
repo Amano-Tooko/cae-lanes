@@ -100,6 +100,7 @@ class ViewerTests(unittest.TestCase):
             self.assertNotRegex(
                 f.read_text(encoding="utf8")
                 .replace("https://github.com/Amano-Tooko/cae-lanes","")
+                .replace("https://api.github.com/repos/Amano-Tooko/cae-lanes","")
                 .replace("https://pypi.org/project/cae-lanes/","")
                 .replace("http://www.w3.org/2000/svg","")
                 .replace("https://amano-tooko.github.io/cae-lanes/","")

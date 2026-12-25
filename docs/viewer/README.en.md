@@ -4,6 +4,10 @@
 
 Open index.html in the unpacked viewer_demo directory in a browser with WebGL 2 and DecompressionStream. Keep all files together. The static interface replays precomputed CalculiX results offline. Select EN in the top bar.
 
+On GitHub Pages the first model loads before an anonymous request for the repository’s star count. The count is cached for six hours and omitted on failure. Local and file viewers never request it. Star opens GitHub in a new tab. Feedback links use issue templates with only the public case label or “Local viewer” in the title. Review your text before submitting.
+
+The optional support message appears once after use. Close it with × to dismiss permanently for this origin. Clearing site data or changing ports resets localStorage. For recording, enable Recording under Feedback or add `?record=1` (or `&record=1` after other options). Focus and fullscreen also hide the message.
+
 For local studies, run the following from **this source checkout**. Run `python -m pip install cae-lanes` and `cae-lanes-viewer` for standalone viewing. The viewer uses the Python standard library. Install ccx separately for solves and the existing plate extra for CAD and meshing.
 
 ```sh
