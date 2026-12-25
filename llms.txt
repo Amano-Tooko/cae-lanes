@@ -3,6 +3,8 @@
 > Verified automation lanes for AI agents to drive CalculiX, COMSOL, Abaqus, Creo Parametric and MSC Nastran — from Python and MCP.
 
 ## Install
+- Live viewer: https://amano-tooko.github.io/cae-lanes/ (precomputed CalculiX fields)
+- Local interactive viewer: `cae-lanes-viewer` (loopback only)
 - `pip install cae-lanes`
 - MCP config: {"mcpServers":{"cae-lanes":{"command":"cae-lanes-mcp"}}}
 - Optional extras: `cae-lanes[cad]` (build123d), `cae-lanes[creo]` (creopyson), `cae-lanes[nastran]` (pyNastran, h5py), `cae-lanes[diagrams]` (pymupdf, playwright)

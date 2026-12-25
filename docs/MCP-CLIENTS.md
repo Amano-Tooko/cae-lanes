@@ -68,5 +68,5 @@ cae-lanes-doctor   # 看本机哪些软件就位
 cae-lanes-cases    # 内置案例空间：哪些案例现在就能跑
 ```
 
-客户端的工具列表里应该能看到 `cae_cases`、`mesh_refine`、`cad_build`、`comsol_solve_cmd` 等 21 个工具。
+客户端的工具列表里应该能看到 `cae_cases`、`mesh_refine`、`cad_build`、`comsol_solve_cmd` 等 29 个工具。
 先从 `cae_cases` 问起："现在本机能跑哪些案例？"

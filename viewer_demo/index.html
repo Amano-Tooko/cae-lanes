@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>cae-lanes · Interactive FEA results</title>
+    <meta name="description" content="Explore verified CalculiX results in 3D. Inspect displacement, hole stresses and mesh convergence in your browser. 交互查看真实有限元结果。">
+    <meta property="og:title" content="cae-lanes · Interactive FEA results">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://amano-tooko.github.io/cae-lanes/">
+    <meta property="og:description" content="Rotate a cantilever and inspect stress around a hole using precomputed CalculiX fields.">
+    <meta property="og:image" content="https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/docs/viewer/plate.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="stylesheet" href="style.css?v=0.6.0" />
+  </head>
+  <body>
+    <header>
+      <strong
+        ><svg
+          width="28"
+          height="30"
+          viewBox="0 0 28 30"
+          fill="none"
+          stroke="#34d7c5"
+          stroke-width="2"
+        >
+          <path
+            d="M14 2 26 9 14 16 2 9Z M2 15 14 22 26 15 M2 21 14 28 26 21"
+          /></svg
+        >cae-lanes</strong
+      >
+      <select id="case"></select
+      ><span id="solver"></span><small>mm · N · MPa</small><i></i
+      ><span id="status"></span><button id="lang">EN</button
+      ><button id="theme">◐</button><button id="screen">⛶</button>
+      <select id="export">
+        <option data-t="导出 ↗|Export ↗"></option>
+        <option>PNG · HD</option>
+        <option data-t="透明 PNG|Transparent PNG"></option>
+        <option data-t="网格 PNG|Mesh PNG"></option>
+        <option data-t="曲线 PNG|Chart PNG"></option>
+        <option>CSV · Nodes</option>
+        <option>JSON · Study</option>
+        <option>HTML · Report</option>
+      </select>
+    </header>
+    <div id="studies">
+      <button id="beamEntry">
+        <b>01</b
+        ><span
+          data-t="悬臂梁 · 位移与收敛|Beam · Deflection & convergence"
+        ></span>
+      </button>
+      <button id="plateEntry">
+        <b>02</b
+        ><span data-t="开孔板 · 应力与加密|Plate · Stress & refinement"></span>
+      </button>
+      <button id="tour" data-t="▷ 自动演示|▷ Guided tour"></button>
+      <span
+        id="hint"
+        data-t="拖动模型旋转，点击网格查值，拖动下方滑块比较网格|Drag to rotate · Pick a face · Scrub levels below"
+      ></span>
+      <i></i
+      ><a
+        href="https://github.com/Amano-Tooko/cae-lanes"
+        target="_blank"
+        rel="noreferrer"
+        >GitHub ↗</a
+      >
+      <a href="https://pypi.org/project/cae-lanes/" target="_blank" rel="noreferrer" data-t="本地安装 ↗|Install ↗"></a>
+      <a
+        id="guide"
+        href="https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/viewer/README.md"
+        target="_blank"
+        rel="noreferrer"
+        data-t="复现教程 ↗|Reproduce ↗"
+      ></a>
+    </div>
+    <main>
+      <aside>
+        <h3 data-t="模型树|Model tree"></h3>
+        <div id="tree"></div>
+        <button id="edit" hidden data-t="＋ 参数化求解|＋ New study"></button
+        ><i></i>
+        <section id="note"></section>
+      </aside>
+      <article>
+        <div id="stage">
+          <canvas id="scene"></canvas><canvas id="hud"></canvas>
+          <nav>
+            <button id="fit" data-t="适配|Fit"></button
+            ><button id="iso">ISO</button><button id="xy">XY</button
+            ><button id="xz">XZ</button><button id="yz">YZ</button
+            ><button id="rim" data-t="孔边|Bore"></button
+            ><button id="solo" data-t="纯模型|Focus"></button>
+          </nav>
+          <div id="caption" hidden></div>
+          <div id="busy">Loading · 正在加载 CalculiX</div>
+        </div>
+        <footer>
+          <div class="row">
+            <button id="play">▶</button><b data-t="网格级别|Mesh level"></b
+            ><input id="level" type="range" min="0" step="1" /><b
+              id="levelText"
+            ></b
+            ><i></i
+            ><select id="metric">
+              <option data-t="相邻变化率|Relative change"></option>
+              <option data-t="响应值|Response"></option>
+              <option data-t="参考偏差|Reference error"></option></select
+            ><select id="axis">
+              <option data-t="对数 X|Log X"></option>
+              <option data-t="线性 X|Linear X"></option>
+            </select>
+          </div>
+          <canvas id="chart"></canvas>
+          <div id="tip" hidden></div>
+        </footer>
+      </article>
+      <aside id="right">
+        <h3 data-t="显示设置|Display"></h3>
+        <section>
+          <select id="field"></select>
+          <p id="source"></p>
+          <label
+            ><span data-t="变形倍率|Scale"></span
+            ><input id="factor" type="number" min="0" max="100000" step="any"
+          /></label>
+          <input id="slider" type="range" min="0" step="0.1" />
+          <label
+            ><span data-t="几何|Geometry"></span
+            ><select id="mode">
+              <option data-t="原始|Original"></option>
+              <option data-t="变形|Deformed"></option>
+              <option data-t="叠加|Overlay"></option>
+              <option data-t="线框|Wireframe"></option></select
+          ></label>
+          <label
+            ><span data-t="色谱|Palette"></span
+            ><select id="palette">
+              <option>Spectrum</option>
+              <option>Viridis</option>
+              <option>Cool / Warm</option>
+            </select></label
+          >
+          <div class="row">
+            <input type="number" id="lo" step="any" /><input
+              type="number"
+              id="hi"
+              step="any"
+            /><button id="auto" data-t="自动|Auto"></button>
+          </div>
+          <div class="checks">
+            <label
+              ><input id="wire" type="checkbox" checked /><span
+                data-t="网格|Mesh"
+              ></span></label
+            ><label
+              ><input type="checkbox" id="marks" checked /><span
+                data-t="极值|Extrema"
+              ></span></label
+            ><label
+              ><input type="checkbox" id="bc" checked /><span
+                data-t="边界|BCs"
+              ></span></label
+            ><label
+              ><input type="checkbox" id="persp" /><span
+                data-t="透视|Perspective"
+              ></span></label
+            ><label id="sym"
+              ><input type="checkbox" id="full" /><span
+                data-t="完整对称重建|Full symmetry"
+              ></span
+            ></label>
+          </div>
+        </section>
+        <h3 data-t="网格与响应|Mesh & response"></h3>
+        <section id="stats"></section>
+        <h3 data-t="探针|Probe"></h3>
+        <section>
+          <form id="find" class="row">
+            <select id="kind">
+              <option data-t="节点|Node"></option>
+              <option data-t="单元|Cell"></option></select
+            ><input
+              id="num"
+              type="number"
+              min="1"
+              placeholder="ID"
+              required
+            /><button>↵</button>
+          </form>
+          <div id="probe"></div>
+        </section>
+      </aside>
+    </main>
+    <div id="bar"></div>
+    <dialog id="modal">
+      <button id="close">×</button>
+      <div id="detail"></div>
+    </dialog>
+    <script src="catalog.js?v=0.6.0"></script>
+    <script src="render.js?v=0.6.0"></script>
+    <script src="app.js?v=0.6.0"></script>
+  </body>
+</html>

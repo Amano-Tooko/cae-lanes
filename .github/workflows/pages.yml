@@ -1,0 +1,32 @@
+name: Publish verified viewer
+on:
+  push:
+    branches: [main]
+    paths: ['viewer_demo/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  site:
+    if: github.repository == 'Amano-Tooko/cae-lanes' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p test_viewer.py
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: viewer_demo
+      - id: deploy
+        uses: actions/deploy-pages@v5

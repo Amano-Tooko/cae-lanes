@@ -140,7 +140,7 @@ cae-lanes-doctor
 
 ## MCP 服务器（stdio，零依赖）
 
-`cae_lanes/mcp_server.py` 暴露 25 个工具。重活不在进程内执行——工具只**生成命令 + 判定词**交给你的任务队列。`view3d_*` 例外：只把文件拷进被盯的 inbox（默认 `D:\view3d\inbox`，可用 `CAE_VIEW3D_ROOT` 改）并报告状态，任何 AI 会话都能把仿真结果推到手机可看的 3D 查看器（`.odb`→动画包，`.stp/.step`→STL，`.vtk/.vtu` 序列→动画，`.bdf/.nas`→STL 网格）。
+`cae_lanes/mcp_server.py` 提供 29 个工具。重活不在进程内执行——工具只**生成命令 + 判定词**交给你的任务队列。`view3d_*` 例外：只把文件拷进被盯的 inbox（默认 `D:\view3d\inbox`，可用 `CAE_VIEW3D_ROOT` 改）并报告状态，任何 AI 会话都能把仿真结果推到手机可看的 3D 查看器（`.odb`→动画包，`.stp/.step`→STL，`.vtk/.vtu` 序列→动画，`.bdf/.nas`→STL 网格）。
 
 | 工具 | 作用 |
 |---|---|

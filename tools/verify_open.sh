@@ -3,9 +3,11 @@
 set -euo pipefail
 repo="$(pwd)"
 run="$(mktemp -d)"
-cp -r tests "$run/"
+cp -r tests viewer_demo "$run/"
+mkdir -p "$run/docs"
+cp -r docs/review "$run/docs/"
 mkdir -p "$run/examples"
-cp -r examples/nastran_cantilever "$run/examples/"
+cp -r examples/nastran_cantilever examples/plate_hole "$run/examples/"
 cd "$run"
 unset PYTHONPATH
 export MPLBACKEND=Agg OMP_NUM_THREADS=1

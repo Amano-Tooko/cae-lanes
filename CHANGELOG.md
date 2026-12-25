@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0
+
+- Explore precomputed CalculiX fields in the [live viewer](https://amano-tooko.github.io/cae-lanes/) or run `cae-lanes-viewer` offline. Both studies ship in the wheel.
+- Inspect meshes, displacements, plate stresses, integration points and convergence. Export plots, data and verification reports.
+- Run new local studies directly or through authenticated Quest HTTP jobs. Numerical failures block formal reports and retain diagnostic fields when independently verified.
+- The existing 29 MCP tools remain available without starting a graphics service.
+
 ## 0.5.0
 
 - Add CalculiX command builders, result checks and MCP integration for two synthetic benchmarks. Reuse the MSC Nastran solid beam definition and plate_holes CAD template.

@@ -42,11 +42,10 @@ if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 
 PROTOCOL = '2024-11-05'
-try:
-    from importlib.metadata import version as _pkg_version
-    _CAE_VERSION = _pkg_version('cae-lanes')
-except Exception:
-    _CAE_VERSION = '0.3.5'
+if __package__:
+    from . import __version__ as _CAE_VERSION
+else:
+    _CAE_VERSION = "0.6.0"
 SERVER_INFO = {'name': 'cae-lanes', 'version': _CAE_VERSION}
 
 TOOLS = [{'name': 'cad_build',

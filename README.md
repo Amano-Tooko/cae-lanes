@@ -1,86 +1,103 @@
 <!-- mcp-name: io.github.Amano-Tooko/cae-lanes -->
 
 <h1 align="center">cae-lanes</h1>
-<h3 align="center">Engineering simulation automation and numerical verification for AI agents.</h3>
-
+<h3 align="center">Engineering simulation and numerical verification for AI agents.</h3>
+<p align="center">Build parametric models, generate meshes, run solvers and verify results.<br>Explore real finite element results directly in your browser.</p>
+<p align="center"><a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/README.md">English</a> · <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/README.zh.md">简体中文</a></p>
 <p align="center">
-  <a href="README.md">English</a> · <a href="https://github.com/Amano-Tooko/cae-lanes/blob/v0.5.0/README.zh.md">简体中文</a>
-</p>
-<p align="center">
-  <a href="#start">Quick start</a> ·
+  <a href="https://amano-tooko.github.io/cae-lanes/?case=beam&lang=en"><b>Live Demo</b></a> ·
+  <a href="#start">Quick Start</a> ·
   <a href="#examples">Examples</a> ·
-  <a href="https://github.com/Amano-Tooko/cae-lanes/blob/v0.5.0/docs/MCP-CLIENTS.md">MCP</a> ·
-  <a href="https://github.com/Amano-Tooko/cae-lanes/blob/v0.5.0/docs/GUIDE.md">Guide</a> ·
-  <a href="https://github.com/Amano-Tooko/cae-lanes/releases">Releases</a>
+  <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/MCP-CLIENTS.md">MCP Setup</a> ·
+  <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/viewer/README.en.md">Documentation</a>
 </p>
-
 <p align="center">
+  <a href="https://amano-tooko.github.io/cae-lanes/?case=beam&lang=en"><img alt="Live Demo" src="https://img.shields.io/badge/Live_Demo-Open_3D_viewer-007d73?style=for-the-badge"></a><br>
   <a href="https://pypi.org/project/cae-lanes/"><img src="https://img.shields.io/pypi/v/cae-lanes?color=087f78" alt="PyPI"></a>
+  <img src="https://img.shields.io/badge/Python-3.9%2B-3776ab" alt="Python 3.9+">
+  <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-193655" alt="MIT"></a>
   <a href="https://github.com/Amano-Tooko/cae-lanes/actions/workflows/open-verification.yml"><img alt="Open verification" src="https://github.com/Amano-Tooko/cae-lanes/actions/workflows/open-verification.yml/badge.svg"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-193655" alt="MIT"></a>
-  <a href="https://github.com/Amano-Tooko/cae-lanes/stargazers"><img src="https://img.shields.io/github/stars/Amano-Tooko/cae-lanes?style=social" alt="Stars"></a>
+  <a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.Amano-Tooko%2Fcae-lanes/versions/latest"><img src="https://img.shields.io/badge/MCP-Registry-4355a1" alt="MCP Registry"></a>
+  <a href="https://www.tensorblock.co/mcp/servers/github-amano-tooko-cae-lanes-5388c77c"><img src="https://mcp-index.tensorblock.co/v1/servers/github-amano-tooko-cae-lanes-5388c77c/badge.svg" alt="TensorBlock MCP Index"></a>
+  <a href="https://github.com/Amano-Tooko/cae-lanes"><img src="https://img.shields.io/github/stars/Amano-Tooko/cae-lanes?style=social" alt="Stars"></a>
 </p>
 
-![CAD → Local mesh refinement → FEA → Verification](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/v0.5.0/docs/review/overview.png)
+[![cae-lanes · CalculiX · WebGL](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/docs/viewer/media/readme.gif)](https://amano-tooko.github.io/cae-lanes/?case=beam&lang=en)
 
-Give an agent the geometry, loads and acceptance criteria. Run the solver locally, then check the input deck, solver log and raw output before accepting a result. **Both examples run without a commercial license.**
+## Why use cae-lanes?
+
+<table>
+<tr><td width="50%" valign="top"><strong>Parametric models</strong><br>Change dimensions and material properties to regenerate models and input decks.</td><td width="50%" valign="top"><strong>Mesh refinement</strong><br>Refine the bore with Gmsh and see how each mesh changes the result.</td></tr>
+<tr><td width="50%" valign="top"><strong>Solver automation</strong><br>Run CalculiX locally or build commands for licensed commercial tools.</td><td width="50%" valign="top"><strong>Numerical checks</strong><br>Check logs, constraints, reactions, theory and convergence. Keep failed runs for diagnosis.</td></tr>
+<tr><td width="50%" valign="top"><strong>Interactive results</strong><br>Rotate a model, overlay mesh lines and probe nodes or plate integration points.</td><td width="50%" valign="top"><strong>Agent workflows</strong><br>Connect agents through Python and MCP. Optionally queue and verify jobs with Quest.</td></tr>
+</table>
+
+## Explore the live demo
+
+Drag to rotate, click a face to probe it, or move the mesh slider. Guided tour walks through each study. The browser replays precomputed CalculiX results. Install locally to solve new cases.
+
+<table>
+<tr><td width="50%" valign="top"><strong>Cantilever under 1 N</strong><br><a href="https://amano-tooko.github.io/cae-lanes/?case=beam&lang=en"><img width="100%" alt="Cantilever under 1 N" src="https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/docs/viewer/beam.png"></a><br>How far does the tip bend? Mean vertical displacement reaches <b>−1.901859 mm</b>.<br><a href="https://amano-tooko.github.io/cae-lanes/?case=beam&lang=en">Explore in 3D</a> · <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/calculix_cantilever/README.en.md">Reproduce locally</a></td><td width="50%" valign="top"><strong>Plate with a circular hole</strong><br><a href="https://amano-tooko.github.io/cae-lanes/?case=plate&lang=en"><img width="100%" alt="Plate with a circular hole" src="https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/docs/viewer/plate.png"></a><br>Where does stress concentrate? S11 reaches <b>31.594 MPa</b> at the crown.<br><a href="https://amano-tooko.github.io/cae-lanes/?case=plate&lang=en">Explore in 3D</a> · <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/plate_hole/README.en.md">Reproduce locally</a></td></tr>
+</table>
 
 <a id="start"></a>
 ## Quick start
 
-Ubuntu or WSL Ubuntu · Python 3.12 recommended. Run in an empty directory. Use a fresh output path for every study.
+**1 · [Open the demo](https://amano-tooko.github.io/cae-lanes/?case=plate&lang=en)** — No account, key or installation required.
 
-```bash
-sudo apt-get update
-sudo apt-get install -y calculix-ccx python3-venv libglu1-mesa libxft2 libxrender1 libxcursor1 libxinerama1 libsm6
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -U pip
-python -m pip install "cae-lanes[plate]==0.5.0"
-python -m cae_lanes.calculix study --out demo_out/my-beam
-python -m cae_lanes.calculix check --out demo_out/my-beam
-python -m cae_lanes.plate study --out demo_out/hole
+**2 · Install the local viewer**
+
+~~~bash
+python -m pip install cae-lanes
+cae-lanes-viewer
+~~~
+
+Open the printed loopback URL. Both studies are included. Replay works without a solver.
+
+**3 · Run and check the open benchmarks**
+
+Use Python 3.12 in a fresh environment. Install CalculiX (ccx) separately. The plate extra installs build123d, Gmsh and plotting dependencies. Use new output directories each time.
+
+~~~bash
+# Ubuntu / WSL Ubuntu
+sudo apt-get install -y calculix-ccx libglu1-mesa libxft2 libxrender1 libxcursor1 libxinerama1 libsm6
+python -m pip install "cae-lanes[plate]==0.6.0"
+python -m cae_lanes.calculix study --load 1 --out demo_out/beam
+python -m cae_lanes.calculix check --out demo_out/beam
+python -m cae_lanes.plate study --levels 7 --out demo_out/hole
 python -m cae_lanes.plate check --out demo_out/hole
-```
+~~~
 
-The default beam uses the original 100 N linear benchmark. For the 1 N example below, run `python -m cae_lanes.calculix study --load 1 --out demo_out/light`.
+**4 · Connect an agent**
+
+Use <code>cae-lanes-mcp</code> as the stdio command in Codex, DSH or another MCP client. Start with <code>cae_cases</code>. The server exposes 29 tools, including command builders and independent checks. [MCP](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/MCP-CLIENTS.md)
 
 <a id="examples"></a>
-## Two checks you can reproduce
+## Benchmark results
 
-### 01 · How far does a cantilever bend?
+| Study | Model | Checked result |
+|---|---|---|
+| Small-load beam | 1000 × 10 × 10 mm · E = 210 GPa · 1 N · 40,960 C3D8I | U3 = −1.901859 mm · Euler–Bernoulli = −1.904762 mm · error 0.1524% |
+| Plate | 300 × 100 × 1 mm · Ø20 mm · 10 MPa · 384 edges per quadrant | Gross Kt = 3.1594 · finite-width fit = 3.13308 |
+| Wide plate | 1200 × 400 × 1 mm · Ø20 mm | Gross Kt = 3.0146 · Kirsch = 3 |
 
-A 1 N load on a 1 m beam gives **−1.901859 mm** mean tip displacement on 40,960 elements, **0.1524%** from Euler–Bernoulli theory. The animation scales the static solution by 100×. At 100 N, enabling geometric nonlinearity reduces deflection by 3.47% on the 640-element mesh.
+The animation scales a static displacement field. The [100 N comparison](https://amano-tooko.github.io/cae-lanes/?case=nonlinear&lang=en) uses linear and geometrically nonlinear solutions on the same 640 cells. Crown S11 is extrapolated and averaged at the node. The largest integration-point S11 is 31.555 MPa. The finite-width fit is converted from net to gross nominal stress. These checks apply to these studies only.
 
-![Cantilever · U3 (mm)](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/v0.5.0/docs/review/beam.gif)
+[![Mesh convergence](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/docs/review/curves.png)](https://amano-tooko.github.io/cae-lanes/?case=beam&lang=en)
 
-[Reproduce](https://github.com/Amano-Tooko/cae-lanes/blob/v0.5.0/examples/calculix_cantilever/README.en.md) · [Error curves](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/v0.5.0/docs/review/curves.png) · [Numerical data](https://github.com/Amano-Tooko/cae-lanes/blob/v0.5.0/docs/review/beam-1N.json)
+[Numerical review](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/viewer/verification.md) · [Numerical summaries](https://github.com/Amano-Tooko/cae-lanes/tree/main/docs/review)
 
-### 02 · How much does a hole amplify stress?
+## Software support
 
-Start with a parametric STEP plate and refine the hole boundary. The extended seven-level run gives **Kt = 3.1594** at 384 edges per quadrant, **0.84%** from the finite-width fit on gross stress. The default study uses five levels.
-
-![Plate · S11 (MPa)](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/v0.5.0/docs/review/plate.gif)
-
-[Reproduce](https://github.com/Amano-Tooko/cae-lanes/blob/v0.5.0/examples/plate_hole/README.en.md) · [Stress field](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/v0.5.0/docs/review/stress.png) · [Numerical data](https://github.com/Amano-Tooko/cae-lanes/blob/v0.5.0/docs/review/comparison.json)
-
----
-
-## Connect your agent
-
-Set the MCP stdio command to `cae-lanes-mcp` in the installed environment. The command builders return an argument list. After local execution, call `calculix_check` or `plate_check` on the same directory.
-
-| Tool | Scope |
+| Tool | Scope and requirements |
 |---|---|
-| build123d · Gmsh · CalculiX | STEP, local mesh refinement, static analysis, plots and numerical checks |
-| COMSOL · Abaqus · MSC Nastran | Command builders and solver-specific checks or result readers |
-| Creo · PanaParaMesher | Parametric CAD and parallel tetrahedral refinement |
-| view3d · Mermaid · TikZ | Result viewing and diagrams |
+| Web Viewer | Static replay or local viewer, browser with WebGL 2 |
+| CalculiX | Open-source static solves and checks, local ccx required |
+| Gmsh · build123d | Open-source plate mesh and parametric STEP, installed via the plate extra |
+| Abaqus · COMSOL · MSC Nastran | Selected input, command, check or result interfaces. Local software and license required to solve. |
+| Creo | Selected parametric operations via Creoson, licensed Creo required |
+| Quest | Optional local background jobs and workflow management |
 
-Run `cae-lanes-doctor` to inspect your setup, `cae-lanes-cases` to list examples or `cae-lanes-demo` for an offline demo.
+[Quest](https://github.com/Amano-Tooko/dsh-quest) · Model → mesh → solve → read → recheck → acceptance → report. Both examples work independently without Quest.
 
-[Client setup](https://github.com/Amano-Tooko/cae-lanes/blob/v0.5.0/docs/MCP-CLIENTS.md) · [Quest optional workflow](https://github.com/Amano-Tooko/cae-lanes/blob/v0.5.0/examples/quest_plate/README.md) · [Verification notes](https://github.com/Amano-Tooko/cae-lanes/blob/v0.5.0/docs/review/REPORT.zh.md) · [Changelog](https://github.com/Amano-Tooko/cae-lanes/blob/v0.5.0/CHANGELOG.md)
-
-Project code is [MIT](https://github.com/Amano-Tooko/cae-lanes/blob/v0.5.0/LICENSE). External tools have their own terms. The optional plate workflow loads Gmsh through its Python API. See [dependency licenses](https://github.com/Amano-Tooko/cae-lanes/blob/v0.5.0/DEPENDENCIES.md) before redistribution or service deployment. Commercial tools require separate authorization.
-
-[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-amano-tooko-cae-lanes-5388c77c/badge.svg)](https://www.tensorblock.co/mcp/servers/github-amano-tooko-cae-lanes-5388c77c)
+[MIT](https://github.com/Amano-Tooko/cae-lanes/blob/main/LICENSE) · [Third-party terms](https://github.com/Amano-Tooko/cae-lanes/blob/main/DEPENDENCIES.md) · [Full guide](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/GUIDE.md) · [Changelog](https://github.com/Amano-Tooko/cae-lanes/blob/main/CHANGELOG.md) · [Releases](https://github.com/Amano-Tooko/cae-lanes/releases)

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cae-lanes"
-version = "0.5.0"
-description = "Verified automation lanes for AI agents to drive CalculiX, COMSOL, Abaqus, Creo Parametric and MSC Nastran — Python + MCP"
+version = "0.6.0"
+description = "Engineering simulation, numerical verification and interactive 3D results for AI agents with Python and MCP"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
@@ -18,11 +18,14 @@ classifiers = [
 ]
 
 [project.urls]
+Demo = "https://amano-tooko.github.io/cae-lanes/"
+Documentation = "https://github.com/Amano-Tooko/cae-lanes/tree/main/docs/viewer"
 Homepage = "https://github.com/Amano-Tooko/cae-lanes"
 Repository = "https://github.com/Amano-Tooko/cae-lanes"
 Issues = "https://github.com/Amano-Tooko/cae-lanes/issues"
 
 [project.scripts]
+cae-lanes-viewer = "cae_lanes.viewer.__main__:main"
 cae-lanes-mcp = "cae_lanes.mcp_server:main"
 cae-lanes-doctor = "cae_lanes.config:doctor_main"
 cae-lanes-demo = "cae_lanes.offline_demo:main"
@@ -44,7 +47,10 @@ diagrams = ["pymupdf", "playwright"]  # tikz_flow PNG export (pymupdf) + render_
 all = ["gmsh>=4.12", "matplotlib>=3.6", "build123d>=0.9; python_version >= '3.10' and python_version < '3.15'", "creopyson", "pyNastran; python_version < '3.13'", "h5py", "pymupdf", "playwright"]
 
 [tool.setuptools]
-packages = ["cae_lanes"]
+packages = ["cae_lanes", "cae_lanes.viewer", "cae_lanes.viewer.demo"]
+package-dir = {"cae_lanes.viewer.demo" = "viewer_demo"}
 
 [tool.setuptools.package-data]
+"cae_lanes.viewer.demo" = ["catalog.js","beam*.js","plate*.js","linear0.js","nl0.js"]
 cae_lanes = ["assets/*"]
+"cae_lanes.viewer" = ["web/*", "quest.mjs"]

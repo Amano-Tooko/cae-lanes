@@ -1,0 +1,2 @@
+include DEPENDENCIES.md server.json README.zh.md
+prune tests
