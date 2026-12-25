@@ -613,3 +613,128 @@ fieldset {
 
 @media(max-width:1290px){#hint{display:none}}
 @media(max-width:920px){#studies{gap:5px}#studies button{padding:4px;font-size:11px}}
+
+/* Community links stay in the chrome, outside the WebGL and export surfaces. */
+#star {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--control);
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+  transition: background .16s, border-color .16s;
+}
+#star svg:first-child { margin-right: 3px; }
+#starCount {
+  border-left: 1px solid var(--line);
+  padding-left: 9px;
+  margin-left: 3px;
+  color: var(--muted);
+}
+#star:hover, #star:focus-visible {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--panel));
+}
+#star:hover .starIcon { color: var(--accent); }
+@media (prefers-reduced-motion:no-preference) {
+  .starIcon { transition: transform .18s; }
+  #star:hover .starIcon { transform: rotate(-12deg) scale(1.12); }
+}
+#feedback { position: relative; color: var(--muted); font-size: 12px; }
+#feedback summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  list-style: none;
+}
+#feedback summary::-webkit-details-marker { display:none; }
+#feedback[open] summary, #feedback summary:hover { color: var(--accent); }
+#feedback > div {
+  position: absolute;
+  z-index: 20;
+  right: 0;
+  top: calc(100% + 4px);
+  background: var(--panel);
+  box-shadow: 0 8px 26px #0003;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 5px;
+  width: max-content;
+  min-width: 192px;
+}
+#feedback a, #feedback label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 4px;
+  color: var(--text);
+}
+#feedback a::after { content: "↗"; color: var(--muted); }
+#feedback a:hover, #feedback label:hover { background: var(--control); }
+#feedback label { border-top: 1px solid var(--line); cursor: pointer; }
+#support:not([hidden]) { display: flex; align-items: center; gap: 10px; }
+#supportLink { color: var(--muted); text-decoration: none; }
+#supportLink:hover { color: var(--accent); }
+#dismiss { font-size: 16px; padding: 0 7px; background: transparent; border: none; }
+#bar:has(#support:not([hidden])) #instructions { display: none; }
+:fullscreen #support, body:has(#caption:not([hidden])) #support { display: none; }
+@media (max-width: 1250px) {
+  header small, #solver { display: none; }
+  header { gap: 6px; }
+  strong { margin-right: 0; }
+}
+@media (min-width:761px) and (max-width:940px) {
+  #star, header button, #export { padding: 5px; }
+  #case { max-width: 155px; }
+  header { gap: 4px; }
+  #studies { gap: 6px; padding-inline: 6px; flex-wrap: nowrap; }
+  #studies button { gap: 4px; }
+  #studies b { display: none; }
+  #studies a, #feedback { white-space: nowrap; font-size: 11px; }
+}
+@media (max-width:760px) {
+  body:not(.focus) { display:flex; flex-direction: column; }
+  body > * { flex-shrink: 0; }
+  main { order: 1; }
+  header { padding: 8px; gap: 6px; }
+  header strong { margin-right: auto; }
+  #star { order: -1; padding: 5px 8px; }
+  header strong { order: -2; }
+  header i { display: none; }
+  #case { width: 100%; }
+  #status { flex: 1; font-size: 11px; }
+  #feedback { order: 2; margin-left: auto; margin-right: 6px; }
+  #feedback a { padding: 11px; }
+  #studies { padding: 5px 8px; gap: 6px; }
+  #studies b { display: none; }
+  #studies button { flex: 1; justify-content: center; }
+  #studies::after { content: ""; width: 100%; order: 0; height: 0; margin-top: -6px; }
+  #studies a { order: 1; }
+  #bar { padding: 4px 8px; font-size: 11px; min-height: 44px; }
+  #instructions { line-height: 1.4; }
+  #dismiss { min-width: 34px; min-height: 34px; }
+}
+@media (max-width:410px) {
+  #studies button { font-size: 10px; padding: 5px 3px; }
+  header button, #export { padding-inline: 4px; }
+  #studies { gap: 4px; }
+}
+
+
+.shortName { display: none; }
+@media (max-width: 560px) {
+  #studies .shortName { display: inline; }
+  #studies .shortName ~ span { display: none; }
+  #studies button { font-size: 12px; min-height: 32px; }
+  #bar { min-height: 49px; }
+}
+@media (max-width: 359px) {
+  #bar { min-height: 56px; }
+}

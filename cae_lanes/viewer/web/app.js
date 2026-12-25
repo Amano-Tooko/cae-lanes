@@ -74,6 +74,7 @@ const isStudy = () => rows.length > 1,
   unit = () => (field < 4 ? "mm" : "MPa"),
   key = () => nameKey + index;
 function labels() {
+  community.translate();
   document.documentElement.lang = en ? "en" : "zh";
   document
     .querySelectorAll("[data-t]")
@@ -188,6 +189,7 @@ async function go(i, reset = false) {
     $("busy").textContent = "";
     meshReady = true;
     document.body.dataset.ready = k;
+    community.loaded(i);
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
       $("levelText").animate(
         [{ opacity: 0.3, color: "#ed9842" }, { opacity: 1 }],
@@ -328,7 +330,7 @@ function refresh() {
           : t("未通过|Fail"),
     ],
   ]);
-  $("bar").textContent =
+  $("instructions").textContent =
     (names[nameKey]
       ? t("预计算回放 · 新求解需本地安装|Precomputed replay · Install to solve")
       : t("本机计算|Local solve")) +
@@ -593,7 +595,25 @@ function overlay(w, h, d, light) {
   }
   const hh = Math.min(208, h * 0.36),
     top = (h - hh) / 2;
-  if (mode !== 3) {
+  if (mode !== 3 && w < 660 && h >= 350) {
+    // Leave the vertical edges clear for the support and load labels.
+    const left = 30, width = w - 60, y = h > 430 ? 108 : 82;
+    g.fillStyle = light ? "#ffffffe0" : "#101822dd";
+    g.fillRect(8, y - 24, w - 16, 54);
+    const gradient = g.createLinearGradient(left, 0, left + width, 0);
+    colors.forEach((c, i) => gradient.addColorStop(i / 5, "#" + c));
+    g.fillStyle = high === low ? "#" + colors[0] : gradient;
+    g.fillRect(left, y, width, 7);
+    label(left, y - 9, fields[field] + " · " + unit());
+    if (low > min.v || high < max.v)
+      label(w - 95, y - 9, t("范围截断|Clipped"), "#eb9145");
+    const ticks = w < 450 ? 3 : 5;
+    g.textAlign = "center";
+    for (let i = 0; i <= ticks; i++)
+      label(left + width * i / ticks, y + 23,
+        Number((low + (high - low) * i / ticks).toPrecision(4)), muted);
+    g.textAlign = "left";
+  } else if (mode !== 3) {
     g.fillStyle = light ? "#ffffffe0" : "#101822dd";
     g.fillRect(12, top - 33, 97, hh + 48);
     if (low > min.v || high < max.v)
@@ -976,10 +996,16 @@ $("play").onclick = () => {
   running = true;
   $("play").textContent = "Ⅱ";
   const start = performance.now() - Math.acos(1 - 2 * phase) * 650;
+  const began = performance.now();
+  let complete = false;
   function frame(now) {
     if (!running) return;
     phase = (1 - Math.cos((now - start) / 650)) / 2;
     draw();
+    if (!complete && now - began >= 1300 * Math.PI) {
+      complete = true;
+      community.qualify();
+    }
     frameId = requestAnimationFrame(frame);
   }
   frameId = requestAnimationFrame(frame);
@@ -1184,6 +1210,138 @@ $("tour").onclick = async () => {
   }
 };
 const query = new URLSearchParams(location.search);
+// Public Pages only. File previews and the Python viewer never contact the API.
+const community = (() => {
+  const repo = $("star").href;
+  const cacheKey = "cae-lanes:stars:v1";
+  const promptKey = "cae-lanes:support:v1";
+  const ttl = 6 * 60 * 60 * 1000;
+  const pages = location.protocol === "https:" && location.hostname === "amano-tooko.github.io" &&
+    location.pathname.startsWith("/cae-lanes/");
+  function read(key) {
+    try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode */ }
+  }
+  function valid(n) {
+    return Number.isSafeInteger(n) && n >= 0;
+  }
+  function display(count) {
+    if (!valid(count)) return;
+    $("starCount").textContent = String(count);
+    $("starCount").hidden = false;
+  }
+  async function stars() {
+    const now = Date.now();
+    const cached = read(cacheKey);
+    if (valid(cached?.at) && cached.at <= now && now - cached.at < ttl &&
+        (valid(cached.count) || cached.count === null)) {
+      display(cached.count);
+      return;
+    }
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    try {
+      const res = await fetch("https://api.github.com/repos/Amano-Tooko/cae-lanes", {
+        credentials: "omit", referrerPolicy: "no-referrer", redirect: "error",
+        signal: controller.signal,
+      });
+      if (!res.ok) throw Error(res.status);
+      const count = (await res.json()).stargazers_count;
+      if (!valid(count)) throw Error("Invalid count");
+      save(cacheKey, { at: now, count });
+      display(count);
+    } catch {
+      // Back off on outages and rate limits. Never substitute a made-up number.
+      save(cacheKey, { at: now, count: null });
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  $("repository").href = $("supportLink").href = repo;
+  $("record").checked = query.get("record") === "1";
+  const menu = $("feedback");
+  document.addEventListener("pointerdown", (e) => {
+    if (menu.open && !menu.contains(e.target)) menu.open = false;
+  });
+  menu.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      menu.open = false;
+      menu.querySelector("summary").focus();
+    }
+  });
+  menu.addEventListener("click", (e) => {
+    if (e.target.closest("a")) menu.open = false;
+  });
+  function translate() {
+    $("manual").href = $("guide").href;
+    $("star").title = t("在 GitHub 上支持 cae-lanes ↗|Star cae-lanes on GitHub ↗");
+    $("dismiss").title = t("永久关闭|Never show again");
+    $("dismiss").setAttribute("aria-label", $("dismiss").title);
+    for (const [id, template] of [["bug","bug_report"], ["feature","feature_request"]]) {
+      const url = new URL(repo + "/issues/new");
+      url.searchParams.set("template", template + ".md");
+      // Only public case labels are eligible. Never serialize local job metadata.
+      const label = Object.hasOwn(names, nameKey) ? t(names[nameKey]) : t("本地查看器|Local viewer");
+      url.searchParams.set("title", "[" + id + "] " + label + " · ");
+      $(id).href = url.href;
+    }
+  }
+
+  let seen = !!read(promptKey);
+  let timer, scheduled = false, next = 0, study;
+  const visited = new Set();
+  let visitTimer;
+  function dismiss() {
+    seen = true;
+    clearTimeout(timer);
+    $("support").hidden = true;
+    save(promptKey, "dismissed");
+  }
+  $("dismiss").onclick = $("star").onclick = $("supportLink").onclick = dismiss;
+  $("record").onchange = () => {
+    if ($("record").checked) $("support").hidden = true;
+    menu.open = false;
+  };
+  function qualify() {
+    if (seen || $("record").checked) return;
+    clearTimeout(timer);
+    function show() {
+      if (seen || $("record").checked || read(promptKey)) return;
+      if (touring || !meshReady || document.hidden || document.fullscreenElement ||
+          document.body.classList.contains("focus") || $("modal").open) {
+        timer = setTimeout(show, 1500);
+        return;
+      }
+      seen = true;
+      save(promptKey, "seen");
+      $("support").hidden = false;
+    }
+    timer = setTimeout(show, 1800);
+  }
+  function loaded(i) {
+    if (pages && !scheduled) {
+      scheduled = true;
+      if (window.requestIdleCallback) window.requestIdleCallback(stars, { timeout: 3500 });
+      else setTimeout(stars, 800);
+    }
+    clearTimeout(visitTimer);
+    if (nameKey.startsWith("job")) return qualify();
+    if (!["beam", "plate", "linear", "nl"].includes(nameKey)) return;
+    visitTimer = setTimeout(() => {
+      if (!meshReady || document.hidden) return;
+      visited.add(nameKey === "plate" ? "plate" : "beam");
+      if (visited.size === 2) qualify();
+    }, 1000);
+    if (study !== nameKey) { next = 0; study = nameKey; }
+    next = i === 0 ? 1 : i === next ? next + 1 : 0;
+    if (rows.length > 1 && next === rows.length) qualify();
+  }
+  return { translate, loaded, qualify };
+})();
+
 en = query.get("lang")==="en";
 const entry = new Map([["beam","beam"],["plate","plate"],["nonlinear","nl"],["linear","linear"]]);
 switchCase(entry.get(query.get("case")) || "beam");
