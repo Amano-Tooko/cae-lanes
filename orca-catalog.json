@@ -19,9 +19,9 @@
       ],
       "releases": [
         {
-          "version": "0.1.0",
-          "commit": "c42931526062918799bc81a73084da377e745e17",
-          "contentHash": "4a763007291161a67a58757030813c9e889a7f3d9ad466cb11c6b1ae3ebe5a6b",
+          "version": "0.1.1",
+          "commit": "94bc2938aba13bca3047d0b7444737ada26408de",
+          "contentHash": "87febb1c5d4235925d6a9ba82128ef4f3ab7d7545467a66b33728161608be7f0",
           "execution": "sandboxed-ui",
           "minimumOrca": "1.4.246",
           "name": "cae-lanes",
@@ -40,22 +40,36 @@
               "height": 256
             },
             "cover": {
-              "path": "plugins/orca-cae-lanes/cover.png",
+              "path": "plugins/orca-cae-lanes/cover.webp",
               "alt": "Stress concentration near a circular hole in a precomputed CalculiX plate study.",
-              "sha256": "f8f9a72ab91160be25d491346113e679a5cc0453de3af0b1103ffab27e094324",
+              "sha256": "5c4051250eb406208db1376830caec9fb5463d303e87e2336023a93b70a0cece",
               "width": 1600,
               "height": 1000
             },
             "screenshots": [
               {
-                "path": "plugins/orca-cae-lanes/preview.png",
+                "path": "plugins/orca-cae-lanes/preview.webp",
                 "alt": "Chinese view of the plate stress, crown probe and seven mesh refinement levels.",
-                "sha256": "d513ded5f5a7b80c952d66c5883b1229e59eaa22e20fe705d95db1e65ce85440",
+                "sha256": "e6d5f69f420d5f92b1f7ef3940595c51c6340e1bb27d57bbab2a9dc527c7c8eb",
                 "width": 2560,
                 "height": 1600
               }
             ]
           }
+        },
+        {
+          "version": "0.1.0",
+          "commit": "c42931526062918799bc81a73084da377e745e17",
+          "contentHash": "4a763007291161a67a58757030813c9e889a7f3d9ad466cb11c6b1ae3ebe5a6b",
+          "execution": "sandboxed-ui",
+          "minimumOrca": "1.4.246",
+          "name": "cae-lanes",
+          "contributes": [
+            {
+              "kind": "panels",
+              "name": "cae-lanes"
+            }
+          ]
         }
       ]
     }

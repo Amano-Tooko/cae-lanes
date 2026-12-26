@@ -71,10 +71,20 @@ def check(browser):
             counts = page.evaluate(COMPARE, dict(study=study, level=level, sources=sources))
             for k, count in counts.items():
                 totals[k] = totals.get(k, 0) + count
+    # Damage one payload only in this disposable test page. Truncated gzip
+    # must fail before it can produce any recovered nodal stresses.
+    rejected = page.evaluate("""async () => {
+      const element = document.getElementById('plate0ip');
+      element.textContent = element.textContent.slice(0,-8);
+      try { await window.readStudy('plate',0); } catch { return true; }
+      return false;
+    }""")
+    if not rejected:
+        raise AssertionError("Truncated integration-point data accepted")
     page.close()
     sizes["shell"] = len(html.encode()) - sum(sizes.values())
     return dict(browser=browser.version, identical_numbers=totals, bytes=sizes,
-                total_bytes=sum(sizes.values()))
+                total_bytes=sum(sizes.values()), truncated_ip_rejected=rejected)
 
 
 if __name__ == "__main__":
