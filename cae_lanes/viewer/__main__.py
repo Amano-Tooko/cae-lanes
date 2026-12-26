@@ -188,7 +188,19 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed():
             return self.send_error(403)
         name = self.path[1:].split("?", 1)[0] or "index.html"
-        if name in ("app.js", "render.js", "index.html", "style.css", "local.js", "icon.svg"):
+        enabled = getattr(self.server, "responses", None) is not None
+        if enabled and name in ("response", "response.js", "response.css"):
+            if name == "response":
+                # Share the shell, WebGL engine and controls. Never add solver data to the demo.
+                name = "index.html"
+                content = (WEB / name).read_bytes()
+                content = re.sub(b'<script src="catalog[.]js[^"]*"></script>',
+                                 b'<link rel="stylesheet" href="response.css">', content)
+                content = re.sub(b'<script src="app[.]js[^"]*"></script>',
+                                 b'<script src="response.js"></script>', content)
+            else:
+                content = (WEB.parent / "response" / name).read_bytes()
+        elif name in ("app.js", "render.js", "index.html", "style.css", "local.js", "icon.svg"):
             content = (WEB / name).read_bytes()
             if name == "index.html":
                 content = content.replace(
@@ -196,7 +208,8 @@ class Handler(BaseHTTPRequestHandler):
                 )
             if name == "local.js":
                 content = (
-                    "const questAvailable=" + dump(bool(self.server.jobs.quest)) + ";\n"
+                    "const responseAvailable=" + dump(enabled) + ";"
+                    + "const questAvailable=" + dump(bool(self.server.jobs.quest)) + ";\n"
                 ).encode() + content
         elif re.fullmatch(r"(catalog|beam[0-4]|plate[0-6](ip)?|linear0|nl0)\.js", name):
             content = (self.server.demo / name).read_bytes()
@@ -230,6 +243,8 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < n <= 2500:
                 raise ValueError("Invalid length")
             data = json.loads(self.rfile.read(n))
+            if self.path == "/response-data" and getattr(self.server, "responses", None) is not None:
+                return self.send(self.server.responses)
             if self.path == "/run":
                 result = self.server.jobs.start(data)
             elif self.path in ("/status", "/cancel"):
@@ -248,7 +263,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send(dump({"error": str(exc)}).encode(), code=400)
 
 
-def main():
+def main(argv=None, *, responses=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument(
@@ -266,7 +281,7 @@ def main():
     parser.add_argument("--quest", type=Path)
     parser.add_argument("--quest-port", type=int)
     parser.add_argument("--quest-ws", type=Path)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     backend = args.quest.resolve() if args.quest else None
     if args.quest_port is not None or args.quest_ws:
         if (
@@ -290,6 +305,7 @@ def main():
     ):
         parser.error("Quest source and Node.js required")
     http = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    http.responses = dump(responses).encode() if responses is not None else None
     http.demo = args.demo.resolve()
     http.jobs = Jobs(args.jobs.resolve(), backend)
     print(f"http://127.0.0.1:{http.server_port}", flush=True)

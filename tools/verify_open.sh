@@ -8,6 +8,10 @@ mkdir -p "$run/docs"
 cp -r docs/review "$run/docs/"
 mkdir -p "$run/examples"
 cp -r examples/nastran_cantilever examples/plate_hole "$run/examples/"
+for example in nastran_buckling nastran_dynamics local_response; do
+  mkdir -p "$run/examples/$example"
+  cp "examples/$example/"*.py "$run/examples/$example/"
+done
 cd "$run"
 unset PYTHONPATH
 export MPLBACKEND=Agg OMP_NUM_THREADS=1

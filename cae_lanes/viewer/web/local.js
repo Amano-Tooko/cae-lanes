@@ -179,3 +179,12 @@ $("edit").onclick = () => {
     }
   };
 };
+
+if (responseAvailable) {
+  const link = document.createElement("button");
+  link.dataset.t = "响应分析 ↗|Responses ↗";
+  link.textContent = t(link.dataset.t);
+  link.onclick = () => location.assign("response?lang=" + (en ? "en" : "zh"));
+  $("tour").after(link);
+  $("hint").hidden = true;
+}

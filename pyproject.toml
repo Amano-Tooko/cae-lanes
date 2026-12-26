@@ -53,4 +53,4 @@ package-dir = {"cae_lanes.viewer.demo" = "viewer_demo"}
 [tool.setuptools.package-data]
 "cae_lanes.viewer.demo" = ["catalog.js","beam*.js","plate*.js","linear0.js","nl0.js"]
 cae_lanes = ["assets/*"]
-"cae_lanes.viewer" = ["web/*", "quest.mjs"]
+"cae_lanes.viewer" = ["web/*", "response/*", "quest.mjs"]

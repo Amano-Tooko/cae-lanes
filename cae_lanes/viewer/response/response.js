@@ -1,0 +1,1449 @@
+"use strict";
+// This file runs only in the loopback viewer. render.js provides the shared
+// WebGL program, camera, projection, pointer picking and buffer disposal.
+const query = new URLSearchParams(location.search);
+let en = query.get("lang") === "en";
+const t = (s) => s.split("|")[+en] ?? s;
+const num = (v, n = 6) => Number(v.toPrecision(n)).toString();
+const pct = (v) => num(v * 100, 4) + "%";
+const pairList = (a) =>
+  "<dl>" +
+  a.map(([k, v]) => "<dt>" + t(k) + "</dt><dd>" + v + "</dd>").join("") +
+  "</dl>";
+const options = (a) =>
+  a.map(([k, v]) => '<option value="' + k + '">' + t(v) + "</option>").join("");
+const TAU = 2 * Math.PI;
+const names = {
+  buckling: [
+    "屈曲模态|Buckling",
+    "SOL 105",
+    "M2 19h20M2 18Q12 -8 22 18M2 15v6M22 15v6",
+  ],
+  modal: ["固有振型|Normal modes", "SOL 103", "M1 12Q6 -6 12 12T23 12M1 12h22"],
+  sweep: [
+    "谐波响应|Harmonic",
+    "SOL 108 / 111",
+    "M2 19h20M2 15L6 13 9 3 12 16 16 12 18 8 21 15",
+  ],
+  pulse: [
+    "冲击衰减|Transient",
+    "SOL 109 / 112",
+    "M1 12L4 2 7 21 10 5 13 17 16 9 19 14 22 12",
+  ],
+  bar: [
+    "显式动力学|Explicit",
+    "Abaqus / Explicit",
+    "M2 7h20v10H2zM7 7v10M12 7v10M17 7v10",
+  ],
+  duct: [
+    "管道声场|Duct acoustics",
+    "COMSOL · 2D",
+    "M2 8v8M6 6v12M10 3v18M14 7v10M18 5v14M22 9v6",
+  ],
+};
+let book,
+  kind,
+  job,
+  choice,
+  level,
+  index,
+  probe,
+  phase = 1,
+  angle,
+  running = false;
+let params, active, axis, traces, nodePositions, deformation, extrema, anchor;
+let autoScale = true;
+let playingFrame,
+  lastTick,
+  clock,
+  chartArea,
+  dragging,
+  graph,
+  sampleValue,
+  unit;
+const isMode = () => ["buckling", "modal"].includes(kind);
+const isTime = () => ["pulse", "bar"].includes(kind);
+const isMass = () => ["modal", "sweep", "pulse"].includes(kind);
+const dyn = () => book.series[job];
+const metric = () => book.metrics.responses[job];
+const amp = (a) => Math.max(...a.map(Math.abs));
+const degrees = (re, im) => (Math.atan2(im, re) * 360) / TAU;
+const signal = (re, im) => re * Math.cos(angle) - im * Math.sin(angle);
+const selectedPoint = () => Math.max(0, probe - 1);
+const modeButton = (i, label, on) =>
+  '<button data-choice="' +
+  i +
+  '" class="' +
+  (on ? "active" : "") +
+  '">' +
+  label +
+  "</button>";
+const keyLabels = () =>
+  Object.keys(names).filter((k) => !["bar", "duct"].includes(k) || book[k]);
+const narrow = () => canvas.clientWidth < 550;
+const put = (id, text) => {
+  $(id).textContent = text;
+};
+function nearest(xs, value) {
+  let l = 0,
+    r = xs.length - 1;
+  while (l < r) {
+    const i = (l + r) >> 1;
+    if (xs[i] < value) l = i + 1;
+    else r = i;
+  }
+  return l && Math.abs(xs[l - 1] - value) < Math.abs(xs[l] - value) ? l - 1 : l;
+}
+
+function shell() {
+  $("busy").textContent = t("正在读取复核结果…|Reading verified results…");
+  $("right").innerHTML =
+    '<h3 id="readTitle"></h3><section id="reading" class="kv"></section>' +
+    '<h3 id="displayTitle"></h3><section><label><span id="fieldTitle"></span><select id="field"></select></label>' +
+    '<div id="scaleBlock"><label><span id="factorTitle"></span><input type="number" id="factor" min="0" step="any"></label>' +
+    '<input id="slider" type="range" min="0"></div><label><span id="palTitle"></span>' +
+    '<select id="palette"><option>Spectrum</option><option>Viridis</option><option>Cool / Warm</option></select></label>' +
+    '<div class="checks">' +
+    [
+      ["wire", "网格|Mesh"],
+      ["persp", "透视|Perspective"],
+      ["ghost", "原始轮廓|Reference"],
+      ["marks", "标注|Labels"],
+      ["adapt", "自动倍率|Auto scale"],
+    ]
+      .map(
+        ([id, label]) =>
+          '<label><input type="checkbox" id="' +
+          id +
+          '"><span data-t="' +
+          label +
+          '"></span></label>',
+      )
+      .join("") +
+    '</div></section><h3 id="verifyTitle"></h3><section id="proof"></section>';
+  $("marks").checked = true;
+  $("rim").hidden = true;
+
+  $("level").parentElement.querySelector("b").id = "seekTitle";
+  $("level").parentElement.querySelector("i").remove();
+  document.querySelector("main aside h3").removeAttribute("data-t");
+  document.querySelector("main aside h3").id = "listTitle";
+  $("case").onchange = (e) => {
+    if (e.target.value === "static")
+      location.assign("/?lang=" + (en ? "en" : "zh"));
+    else openStudy(e.target.value);
+  };
+  $("lang").onclick = () => {
+    en = !en;
+    const url = new URL(location.href);
+    url.searchParams.set("lang", en ? "en" : "zh");
+    history.replaceState(null, "", url);
+    labels();
+    update();
+  };
+  $("theme").onclick = () => {
+    document.body.classList.toggle("light");
+    chart();
+    draw();
+  };
+  $("screen").onclick = () =>
+    document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen();
+  $("solo").onclick = () => {
+    document.body.classList.toggle("focus");
+    if (document.body.classList.contains("focus")) {
+      $("solo").textContent = t("退出|Exit");
+    } else $("solo").textContent = t($("solo").dataset.t);
+  };
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && document.body.classList.contains("focus"))
+      $("solo").click();
+    if (["INPUT", "SELECT", "BUTTON"].includes(e.target.tagName)) return;
+    if (e.code === "Space") {
+      e.preventDefault();
+      $("play").click();
+    }
+    if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+      e.preventDefault();
+      seek(+$("level").value + (e.key === "ArrowLeft" ? -1 : 1));
+    }
+  });
+  for (const [id, view] of Object.entries({
+    iso: [0.48, 0.45],
+    xy: [0, Math.PI / 2],
+    xz: [0, 0],
+    yz: [Math.PI / 2, 0],
+    fit: null,
+  }))
+    $(id).onclick = () => fitResponse(view);
+  $("field").onchange = (e) => {
+    probe = +e.target.value;
+    if (isMode()) index = probe;
+    update();
+  };
+  $("slider").oninput = () => {
+    autoScale = false;
+    $("adapt").checked = false;
+    $("factor").value = $("slider").value;
+    draw();
+  };
+  $("adapt").onchange = () => {
+    autoScale = $("adapt").checked;
+    update(false);
+  };
+  $("factor").onchange = () => {
+    autoScale = false;
+    $("adapt").checked = false;
+    $("slider").value = $("factor").value;
+    $("factor").value = $("slider").value;
+    draw();
+  };
+  $("ghost").onchange = () => {
+    mode = $("ghost").checked ? 2 : 1;
+    draw();
+  };
+  for (const id of ["wire", "marks", "persp", "palette"])
+    $(id).onchange = () => draw();
+  $("metric").onchange = () => {
+    buildChart();
+    chart();
+  };
+  $("level").oninput = () => seek(+$("level").value);
+  $("axis").onchange = () => {
+    lastTick = performance.now();
+  };
+  $("play").onclick = toggle;
+  $("chart").onpointerdown = (e) => {
+    $("chart").setPointerCapture(e.pointerId);
+    dragging = true;
+    scrub(e.offsetX);
+  };
+  $("chart").onpointermove = (e) => {
+    if (dragging) scrub(e.offsetX);
+  };
+  $("chart").onpointercancel = $("chart").onpointerup = () =>
+    (dragging = false);
+  $("export").onchange = download;
+  $("studies").onclick = (e) => {
+    const btn = e.target.closest("[data-choice]");
+    if (btn) openStudy(kind, +btn.dataset.choice, level);
+  };
+  $("tree").onclick = (e) => {
+    const btn = e.target.closest("[data-case]");
+    if (btn) openStudy(btn.dataset.case);
+  };
+  $("proof").onclick = (e) => {
+    const btn = e.target.closest("[data-index]");
+    if (btn) seek(+btn.dataset.index);
+  };
+}
+
+function labels() {
+  document.documentElement.lang = en ? "en" : "zh";
+  document.querySelectorAll("[data-t]").forEach((el) => {
+    el.textContent = t(el.dataset.t);
+  });
+  put("lang", en ? "中" : "EN");
+  $("export").innerHTML = options([
+    ["", "导出 ↗|Export ↗"],
+    ["model", "模型 PNG|Model PNG"],
+    ["plot", "曲线 PNG|Plot PNG"],
+    ["csv", "CSV"],
+  ]);
+  document.title = "cae-lanes · " + t(names[kind][0]);
+  $("case").innerHTML = options([
+    ...keyLabels().map((k) => [k, names[k][0]]),
+    ["static", "← 静力与网格收敛|← Static studies"],
+  ]);
+  $("case").value = kind;
+  put(
+    "solver",
+    (kind === "bar" || kind === "duct" ? "" : "MSC Nastran · ") +
+      (job ? "SOL " + job.slice(1) : names[kind][1]),
+  );
+  document.querySelector("header small").textContent =
+    kind === "buckling"
+      ? "mm · N"
+      : kind === "duct"
+        ? "m · Pa · Hz"
+        : "m · kg · s";
+  put("status", t("● 本地结果 · 复核通过|● Local · Verified"));
+  put("listTitle", t("响应分析|Response studies"));
+  put("displayTitle", t("显示设置|Display"));
+  put("fieldTitle", t(kind === "duct" ? "采样点|Sample" : "查询节点|Probe"));
+  put("palTitle", t("色谱|Palette"));
+  put(
+    "factorTitle",
+    t(isMode() ? "示意振幅|Display amplitude" : "变形倍率|Magnification") +
+      (isMode() ? (kind === "buckling" ? " · mm" : " · m") : ""),
+  );
+  put("verifyTitle", t("数值复核|Verification"));
+  put("readTitle", t("当前响应|Current response"));
+  $("tree").innerHTML = keyLabels()
+    .map((k) => {
+      const [title, desc, icon] = names[k];
+      return (
+        '<button data-case="' +
+        k +
+        '" class="' +
+        (kind === k ? "active" : "") +
+        '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="' +
+        icon +
+        '"/></svg><span>' +
+        t(title) +
+        "</span><small>" +
+        desc +
+        "</small></button>"
+      );
+    })
+    .join("");
+  let switches = [],
+    info,
+    desc,
+    note;
+  if (kind === "buckling") {
+    switches = active.modes.map(
+      (m, i) => t("模态 |Mode ") + (i + 1) + " · λ " + num(m.factor, 7),
+    );
+    info = t("铰支柱 · 线性特征值屈曲|Pin-ended column · linear buckling");
+    desc = [
+      ["单元|Elements", level + " CBAR"],
+      ["柱长|Length", "1,000 mm"],
+      ["截面|Section", "10 × 15 mm"],
+      ["参考压力|Reference", "1,000 N"],
+    ];
+    note = t(
+      "振型按最大平移归一化。正弦往复仅示意形状，不代表崩塌或瞬态过程。|Normalized shape. Oscillation illustrates the mode only, not collapse or a transient.",
+    );
+  } else if (isMass()) {
+    const modal = kind === "modal",
+      sweep = kind === "sweep";
+    switches = modal
+      ? book.metrics.modes.map(
+          (m, i) => t("振型 |Mode ") + (i + 1) + " · " + num(m.hz) + " Hz",
+        )
+      : (sweep ? ["108", "111"] : ["109", "112"]).map(
+          (v, i) =>
+            "SOL " + v + " · " + t(i ? "模态法|Modal" : "直接法|Direct"),
+        );
+    info = t(
+      modal
+        ? "无阻尼特征向量|Undamped eigenvectors"
+        : sweep
+          ? "4–32 Hz · 复频响|4–32 Hz · complex response"
+          : "20 ms 三角冲击|20 ms triangular pulse",
+    );
+    desc = [
+      ["质量|Mass", "2 × 1 kg"],
+      ["刚度 k|Stiffness k", "10 kN/m"],
+      ["阻尼 c|Damping c", modal ? "—" : "5 N·s/m"],
+      ["载荷|Load", modal ? "—" : sweep ? "10 N" : "10 N · 20 ms"],
+    ];
+    note = t(
+      "方块、弹簧与阻尼器为集中参数符号。颜色和位移取自节点 T1。|Blocks, springs and dampers are symbols. Color and motion use nodal T1.",
+    );
+  } else if (kind === "bar") {
+    info = t("固定–自由杆 · 初速度激励|Fixed-free bar · initial velocity");
+    desc = [
+      ["长度|Length", "1 m"],
+      ["截面|Section", "60 × 60 mm"],
+      ["单元|Elements", "32 C3D8R"],
+      ["端部初速|Tip speed", "1 m/s"],
+    ];
+    note = t(
+      "真实 ODB 帧。只显示轴向位移。能量历史按帧时间插值。|Axial displacement from ODB frames. Energy interpolated to frame times.",
+    );
+  } else {
+    info = t("压力声学 · 平面波传播|Pressure acoustics · plane wave");
+    desc = [
+      ["直管|Duct", "0.9 × 0.12 m"],
+      ["声速|Speed", "343 m/s"],
+      ["损耗因子|Loss η", "0.02"],
+      ["入口|Inlet", "1 Pa"],
+    ];
+    note = t(
+      "二维复声压场。显示三角形由导出采样点重建，不是求解器原始网格。|2D complex pressure. Display triangles reconnect exported points, not native elements.",
+    );
+  }
+  $("note").innerHTML =
+    "<b>" +
+    t("模型参数|Model parameters") +
+    "</b>" +
+    pairList(desc) +
+    "<p>" +
+    note +
+    "</p>";
+  $("studies").innerHTML =
+    '<a href="/?lang=' +
+    (en ? "en" : "zh") +
+    '">' +
+    t("← 静力算例|← Static studies") +
+    '</a><span class="sep"></span>' +
+    switches.map((s, i) => modeButton(i, s, i === choice)).join("") +
+    (kind === "buckling"
+      ? '<select id="refine">' +
+        options(
+          book.column.levels.map((r) => [
+            r.elements,
+            r.elements + t(" 单元| elements"),
+          ]),
+        ) +
+        "</select>"
+      : "") +
+    '<i></i><span class="info">' +
+    info +
+    "</span>";
+  if (kind === "buckling") {
+    $("refine").value = level;
+    $("refine").onchange = () => openStudy(kind, choice, +$("refine").value);
+  }
+  $("field").innerHTML = options(
+    nodePositions
+      .map((p, i) => [i, (kind === "duct" ? "P" : "N") + (i + 1)])
+      .slice(isMass() ? 1 : 0),
+  );
+  $("field").value = probe;
+  $("scaleBlock").hidden = kind === "duct";
+  $("ghost").parentElement.hidden = kind === "duct";
+  put(
+    "seekTitle",
+    t(isMode() ? "节点|Node" : isTime() ? "时间|Time" : "频率|Frequency"),
+  );
+  const value = $("metric").value;
+  $("metric").innerHTML = options(
+    isMode()
+      ? [["shape", "振型|Mode shape"]]
+      : kind === "bar"
+        ? [
+            ["u", "节点位移|Node U1"],
+            ["energy", "能量|Energy"],
+          ]
+        : kind === "pulse"
+          ? [["u", "双节点位移|Displacements"]]
+          : [
+              ["both", "幅值 + 相位|Amp + phase"],
+              ["a", "幅值|Amplitude"],
+              ["p", "相位|Phase"],
+            ],
+  );
+  if ([...$("metric").options].some((o) => o.value === value))
+    $("metric").value = value;
+  const speed = $("axis").value;
+  $("axis").innerHTML = options([
+    [".5", "0.5×"],
+    ["1", "1×"],
+    ["2", "2×"],
+  ]);
+  $("axis").value = [".5", "1", "2"].includes(speed) ? speed : "1";
+  $("axis").title = t("回放速度|Replay speed");
+  $("bar").innerHTML =
+    "<b>" +
+    t("仅本机|Local only") +
+    "</b> · " +
+    t(
+      "拖动旋转 · 滚轮缩放 · 点击模型查询 · 拖动曲线选点 · 空格播放|Orbit · Wheel zoom · Pick model · Scrub plot · Space to play",
+    ) +
+    "  /  " +
+    t(
+      isTime()
+        ? "1× 对应 10 s 回放|1× replays in 10 s"
+        : "1× 对应 3 s 示意周期|1× uses a 3 s display cycle",
+    );
+  showProof();
+}
+
+function openStudy(k, variant = 0, n = 64) {
+  const same = k === kind && (k === "sweep" || k === "pulse");
+  const previous = {
+    index,
+    probe,
+    angle,
+    zoom,
+    panX,
+    panY,
+    az,
+    el,
+    factor: $("factor").value,
+  };
+  pause();
+  kind = k;
+  choice = variant;
+  level = n;
+  const url = new URL(location.href);
+  url.searchParams.set("case", k);
+  history.replaceState(null, "", url);
+  job = null;
+  active = null;
+  angle = 0;
+  let factor, maxScale, view;
+  if (k === "buckling") {
+    active = book.column.levels.find((r) => r.elements === n);
+    nodePositions = active.modes[choice].shape.map((v, i) => [
+      (1000 * i) / n,
+      0,
+      0,
+    ]);
+    index = probe = n / 2;
+    factor = 145;
+    maxScale = 280;
+    view = choice ? [0.32, 0.33] : [0.25, 1.12];
+  } else if (isMass()) {
+    nodePositions = [
+      [0, 0, 0],
+      [1, 0, 0],
+      [2, 0, 0],
+    ];
+    probe = 2;
+    view = [0.34, 0.44];
+    if (k === "modal") {
+      index = 2;
+      factor = 0.15;
+      maxScale = 0.24;
+    } else {
+      job = (k === "sweep" ? ["f108", "f111"] : ["t109", "t112"])[choice];
+      if (k === "sweep") {
+        index = nearest(dyn().x, metric().peaks[0].hz);
+        factor = 2.6;
+        maxScale = 800;
+        angle = -Math.atan2(dyn().imag[index][1], dyn().real[index][1]);
+      } else {
+        index = nearest(dyn().x, metric().peak_time_s);
+        factor = 140;
+        maxScale = 240;
+      }
+    }
+  } else if (k === "bar") {
+    active = book.bar;
+    nodePositions = active.nodes;
+    probe = nodePositions.length - 1;
+    index = nearest(active.x, active.period / 4);
+    factor = 800;
+    maxScale = 1500;
+    view = [0.5, 0.47];
+  } else {
+    active = book.duct;
+    nodePositions = active.xy.map((v) => [...v, 0]);
+    probe = active.exit;
+    index = nearest(active.x, 750);
+    factor = 0;
+    maxScale = 1;
+    view = [0.23, 1.08];
+  }
+  if (same) {
+    ({ index, probe, angle, zoom, panX, panY, az, el, factor } = previous);
+  } else autoScale = kind === "sweep";
+  $("adapt").checked = autoScale;
+  $("adapt").parentElement.hidden = kind !== "sweep";
+  axis = isMode()
+    ? nodePositions.map((r, i) => i + 1)
+    : job
+      ? dyn().x
+      : active.x;
+  params = {
+    length:
+      kind === "buckling" ? 1000 : isMass() ? 2 : kind === "bar" ? 1 : 0.9,
+  };
+  center = [
+    isMass() ? 1.04 : params.length / 2,
+    kind === "duct" ? 0.06 : kind === "bar" ? 0.03 : 0,
+    kind === "bar" ? 0.03 : 0,
+  ];
+  full = false;
+  plate = false;
+  field = 4; // shared renderer reads scalar at row[7]
+  $("ghost").checked = kind === "buckling" || kind === "bar";
+  mode = $("ghost").checked ? 2 : 1;
+  $("wire").checked = !isMass() && k !== "duct";
+  $("level").min = isMass() && isMode() ? 1 : 0;
+  $("level").max = axis.length - 1;
+  $("level").value = index;
+  $("slider").max = maxScale;
+  $("slider").step = maxScale < 2 ? 0.001 : kind === "sweep" ? 0.01 : 1;
+  $("factor").value = $("slider").value = factor;
+  $("palette").selectedIndex = k === "duct" ? 2 : 0;
+  $("metric").innerHTML = "";
+  labels();
+  construct();
+  readSample();
+  if (!same) fitResponse(view);
+  update();
+  put("busy", "");
+  document.body.dataset.ready = kind;
+}
+
+function fitResponse(view) {
+  if (!mesh) return;
+  if (view) [az, el] = view;
+  panX = panY = 0;
+  zoom = Math.min(
+    canvas.clientWidth * (isMass() ? 0.68 : 0.77),
+    canvas.clientHeight * (isMass() ? 1.28 : 1.48),
+  );
+  draw();
+}
+
+function selectNode(point) {
+  if (!point || point[0] < 1 || (isMass() && point[0] === 1)) return;
+  probe = point[0] - 1;
+  $("field").value = probe;
+  if (isMode()) index = probe;
+  update();
+}
+
+function seek(i) {
+  i = Math.max(+$("level").min, Math.min(axis.length - 1, i));
+  if (isTime()) {
+    pause();
+    clock = axis[i];
+  }
+  index = i;
+  if (isMode()) {
+    probe = i;
+    $("field").value = probe;
+  }
+  update(false);
+}
+
+function pause() {
+  running = false;
+  cancelAnimationFrame(playingFrame);
+  put("play", "▶");
+}
+
+function toggle() {
+  if (running) return pause();
+  running = true;
+  put("play", "Ⅱ");
+  clock = index === axis.length - 1 ? 0 : axis[index];
+  lastTick = performance.now();
+  function step(now) {
+    if (!running) return;
+    const dt = Math.min(0.12, (now - lastTick) / 1000) * +$("axis").value;
+    lastTick = now;
+    if (isTime()) {
+      clock += (dt * axis.at(-1)) / 10;
+      if (clock > axis.at(-1)) {
+        clock = axis.at(-1);
+        pause();
+      }
+      index = nearest(axis, clock);
+    } else angle = (angle + (dt * TAU) / 3 + TAU) % TAU;
+    update(false);
+    if (running) playingFrame = requestAnimationFrame(step);
+  }
+  playingFrame = requestAnimationFrame(step);
+}
+
+function readSample() {
+  const zero = [0, 0, 0];
+  const x = (v) => [v, 0, 0];
+  if (isMode()) {
+    const v =
+      kind === "modal"
+        ? [zero, ...book.metrics.modes[choice].vector.map(x)]
+        : active.modes[choice].shape;
+    const norm = Math.max(...v.map((row) => Math.hypot(...row)));
+    const component = kind === "modal" ? 0 : choice + 1;
+    deformation = v.map((row) => row.map((r) => (r * Math.cos(angle)) / norm));
+    sampleValue = deformation.map((row) => row[component]);
+    extrema = 1;
+    unit = ["φₓ", "φᵧ", "φz"][component] + " · " + t("归一化|normalized");
+  } else if (kind === "duct") {
+    sampleValue = active.p[index].map(([r, i]) => signal(r, i));
+    deformation = nodePositions.map(() => zero);
+    unit = "p · Pa";
+    extrema = 1.001;
+  } else if (kind === "bar") {
+    deformation = active.u[index].map(x);
+    sampleValue = active.u[index].map((v) => v * 1000);
+    unit = "U1 · mm";
+    extrema = (active.period / TAU) * 1000 * 1.001;
+  } else {
+    const y = dyn().real[index].map((v, i) =>
+      isTime() ? v : signal(v, dyn().imag[index][i]),
+    );
+    deformation = [zero, ...y.map(x)];
+    sampleValue = deformation.map((v) => 1000 * v[0]);
+    unit = "T1 · mm";
+    extrema =
+      kind === "sweep"
+        ? 1000 *
+          Math.max(
+            ...dyn().real[index].map((v, i) =>
+              Math.hypot(v, dyn().imag[index][i]),
+            ),
+          )
+        : anchor;
+  }
+  if (kind === "sweep" && autoScale) {
+    $("slider").value = Math.min(800, Math.round(14000 / extrema) / 100);
+    $("factor").value = $("slider").value;
+  }
+  const range = extrema;
+  for (const a of mesh.points) {
+    const n = a[0] - 1;
+    if (n >= 0) {
+      [a[4], a[5], a[6]] = deformation[n];
+      a[7] = sampleValue[n];
+    } else {
+      const [i, j, f] = a[8];
+      a[4] = deformation[i][0] * (1 - f) + deformation[j][0] * f;
+    }
+  }
+  colorize();
+  low = -range;
+  high = range;
+}
+
+function update(rebuild = true) {
+  readSample();
+  $("level").value = index;
+  put(
+    "levelText",
+    isMode()
+      ? "N" + (index + 1)
+      : kind === "bar"
+        ? num(axis[index] * 1000, 5) + " ms"
+        : axis[index].toFixed(isTime() ? 5 : 2) + (isTime() ? " s" : " Hz"),
+  );
+  showReading();
+  if (rebuild) buildChart();
+  chart();
+  draw();
+}
+
+function showProof() {
+  let list = [],
+    buttons = "";
+  const btn = (i, txt) => '<button data-index="' + i + '">' + txt + "</button>";
+  if (kind === "buckling") {
+    const m = active.modes[choice];
+    list = [
+      ["Euler", num(m.euler_N, 8) + " N"],
+      ["偏差|Error", pct(m.relative_error)],
+      ["MAC", num(m.mac)],
+      ["左端反力|Reaction", active.reaction_N + " N"],
+      ["ΔL", num(active.shortening_mm) + " mm"],
+    ];
+  } else if (kind === "modal") {
+    const m = book.metrics.modes[choice];
+    list = [
+      ["理论频率|Theory", num(m.theory_hz, 7) + " Hz"],
+      ["MAC", num(m.mac)],
+      ["N2 · T1", m.vector[0]],
+      ["N3 · T1", m.vector[1]],
+    ];
+  } else if (kind === "sweep") {
+    list = [
+      ["Δf", "0.02 Hz"],
+      ["相位误差|Phase error", num(metric().max_phase_error_deg, 3) + "°"],
+      ["108 ↔ 111 · L2", pct(book.metrics.f108_vs_f111)],
+    ];
+    buttons = metric()
+      .peaks.map((p, i) =>
+        btn(
+          nearest(axis, p.hz),
+          t("峰 |Peak ") +
+            (i + 1) +
+            " · " +
+            p.hz +
+            "<small>" +
+            num(p.amplitude_m * 1000, 5) +
+            " mm</small>",
+        ),
+      )
+      .join("");
+  } else if (kind === "pulse") {
+    list = [
+      ["Δt", "0.25 ms"],
+      ["全程 L2|L2 error", pct(metric().relative_l2)],
+      ["衰减率|Decay", num(metric().decay_per_s) + " s⁻¹"],
+      ["理论|Theory", num(metric().theory_per_s) + " s⁻¹"],
+    ];
+    buttons =
+      btn(
+        nearest(axis, metric().peak_time_s),
+        t("响应峰|Peak") + "<small>" + metric().peak_time_s + " s</small>",
+      ) +
+      btn(nearest(axis, 0.01), t("载荷峰|Force peak") + "<small>10 N</small>");
+  } else if (kind === "bar") {
+    list = [
+      ["周期|Period", num(active.period * 1000) + " ms"],
+      ["16 · U1", pct(active.coarseError)],
+      ["32 · U1", pct(active.error)],
+      ["能量漂移|Energy drift", pct(active.drift)],
+    ];
+  } else {
+    list = [
+      ["采样点|Samples", active.xy.length],
+      ["最大复压差|Max Δp", num(Math.max(...active.errors), 4) + " Pa"],
+      ["粗网格|Coarse", num(active.coarseError, 4) + " Pa"],
+    ];
+  }
+  $("proof").innerHTML =
+    '<div class="check">✓ ' +
+    t("基准复核通过|Benchmark verified") +
+    "</div>" +
+    pairList(list) +
+    (buttons ? '<div class="results">' + buttons + "</div>" : "");
+}
+
+function showReading() {
+  let main, subtitle, u, list;
+  if (kind === "buckling") {
+    const m = active.modes[choice];
+    subtitle = t("临界力|Critical load");
+    main = num(m.critical_N, 7);
+    u = "N";
+    list = [
+      ["λ", m.factor],
+      ["N" + (probe + 1) + " · φ", num(sampleValue[probe])],
+    ];
+  } else if (kind === "modal") {
+    subtitle = t("固有频率|Natural frequency");
+    main = book.metrics.modes[choice].hz;
+    u = "Hz";
+    list = [
+      ["N" + (probe + 1) + " · φₓ", num(sampleValue[probe])],
+      ["相位|Cycle", num(((angle / TAU) * 360 + 360) % 360, 4) + "°"],
+    ];
+  } else if (kind === "sweep" || kind === "duct") {
+    const [re, im] =
+      kind === "duct"
+        ? active.p[index][probe]
+        : [
+            dyn().real[index][selectedPoint()] * 1000,
+            dyn().imag[index][selectedPoint()] * 1000,
+          ];
+    subtitle = t(
+      kind === "duct" ? "声压幅值|Pressure amplitude" : "位移幅值|Amplitude",
+    );
+    main = num(Math.hypot(re, im));
+    u = kind === "duct" ? "Pa" : "mm";
+    list = [
+      ["Re / Im", num(re, 4) + " / " + num(im, 4)],
+      ["相位|Phase", num(degrees(re, im), 5) + "°"],
+      ["瞬时|Instant", num(sampleValue[probe], 5) + " " + u],
+    ];
+  } else {
+    subtitle = t("轴向位移|Axial displacement");
+    main = num(sampleValue[probe]);
+    u = "mm";
+    list =
+      kind === "bar"
+        ? [
+            ["V1", num(active.v[index][probe], 4) + " m/s"],
+            ["ALLKE", num(active.energy.ALLKE[index], 5) + " J"],
+            ["ALLIE", num(active.energy.ALLIE[index], 5) + " J"],
+          ]
+        : [
+            [
+              "Fₓ",
+              num(Math.max(0, 10 - Math.abs(axis[index] - 0.01) * 1000), 4) +
+                " N",
+            ],
+            ["N3 · max", num(metric().peak_m * 1000) + " mm"],
+          ];
+  }
+  $("reading").innerHTML =
+    '<div class="hero">' +
+    subtitle +
+    "<span>" +
+    (kind === "duct" ? "P" : "N") +
+    (probe + 1) +
+    '</span><div class="highlight">' +
+    main +
+    "<small>" +
+    u +
+    "</small></div></div>" +
+    pairList(list);
+}
+
+/* Field triangles retain the nearest source node id. Mechanical symbols use
+   separate neutral draw calls, so connectors never acquire invented results. */
+let hardware;
+function construct() {
+  const points = [],
+    tri = [],
+    lines = [],
+    faces = [],
+    owner = [];
+  const parts = new Map();
+  function point(x, y, z, node) {
+    points.push([
+      Array.isArray(node) ? 0 : node + 1,
+      x,
+      y,
+      z,
+      0,
+      0,
+      0,
+      0,
+      node,
+    ]);
+    return points.length - 1;
+  }
+  function face(ids, ink, shade) {
+    const indices = [ids[0], ids[1], ids[2]];
+    if (ids.length === 4) indices.push(ids[0], ids[2], ids[3]);
+    if (!ink) {
+      tri.push(...indices);
+      for (let j = 0; j < indices.length; j += 3) owner.push(faces.length);
+      faces.push({ ids });
+      for (let j = 0; j < ids.length; j++)
+        lines.push(ids[j], ids[(j + 1) % ids.length]);
+    }
+    if (ink || shade) {
+      const k = ink || shade;
+      if (!parts.has(k)) parts.set(k, []);
+      parts.get(k).push(...indices);
+    }
+  }
+  function sides(a, b, ink) {
+    for (let i = 0; i < a.length; i++) {
+      const j = (i + 1) % a.length;
+      face([a[i], a[j], b[j], b[i]], ink, ["shadow", "edge", null, "shade"][i]);
+    }
+  }
+  function section(x, y, z, h, d, node) {
+    return [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ].map(([a, b]) => point(x, y + (a * h) / 2, z + (b * d) / 2, node));
+  }
+  function box(x, y, z, w, h, d, node, ink) {
+    const a = section(x - w / 2, y, z, h, d, node),
+      b = section(x + w / 2, y, z, h, d, node);
+    sides(a, b, ink);
+    face(a, ink, "shade");
+    face(b, ink, "shadow");
+  }
+  function coil(i, y, z) {
+    let previous;
+    for (let k = 0; k <= 144; k++) {
+      const f = k / 144,
+        a = TAU * 9 * f,
+        r = k === 0 || k === 144 ? 0 : 0.057;
+      const start = i + (i ? 0.166 : 0.06),
+        end = i + 0.834;
+      const ids = [];
+      for (let j = 0; j < 6; j++) {
+        const b = (TAU * j) / 6,
+          d = r + 0.009 * Math.cos(b);
+        ids.push(
+          point(
+            start + (end - start) * f + 0.009 * Math.sin(b),
+            y + d * Math.cos(a),
+            z + d * Math.sin(a),
+            [i, i + 1, f],
+          ),
+        );
+      }
+      if (previous)
+        for (let j = 0; j < 6; j++) {
+          const h = (j + 1) % 6;
+          face(
+            [previous[j], previous[h], ids[h], ids[j]],
+            j < 2 ? "steel" : j < 4 ? "grey" : "shine",
+          );
+        }
+      previous = ids;
+    }
+  }
+  if (isMass()) {
+    for (let i of [1, 2]) box(i, 0, 0, 0.332, 0.34, 0.36, i);
+    box(0, 0, 0, 0.12, 0.46, 0.59, [0, 0, 0], "grey");
+    for (let j = -3; j <= 3; j++)
+      box(0.062, 0, j * 0.079, 0.009, 0.45, 0.011, [0, 0, 0], "steel");
+    for (let i of [0, 1]) {
+      coil(i, 0, kind === "modal" ? 0 : 0.087);
+      if (kind !== "modal") {
+        box(i + 0.45, 0, -0.095, 0.77, 0.034, 0.034, [i, i + 1, 0.48], "steel");
+        box(i + 0.35, 0, -0.095, 0.43, 0.09, 0.095, [i, i + 1, 0.22], "grey");
+        box(
+          i + 0.355,
+          -0.047,
+          -0.073,
+          0.39,
+          0.004,
+          0.011,
+          [i, i + 1, 0.26],
+          "shine",
+        );
+        box(i + 0.61, 0, -0.095, 0.04, 0.105, 0.105, [i, i + 1, 0.52], "steel");
+        box(
+          i + 0.724,
+          0,
+          -0.095,
+          0.234,
+          0.026,
+          0.026,
+          [i, i + 1, 0.92],
+          "steel",
+        );
+      }
+    }
+    if (kind === "pulse")
+      anchor = 1000 * Math.max(...dyn().real.flat().map(Math.abs));
+  } else if (kind === "buckling") {
+    const rings = nodePositions.map(([x, y, z], i) =>
+      section(x, y, z, 10, 15, i),
+    );
+    rings.slice(1).forEach((r, i) => sides(rings[i], r));
+    face(rings[0]);
+    face(rings.at(-1));
+  } else if (kind === "bar") {
+    nodePositions.forEach((v, i) => point(...v, i));
+    active.cells.forEach((cell, i) => {
+      const a = cell.slice(0, 4),
+        b = cell.slice(4);
+      if (!i) face(a);
+      sides(a, b);
+      if (i === active.cells.length - 1) face(b);
+    });
+  } else {
+    nodePositions.forEach((v, i) => point(...v, i));
+    active.triangles.forEach((ids) => face(ids));
+  }
+  mesh = { points, tri, lines, faces, owner };
+  const indices = tri.slice();
+  hardware = [];
+  for (const [name, ids] of parts) {
+    hardware.push([name, indices.length * 4, ids.length]);
+    indices.push(...ids);
+  }
+  for (const [i, a] of [
+    [1, indices],
+    [2, lines],
+  ]) {
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers[i]);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(a), gl.STATIC_DRAW);
+  }
+}
+function overlay(w, h, ratio, light) {
+  const coats = {
+    shadow: [0.04, 0.12, 0.21, 0.26],
+    shade: [0.07, 0.16, 0.26, 0.14],
+    edge: [0.99, 1, 1, 0.16],
+    steel: light ? [0.32, 0.44, 0.54, 1] : [0.61, 0.74, 0.82, 1],
+    grey: light ? [0.56, 0.67, 0.75, 1] : [0.28, 0.4, 0.53, 1],
+    shine: light ? [0.7, 0.78, 0.86, 1] : [0.82, 0.91, 0.98, 1],
+  };
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers[1]);
+  gl.uniform1f(loc("scale"), scale);
+  for (const [label, offset, length] of hardware) {
+    gl.uniform4fv(loc("ink"), coats[label]);
+    gl.drawElements(gl.TRIANGLES, length, gl.UNSIGNED_INT, offset);
+  }
+  const hud = $("hud");
+  if (hud.width !== canvas.width || hud.height !== canvas.height) {
+    hud.width = canvas.width;
+    hud.height = canvas.height;
+  }
+  const g = hud.getContext("2d");
+  g.setTransform(ratio, 0, 0, ratio, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const compact = w < 540,
+    ink = light ? "#233c57" : "#dfebfa",
+    muted = light ? "#536984" : "#9db3cd";
+  const accent = light ? "#007369" : "#52e0c9",
+    bg = light ? "#ffffffea" : "#142132eb";
+  g.lineWidth = 1.35;
+  function text(x, y, s, c = ink, align = "left", bold = false) {
+    g.textAlign = align;
+    g.font =
+      (bold ? "600 " : "") +
+      (compact ? "11" : "12") +
+      "px Segoe UI, Microsoft YaHei, sans-serif";
+    g.fillStyle = c;
+    g.fillText(s, x, y);
+  }
+  function line(x, y, a, b, color) {
+    g.strokeStyle = color;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(a, b);
+    g.stroke();
+  }
+  function nodePoint(n, k = scale) {
+    return project([n + 1, ...nodePositions[n], ...deformation[n]], k);
+  }
+  function tag(i, txt, dy, c = ink) {
+    const [x, y] = nodePoint(i);
+    const q = Math.max(37, Math.min(w - 37, x)),
+      r = Math.max(78, Math.min(h - 65, y + dy));
+    line(x, y, q, r, c);
+    g.beginPath();
+    g.arc(x, y, 3.5, 0, TAU);
+    g.fillStyle = c;
+    g.fill();
+    const width = g.measureText(txt).width + 19;
+    g.fillStyle = bg;
+    g.fillRect(q - width / 2, r - 14, width, 21);
+    text(q, r + 1, txt, c, "center", true);
+  }
+  if ($("marks").checked) {
+    if (isMass()) {
+      tag(0, t("固定|Fixed"), -h * 0.205, muted);
+      for (let i of [1, 2])
+        tag(
+          i,
+          "N" + (i + 1) + " · 1 kg",
+          -h * 0.205,
+          probe === i ? accent : ink,
+        );
+      if (kind !== "modal") {
+        const [x, y] = nodePoint(2);
+        text(
+          Math.min(x, w - 54),
+          y + h * 0.2,
+          kind === "sweep" ? "Fₓ · 10 N" : "Fₓ(t) · Δ20 ms",
+          "#dd873c",
+          "center",
+          true,
+        );
+      }
+    } else if (kind === "buckling") {
+      tag(0, t("铰支|Pin"), 42, muted);
+      tag(level, "−1 kN", -41, "#e99442");
+      tag(probe, "N" + (probe + 1), -38, accent);
+    } else if (kind === "bar") {
+      tag(0, t("固定|Fixed"), 48, muted);
+      tag(probe, "N" + (probe + 1), -48, accent);
+    } else tag(probe, "P" + (probe + 1), -55, accent);
+  }
+  const left = compact ? 16 : 24,
+    width = Math.min(w * 0.42, 230),
+    y = h - 38;
+  const grad = g.createLinearGradient(left, 0, left + width, 0);
+  colors.forEach((c, i) => grad.addColorStop(i / 5, "#" + c));
+  g.fillStyle = grad;
+  g.fillRect(left, y, width, 6);
+  text(left, y - 9, unit, ink, "left", true);
+  text(left, y + 22, num(low, 4), muted);
+  text(left + width / 2, y + 22, "0", muted, "center");
+  text(left + width, y + 22, num(high, 4), muted, "right");
+  for (let i = 0; i < 3; i++) {
+    const x = w - 51,
+      y = compact ? 90 : 66;
+    const a = cam[0][i],
+      b = -cam[1][i],
+      c = ["#e36b65", "#41bf87", "#529ce4"][i];
+    line(x, y, x + 25 * a, y + 25 * b, c);
+    text(x + 35 * a, y + 35 * b + 4, "XYZ"[i], c, "center", true);
+  }
+  const stamp = isMode()
+    ? t("示意振幅 |Display ") + scale + (kind === "buckling" ? " mm" : " m")
+    : kind === "duct"
+      ? t("复声压 · 二维|Complex pressure · 2D")
+      : t("位移放大 |Displacement ×") + (en ? "" : "×") + scale;
+  text(w - left, h - 40, stamp, ink, "right", true);
+  text(
+    w - left,
+    h - 17,
+    isTime()
+      ? $("levelText").textContent
+      : (isMode() ? t("示意周期|Illustration") : $("levelText").textContent) +
+          " · " +
+          Math.round(((angle / TAU) * 360 + 360) % 360) +
+          "°",
+    muted,
+    "right",
+  );
+  if (!compact) {
+    text(
+      left,
+      29,
+      job ? "SOL " + job.slice(1) : names[kind][1],
+      accent,
+      "left",
+      true,
+    );
+    text(left, 49, t(names[kind][0]), muted);
+  }
+}
+
+function buildChart() {
+  const metricName = $("metric").value;
+  traces = [];
+  const add = (name, values, secondary = false, log = false) =>
+    traces.push({ name, values, secondary, log });
+  if (isMode()) {
+    if (kind === "modal") {
+      const v = book.metrics.modes[choice].vector;
+      add("φₓ  ·  N1 – N3", [0, ...v.map((x) => x / amp(v))]);
+    } else {
+      const v = active.modes[choice].shape.map((a) => a[choice + 1]);
+      add(
+        choice ? "φz" : "φy",
+        v.map((x) => x / amp(v)),
+      );
+    }
+  } else if (kind === "pulse") {
+    add(
+      "N2 · mm",
+      dyn().real.map((r) => 1000 * r[0]),
+    );
+    add(
+      "N3 · mm",
+      dyn().real.map((r) => 1000 * r[1]),
+    );
+  } else if (kind === "bar") {
+    if (metricName === "energy") {
+      add("ALLKE · J", active.energy.ALLKE);
+      add("ALLIE · J", active.energy.ALLIE);
+    } else
+      add(
+        "U1 · N" + (probe + 1) + " · mm",
+        active.u.map((row) => 1000 * row[probe]),
+      );
+  } else {
+    const complex =
+      kind === "duct"
+        ? active.p.map((row) => row[probe])
+        : dyn().real.map((row, i) => [
+            1000 * row[selectedPoint()],
+            1000 * dyn().imag[i][selectedPoint()],
+          ]);
+    if (metricName !== "p")
+      add(
+        kind === "duct" ? "|p| · Pa" : "|U| · mm · log",
+        complex.map((a) => Math.hypot(...a)),
+        false,
+        kind === "sweep",
+      );
+    if (metricName !== "a")
+      add(
+        t("相位 · °|Phase · °"),
+        complex.map((a) => degrees(...a)),
+        metricName === "both",
+      );
+  }
+  graph = null;
+}
+
+function scrub(x) {
+  if (!chartArea) return;
+  const f = (x - chartArea.l) / chartArea.w;
+  seek(nearest(axis, axis[0] + (axis.at(-1) - axis[0]) * f));
+}
+
+function chart(dpr = window.devicePixelRatio) {
+  const c = $("chart"),
+    w = c.clientWidth,
+    h = c.clientHeight;
+  if (!w || !h || !traces) return;
+  const light = document.body.classList.contains("light");
+  const colors = light ? ["#007e76", "#bf5c22"] : ["#49d9c7", "#f3ad65"];
+  const line = light ? "#dce6ee" : "#2b3a4a",
+    fg = light ? "#415b78" : "#a4b8d0";
+  const size = w < 475 ? 10 : 11;
+  function context(canvas) {
+    if (
+      canvas.width !== Math.round(w * dpr) ||
+      canvas.height !== Math.round(h * dpr)
+    ) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const g = canvas.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.font = size + "px Segoe UI,Microsoft YaHei,sans-serif";
+    return g;
+  }
+  const g = context(c);
+  if (
+    !graph ||
+    graph.width !== c.width ||
+    graph.height !== c.height ||
+    chartArea.light !== light
+  ) {
+    graph = document.createElement("canvas");
+    const ctx = context(graph);
+    const l = 48,
+      r = w - (traces.some((a) => a.secondary) ? 43 : 22),
+      top = 30,
+      bot = h - 23;
+    const xpos = (i) =>
+      l + ((r - l) * (axis[i] - axis[0])) / (axis.at(-1) - axis[0]);
+    chartArea = { l, w: r - l, top, bot, xpos, light };
+    ctx.fillStyle = getComputedStyle(document.body).getPropertyValue("--panel");
+    ctx.fillRect(0, 0, w, h);
+    const split = traces.some((a) => a.secondary);
+    let tx = l;
+    traces.forEach((a, j) => {
+      const range = split ? a.values : traces.flatMap((b) => b.values);
+      const transform = a.log
+        ? (v) => Math.log10(Math.max(v, 1e-12))
+        : (v) => v;
+      let lo = transform(Math.min(...range)),
+        hi = transform(Math.max(...range));
+      const pad = (hi - lo || 1) * 0.055;
+      lo -= pad;
+      hi += pad;
+      a.y = (i) =>
+        bot - ((bot - top) * (transform(a.values[i]) - lo)) / (hi - lo);
+      ctx.fillStyle = colors[j];
+      ctx.fillRect(tx, 9, 15, 2.5);
+      ctx.textAlign = "left";
+      ctx.fillText(a.name, tx + 21, 14);
+      tx += ctx.measureText(a.name).width + 38;
+      if (j === 0 || split)
+        for (let k = 0; k <= 4; k++) {
+          const y = bot - ((bot - top) * k) / 4,
+            v = lo + ((hi - lo) * k) / 4;
+          if (!j) {
+            ctx.fillStyle = line;
+            ctx.fillRect(l, y, r - l, 1);
+          }
+          ctx.textAlign = j ? "left" : "right";
+          ctx.fillStyle = j ? colors[j] : fg;
+          ctx.fillText(num(a.log ? 10 ** v : v, 3), j ? r + 5 : l - 5, y + 4);
+        }
+    });
+    ctx.textAlign = "right";
+    ctx.fillStyle = fg;
+    ctx.fillText(
+      isMode()
+        ? t("节点编号|Node ID")
+        : isTime()
+          ? kind === "bar"
+            ? "t / ms"
+            : "t / s"
+          : "f / Hz",
+      r,
+      14,
+    );
+    const count = Math.min(axis.length - 1, w < 500 ? 4 : 8);
+    ctx.textAlign = "center";
+    for (let k = 0; k <= count; k++) {
+      const i = Math.round((k * (axis.length - 1)) / count);
+      ctx.fillText(
+        num(axis[i] * (kind === "bar" ? 1000 : 1), 4),
+        xpos(i),
+        bot + 16,
+      );
+    }
+    for (const [j, a] of traces.entries()) {
+      ctx.strokeStyle = colors[j];
+      ctx.lineWidth = 1.65;
+      ctx.beginPath();
+      for (let i = 0; i < axis.length; i++) {
+        if (
+          !i ||
+          (kind === "duct" &&
+            a.name.includes("°") &&
+            Math.abs(a.values[i] - a.values[i - 1]) > 180)
+        )
+          ctx.moveTo(xpos(i), a.y(i));
+        else ctx.lineTo(xpos(i), a.y(i));
+      }
+      ctx.stroke();
+      if (axis.length < 45) {
+        ctx.fillStyle = colors[j];
+        for (let i = 0; i < axis.length; i++) {
+          ctx.beginPath();
+          ctx.arc(xpos(i), a.y(i), axis.length < 4 ? 4 : 2.1, 0, TAU);
+          ctx.fill();
+        }
+      }
+    }
+  }
+  g.drawImage(graph, 0, 0, w, h);
+  const x = chartArea.xpos(index);
+  g.fillStyle = fg;
+  g.fillRect(x, chartArea.top - 5, 1, chartArea.bot - chartArea.top + 8);
+  traces.forEach((a, j) => {
+    g.beginPath();
+    g.arc(x, a.y(index), 4, 0, TAU);
+    g.fillStyle = colors[j];
+    g.fill();
+    g.lineWidth = 1.6;
+    g.strokeStyle = light ? "#fff" : "#101822";
+    g.stroke();
+  });
+}
+
+function download() {
+  const key = $("export").value;
+  $("export").selectedIndex = 0;
+  const save = (blob, ext) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "response-" + (job || kind) + "-" + index + ext;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  };
+  if (key === "csv") {
+    const label = isMode() ? "node" : isTime() ? "time_s" : "frequency_Hz";
+    const table = [
+      [label, ...traces.map((a) => a.name)],
+      ...axis.map((x, i) => [x, ...traces.map((a) => a.values[i])]),
+    ];
+    save(
+      new Blob([table.map((a) => a.join(",")).join("\n")], {
+        type: "text/csv",
+      }),
+      ".csv",
+    );
+    return;
+  }
+  const out = document.createElement("canvas");
+  const scene = key === "model" ? canvas : $("chart");
+  if (key === "model") draw(2);
+  else chart(2);
+  out.width = scene.width;
+  out.height = scene.height + 66;
+  const ctx = out.getContext("2d");
+  ctx.fillStyle = getComputedStyle(document.body).getPropertyValue("--bg");
+  ctx.fillRect(0, 0, out.width, out.height);
+  ctx.drawImage(scene, 0, 66);
+  ctx.fillStyle = getComputedStyle(document.body).getPropertyValue("--text");
+  ctx.font = "bold 24px Segoe UI, Microsoft YaHei";
+  ctx.fillText(
+    "cae-lanes    /    " +
+      t(names[kind][0]) +
+      "    ·    " +
+      (job ? "SOL " + job.slice(1) : names[kind][1]) +
+      (isMode()
+        ? "    ·    " + t("阶次 |Mode ") + (choice + 1)
+        : "    ·    " + $("levelText").textContent),
+    24,
+    42,
+  );
+  if (key === "model") ctx.drawImage($("hud"), 0, 66);
+  out.toBlob((b) => save(b, ".png"));
+  draw();
+  chart();
+}
+
+async function start() {
+  shell();
+  const reply = await fetch("response-data", {
+    method: "POST",
+    headers: { "X-CAE": "viewer", "Content-Type": "application/json" },
+    body: "{}",
+  });
+  if (!reply.ok) throw Error("Unavailable");
+  book = await reply.json();
+  document.body.classList.toggle("light", query.get("theme") === "light");
+  openStudy(
+    keyLabels().includes(query.get("case")) ? query.get("case") : "buckling",
+  );
+  new ResizeObserver(() => {
+    fitResponse();
+    chart();
+  }).observe($("stage"));
+}
+start().catch((e) => {
+  put(
+    "busy",
+    t(
+      "响应数据不可用，请复核本地算例|Response unavailable. Verify local studies.",
+    ),
+  );
+  console.error(e);
+});
