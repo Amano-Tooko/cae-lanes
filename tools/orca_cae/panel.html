@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>cae-lanes · CalculiX</title>
+<style><!-- STYLE --></style>
+</head>
+<body>
+<header>
+  <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M2 10 16 3 30 10 16 17Z M2 16 16 23 30 16 M2 22 16 29 30 22"/>
+    <path d="M9 6.5 23 13.5 M9 13.5 23 6.5"/>
+  </svg>
+  <strong>cae-lanes</strong>
+  <span class="tag" data-t="Precomputed|预计算回放"></span>
+  <button id="lang">中文</button>
+</header>
+<main>
+<section id="model">
+  <nav>
+    <button id="beamBtn" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 4v16M4 8q8 0 17 6v3Q12 11 4 11M20 3v7m-3-3 3 3 3-3"/></svg><span data-t="Cantilever|悬臂梁"></span></button>
+    <button id="plateBtn" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="1.5"/><circle cx="12" cy="12" r="4"/></svg><span data-t="Plate with hole|开孔板"></span></button>
+  </nav>
+  <div class="view">
+    <div class="toolbar">
+      <select id="field" aria-label="Field"></select>
+      <label><input type="checkbox" id="wire"><span data-t="Mesh|网格"></span></label>
+      <button id="full" hidden aria-pressed="false" data-t="Mirror|镜像"></button>
+      <button id="fit"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
+    </div>
+    <div id="stage">
+      <canvas id="scene" tabindex="0" aria-label="3D"></canvas>
+      <canvas id="overlay" aria-hidden="true"></canvas>
+      <div class="corner"><span id="load"></span><small id="solver"></small></div>
+      <div class="shortcuts"><button id="rim" hidden data-t="Zoom to hole|孔边特写"></button><button id="target"></button></div>
+      <div id="busy" role="status">Loading CalculiX…</div>
+    </div>
+    <div id="legend"><span id="lo"></span><i id="ramp"></i><span id="hi"></span></div>
+    <div class="controls">
+      <button id="play"><svg viewBox="0 0 24 24"><path id="playIcon" d="M7 4 20 12 7 20Z"/></svg></button>
+      <label for="factor" data-t="Static scale|静力放大"></label>
+      <input id="factor" type="range" min="0" step="1">
+      <output id="scaleLabel"></output>
+      <select id="palette" aria-label="Palette"><option>Spectrum</option><option>Viridis</option><option>Balance</option></select>
+      <input hidden id="persp" type="checkbox">
+    </div>
+  </div>
+  <div id="probe" aria-live="polite"></div>
+</section>
+<aside>
+  <div class="meshTop"><h2 data-t="Mesh refinement|网格细化"></h2><span id="levelText"></span></div>
+  <div id="steps"></div>
+  <div class="counts"><span id="nodeCount"></span><span id="elementCount"></span></div>
+  <section class="result">
+    <div class="row"><h2 id="metricLabel"></h2><span id="verdict"></span></div>
+    <strong id="metric"></strong>
+    <div id="chart" aria-hidden="true"></div>
+    <div class="chartKey"><span id="reference"></span><span id="error"></span></div>
+  </section>
+  <section id="checks">
+    <h2 data-t="Numerical checks|数值复核"></h2>
+    <dl id="audit"></dl>
+    <p id="rule"></p>
+  </section>
+  <details><summary data-t="Model &amp; method|模型与方法"></summary><p id="method"></p></details>
+</aside>
+</main>
+<!-- PACKETS -->
+<script>
+"use strict";
+(() => {
+  const cases = <!-- CATALOG -->;
+  const context = document.getElementById("scene").getContext("webgl2", {
+    antialias: true, preserveDrawingBuffer: true, alpha: true
+  });
+  if (!context || !window.DecompressionStream) {
+    document.getElementById("busy").textContent =
+      "WebGL 2 and gzip support required · 请启用 WebGL 2 与 gzip 解压支持";
+    return;
+  }
+  // Public viewer_demo/render.js, inlined for opaque-origin browser panels.
+  <!-- RENDER -->
+  <!-- APP -->
+})();
+</script>
+</body>
+</html>

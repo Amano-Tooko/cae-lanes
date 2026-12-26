@@ -1,0 +1,7 @@
+# Orca verifies installed bytes on every platform.
+.gitattributes text eol=lf
+*.json text eol=lf
+*.html text eol=lf
+*.md text eol=lf
+LICENSE text eol=lf
+*.png binary

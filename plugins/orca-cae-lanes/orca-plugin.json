@@ -1,0 +1,42 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "id": "cae-lanes",
+  "name": "cae-lanes",
+  "version": "0.1.0",
+  "execution": "sandboxed-ui",
+  "description": "Explore precomputed CalculiX results in 3D. Probe nodes and compare mesh convergence across a cantilever and a plate with a hole, entirely offline.",
+  "author": {
+    "name": "Amano-Tooko"
+  },
+  "repository": "https://github.com/Amano-Tooko/cae-lanes",
+  "license": "MIT",
+  "engines": {
+    "orca": ">=1.4.246"
+  },
+  "icon": "icon.png",
+  "pluginApi": 1,
+  "contributes": {
+    "panels": [
+      {
+        "id": "results",
+        "title": "cae-lanes",
+        "icon": "layers",
+        "ui": "html",
+        "entry": "index.html"
+      }
+    ]
+  },
+  "homepage": "https://github.com/Amano-Tooko/cae-lanes/tree/main/plugins/orca-cae-lanes",
+  "cover": {
+    "path": "cover.png",
+    "alt": "Stress concentration near a circular hole in a precomputed CalculiX plate study."
+  },
+  "screenshots": [
+    {
+      "path": "preview.png",
+      "alt": "Chinese view of the plate stress, crown probe and seven mesh refinement levels.",
+      "caption": "CalculiX plate benchmark at 384 segments per quarter arc."
+    }
+  ]
+}
