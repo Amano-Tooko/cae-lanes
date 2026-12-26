@@ -10,6 +10,7 @@
   <a href="#responses">九个本机工况</a> ·
   <a href="#examples">标准算例</a> ·
   <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/MCP-CLIENTS.md">MCP 接入</a> ·
+  <a href="https://github.com/Amano-Tooko/cae-lanes/tree/main/plugins/orca-cae-lanes">Orca 插件</a> ·
   <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/viewer/README.md">使用文档</a>
 </p>
 <p align="center">

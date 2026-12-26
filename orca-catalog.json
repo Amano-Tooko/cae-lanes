@@ -1,0 +1,63 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-catalog.v2.schema.json",
+  "catalogVersion": 2,
+  "name": "cae-lanes for Orca",
+  "owner": "amano-tooko",
+  "plugins": [
+    {
+      "id": "amano-tooko.cae-lanes",
+      "source": {
+        "kind": "git",
+        "url": "https://github.com/Amano-Tooko/cae-lanes.git",
+        "ref": "main",
+        "path": "plugins/orca-cae-lanes"
+      },
+      "description": "Explore precomputed CalculiX results in 3D. Probe nodes and compare mesh convergence across a cantilever and a plate with a hole, entirely offline.",
+      "categories": [
+        "panels",
+        "visualization"
+      ],
+      "releases": [
+        {
+          "version": "0.1.0",
+          "commit": "c42931526062918799bc81a73084da377e745e17",
+          "contentHash": "4a763007291161a67a58757030813c9e889a7f3d9ad466cb11c6b1ae3ebe5a6b",
+          "execution": "sandboxed-ui",
+          "minimumOrca": "1.4.246",
+          "name": "cae-lanes",
+          "contributes": [
+            {
+              "kind": "panels",
+              "name": "cae-lanes"
+            }
+          ],
+          "images": {
+            "icon": {
+              "path": "plugins/orca-cae-lanes/icon.png",
+              "alt": "cae-lanes",
+              "sha256": "d12ee4324f2a9fd7d9eb020eaae35cfa1838c19a78837521afde72b98e867b57",
+              "width": 256,
+              "height": 256
+            },
+            "cover": {
+              "path": "plugins/orca-cae-lanes/cover.png",
+              "alt": "Stress concentration near a circular hole in a precomputed CalculiX plate study.",
+              "sha256": "f8f9a72ab91160be25d491346113e679a5cc0453de3af0b1103ffab27e094324",
+              "width": 1600,
+              "height": 1000
+            },
+            "screenshots": [
+              {
+                "path": "plugins/orca-cae-lanes/preview.png",
+                "alt": "Chinese view of the plate stress, crown probe and seven mesh refinement levels.",
+                "sha256": "d513ded5f5a7b80c952d66c5883b1229e59eaa22e20fe705d95db1e65ce85440",
+                "width": 2560,
+                "height": 1600
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

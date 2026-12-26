@@ -10,6 +10,7 @@
   <a href="#responses">9 local studies</a> ·
   <a href="#examples">Examples</a> ·
   <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/MCP-CLIENTS.md">MCP Setup</a> ·
+  <a href="https://github.com/Amano-Tooko/cae-lanes/tree/main/plugins/orca-cae-lanes">Orca plugin</a> ·
   <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/viewer/README.en.md">Documentation</a>
 </p>
 <p align="center">
