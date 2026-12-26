@@ -202,7 +202,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(403)
         name = self.path[1:].split("?", 1)[0] or "index.html"
         enabled = getattr(self.server, "responses", None) is not None
-        if enabled and name in ("response", "response.js", "response.css"):
+        if enabled and name in ("response", "response.js", "response.css", "volume.js"):
             if name == "response":
                 # Share the shell, WebGL engine and controls. Never add solver data to the demo.
                 name = "index.html"
@@ -210,7 +210,7 @@ class Handler(BaseHTTPRequestHandler):
                 content = re.sub(b'<script src="catalog[.]js[^"]*"></script>',
                                  b'<link rel="stylesheet" href="response.css">', content)
                 content = re.sub(b'<script src="app[.]js[^"]*"></script>',
-                                 b'<script src="response.js"></script>', content)
+                                 b'<script src="volume.js"></script><script src="response.js"></script>', content)
             else:
                 content = (WEB.parent / "response" / name).read_bytes()
         elif name in ("app.js", "render.js", "index.html", "style.css", "local.js", "icon.svg"):
@@ -256,11 +256,15 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < n <= 2500:
                 raise ValueError("Invalid length")
             data = json.loads(self.rfile.read(n))
-            if self.path == "/response-data" and getattr(self.server, "responses", None) is not None:
-                packed = getattr(self.server, "packed_response", None)
+            if self.path in ("/response-data", "/response-volume"):
+                volume = self.path == "/response-volume"
+                raw = getattr(self.server, "volume" if volume else "responses", None)
+                if raw is None:
+                    return self.send_error(404)
+                packed = getattr(self.server, "packed_volume" if volume else "packed_response", None)
                 if packed and "gzip" in self.headers.get("Accept-Encoding", "").split(", "):
                     return self.send(packed, compressed=True)
-                return self.send(self.server.responses)
+                return self.send(raw)
             if self.path == "/run":
                 result = self.server.jobs.start(data)
             elif self.path in ("/status", "/cancel"):
@@ -321,6 +325,11 @@ def main(argv=None, *, responses=None):
     ):
         parser.error("Quest source and Node.js required")
     http = ViewerServer(("127.0.0.1", args.port), Handler)
+    if responses and "sbh" in responses:
+        # Only load the large volume when that study is selected.
+        http.volume = dump(responses["sbh"]).encode()
+        http.packed_volume = gzip.compress(http.volume, compresslevel=2, mtime=0)
+        responses = dict(responses, sbh={"lazy": True})
     http.responses = dump(responses).encode() if responses is not None else None
     if http.responses:
         http.packed_response = gzip.compress(http.responses, compresslevel=2, mtime=0)

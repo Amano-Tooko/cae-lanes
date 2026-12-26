@@ -131,10 +131,11 @@ def main():
     parser.add_argument("--duct", type=Path)
     parser.add_argument("--impact", type=Path)
     parser.add_argument("--muffler", type=Path)
+    parser.add_argument("--sbh", type=Path)
     args, rest = parser.parse_known_args()
     if bool(args.column) != bool(args.dynamics):
         parser.error("Provide both --column and --dynamics for Nastran")
-    if not any((args.column, args.explicit, args.duct, args.impact, args.muffler)):
+    if not any((args.column, args.explicit, args.duct, args.impact, args.muffler, args.sbh)):
         parser.error("Provide at least one local result folder")
     payload = nastran(args.column, args.dynamics) if args.column else {}
     if args.explicit:
@@ -147,6 +148,9 @@ def main():
     if args.muffler:
         from .silencer import verify
         payload["muffler"] = verify(args.muffler)
+    if args.sbh:
+        from .sbh import verify
+        payload["sbh"] = verify(args.sbh)
     viewer(rest, responses=payload)
 
 

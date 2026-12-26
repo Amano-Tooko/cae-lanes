@@ -2,6 +2,8 @@
 
 使用源码工作树中的标准算例和已授权的本机软件。常规查看器、MCP 和静态网站不会加载本模块的结果。所需 Python 包为 NumPy、Matplotlib 和 Pillow。需要支持 WebGL 2 的浏览器。
 
+[三维声学黑洞与无环支管对照](SBH.md)使用三维四面体网格，可单独运行。
+
 [接触碰撞与支管消声器的独立运行方法](IMPACT_AND_MUFFLER.md)不需要 Nastran 结果。
 
 从源码根目录运行。使用 Nastran 时，先参考 [SOL 105](../nastran_buckling/README.md) 和 [SOL 103、108、111、109、112](../nastran_dynamics/README.md) 准备两组结果。以下示例采用工作树以外的新目录，避免把商业软件数据纳入版本管理。COMSOL 批处理仅验证过 Windows 下可写的纯英文短路径。请用自己的独立输出目录替换命令中的示例目录。求解目录已存在时请换新路径。

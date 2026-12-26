@@ -50,6 +50,11 @@ const names = {
     "COMSOL · 2D",
     "M2 5h20v6h-7v10H9V11H2zM5 8h4m6 0h4",
   ],
+  sbh: [
+    "声学黑洞|Sonic black hole",
+    "COMSOL · 3D",
+    "M1 3h22v5h-6v13H7V8H1zM7 11h2m6 0h2M7 14h3m4 0h3M7 17h4m2 0h4",
+  ],
 };
 let book,
   kind,
@@ -73,7 +78,7 @@ let playingFrame,
   unit;
 const isMode = () => ["buckling", "modal"].includes(kind);
 const isTime = () => ["pulse", "bar", "impact"].includes(kind);
-const acoustic = () => ["duct", "muffler"].includes(kind);
+const acoustic = () => ["duct", "muffler", "sbh"].includes(kind);
 const rods = () => ["bar", "impact"].includes(kind);
 const isMass = () => ["modal", "sweep", "pulse"].includes(kind);
 const dyn = () => book.series[job];
@@ -92,7 +97,9 @@ const modeButton = (i, label, on) =>
   "</button>";
 const keyLabels = () =>
   Object.keys(names).filter((k) =>
-    ["bar", "duct", "impact", "muffler"].includes(k) ? book[k] : book.column,
+    ["bar", "duct", "impact", "muffler", "sbh"].includes(k)
+      ? book[k]
+      : book.column,
   );
 const narrow = () => canvas.clientWidth < 550;
 const put = (id, text) => {
@@ -109,6 +116,44 @@ function nearest(xs, value) {
   return l && Math.abs(xs[l - 1] - value) < Math.abs(xs[l] - value) ? l - 1 : l;
 }
 
+let part, sectionMode, cutDepth, closeup;
+const volumeLabel = (i) => (i < active.xyz.length ? "V" : "S") + (i + 1);
+function setSection(keep = true) {
+  const target = keep
+    ? nodePositions[probe]
+    : [active.length / 2, -active.depth, 0];
+  part = cutVolume(active, sectionMode, cutDepth);
+  nodePositions = part.xyz;
+  let best = Infinity;
+  for (const i of part.visible) {
+    const v = nodePositions[i];
+    const d =
+      (v[0] - target[0]) ** 2 +
+      (v[1] - target[1]) ** 2 +
+      (v[2] - target[2]) ** 2;
+    if (d < best) {
+      probe = i;
+      best = d;
+    }
+  }
+}
+function volumeOptions() {
+  // For large meshes keep the list short. All visible vertices can be picked.
+  const sel = $("field"),
+    stride = Math.ceil(part.visible.length / 100);
+  const ids = part.visible.filter((v, i) => v === probe || i % stride === 0);
+  sel.innerHTML = options(ids.map((v) => [v, volumeLabel(v)]));
+  sel.value = probe;
+}
+function changeSection() {
+  setSection();
+  $("cutDepth").value = cutDepth;
+  $("cutDepth").disabled = sectionMode === "full";
+  put("depthLabel", "Z · " + cutDepth + " mm");
+  volumeOptions();
+  construct();
+  update();
+}
 function shell() {
   $("busy").textContent = t("正在读取复核结果…|Reading verified results…");
   $("right").innerHTML =
@@ -136,6 +181,26 @@ function shell() {
       .join("") +
     '</div></section><h3 id="verifyTitle"></h3><section id="proof"></section>';
   $("marks").checked = true;
+  $("field").parentElement.insertAdjacentHTML(
+    "beforebegin",
+    '<div id="sectionPanel" hidden><label><span data-t="剖视|Section"></span><select id="sectionMode"></select></label>' +
+      '<label><span id="depthLabel"></span><input id="cutDepth" type="range" min="-36" max="36" step="1"></label></div>',
+  );
+  $("sectionMode").onchange = (e) => {
+    sectionMode = e.target.value;
+    changeSection();
+  };
+  let cutFrame;
+  $("cutDepth").oninput = (e) => {
+    const value = +e.target.value;
+    cancelAnimationFrame(cutFrame);
+    cutFrame = requestAnimationFrame(() => {
+      if (kind === "sbh" && sectionMode !== "full") {
+        cutDepth = value;
+        changeSection();
+      }
+    });
+  };
   $("rim").hidden = true;
 
   $("level").parentElement.querySelector("b").id = "seekTitle";
@@ -243,7 +308,7 @@ function shell() {
   $("studies").onclick = (e) => {
     const btn = e.target.closest("[data-choice]");
     if (!btn) return;
-    if (kind === "impact" || kind === "muffler") {
+    if (kind === "impact" || kind === "muffler" || kind === "sbh") {
       choice = +btn.dataset.choice;
       if (acoustic() && choice) pause();
       labels();
@@ -288,7 +353,7 @@ function labels() {
   put(
     "status",
     t(
-      kind === "muffler"
+      kind === "muffler" || kind === "sbh"
         ? "● 本地结果 · 功率复核|● Local · Power checked"
         : "● 本地结果 · 复核通过|● Local · Verified",
     ),
@@ -381,6 +446,20 @@ function labels() {
     note = t(
       "两杆轴向正碰，横向受限。回放 ODB 实际帧，接触力取右杆端面合力。|Axial impact with lateral restraint. ODB frames and the resultant on the right face.",
     );
+  } else if (kind === "sbh") {
+    switches = [t("瞬时声压|Instantaneous"), t("声压幅值|Magnitude")];
+    info = t(
+      "三维压力声学 · 支管等效阻抗 · 1 Pa 入射波|3D acoustics · impedance walls · 1 Pa incident wave",
+    );
+    desc = [
+      ["三维单元|Tetrahedra", active.tet.length + " TET"],
+      ["环板|Baffles", active.bores.length + t(" 片 · 二次渐变| · quadratic")],
+      ["孔半径|Bore radii", "26 → 6 mm"],
+      ["支管|Branch", "Ø64 × 194 mm"],
+    ];
+    note = t(
+      "灰色为环板截面。V 为顶点，S 为剖面插值。阻抗等效壁面耗散。|Gray = ring cuts. V = vertex, S = interpolation. Effective wall impedance.",
+    );
   } else if (kind === "muffler") {
     switches = [t("瞬时声压|Instantaneous"), t("声压幅值|Magnitude")];
     info = t(
@@ -433,6 +512,11 @@ function labels() {
     t("← 静力算例|← Static studies") +
     '</a><span class="sep"></span>' +
     switches.map((s, i) => modeButton(i, s, i === choice)).join("") +
+    (kind === "sbh"
+      ? '<button id="detail">' +
+        t(closeup ? "查看全管|Whole duct" : "环板特写|Baffles") +
+        "</button>"
+      : "") +
     (kind === "buckling"
       ? '<select id="refine">' +
         options(
@@ -450,11 +534,35 @@ function labels() {
     $("refine").value = level;
     $("refine").onchange = () => openStudy(kind, choice, +$("refine").value);
   }
-  $("field").innerHTML = options(
-    nodePositions
-      .map((p, i) => [i, (acoustic() ? "P" : "N") + (i + 1)])
-      .slice(isMass() ? 1 : 0),
-  );
+  $("sectionPanel").hidden = kind !== "sbh";
+  if (kind === "sbh") {
+    $("detail").onclick = () => {
+      closeup = !closeup;
+      if (closeup) {
+        sectionMode = "open";
+        cutDepth = 0;
+      } else sectionMode = "cut";
+      changeSection();
+      labels();
+      fitResponse(closeup ? [0.42, 0.82] : [0.17, 1.08]);
+    };
+    $("sectionMode").innerHTML = options([
+      ["cut", "剖切实体|Cutaway"],
+      ["open", "环腔内壁|Open shell"],
+      ["plane", "声场切片|Slice"],
+      ["full", "完整外表面|Full shell"],
+    ]);
+    $("sectionMode").value = sectionMode;
+    $("cutDepth").value = cutDepth;
+    $("cutDepth").disabled = sectionMode === "full";
+    put("depthLabel", "Z · " + cutDepth + " mm");
+    volumeOptions();
+  } else
+    $("field").innerHTML = options(
+      nodePositions
+        .map((p, i) => [i, (acoustic() ? "P" : "N") + (i + 1)])
+        .slice(isMass() ? 1 : 0),
+    );
   $("field").value = probe;
   $("scaleBlock").hidden = acoustic() || kind === "impact";
   $("ghost").parentElement.hidden = acoustic();
@@ -474,27 +582,37 @@ function labels() {
             ["energy", "能量|Energy"],
             ["u", "节点位移|Node U1"],
           ]
-        : kind === "muffler"
+        : kind === "sbh"
           ? [
               ["tl", "透射损失|TL"],
+              ["plain", "无环对照|Plain vs SBH"],
+              ["power", "功率分配|Power"],
               ["compare", "网格对照|Refinement"],
-              ["power", "功率系数|Power"],
-              ["both", "声压幅相|Amp + phase"],
+              ["both", "测点幅相|Amp + phase"],
               ["a", "声压幅值|Amplitude"],
               ["p", "相位|Phase"],
             ]
-          : kind === "bar"
+          : kind === "muffler"
             ? [
-                ["u", "节点位移|Node U1"],
-                ["energy", "能量|Energy"],
+                ["tl", "透射损失|TL"],
+                ["compare", "网格对照|Refinement"],
+                ["power", "功率系数|Power"],
+                ["both", "声压幅相|Amp + phase"],
+                ["a", "声压幅值|Amplitude"],
+                ["p", "相位|Phase"],
               ]
-            : kind === "pulse"
-              ? [["u", "双节点位移|Displacements"]]
-              : [
-                  ["both", "幅值 + 相位|Amp + phase"],
-                  ["a", "幅值|Amplitude"],
-                  ["p", "相位|Phase"],
-                ],
+            : kind === "bar"
+              ? [
+                  ["u", "节点位移|Node U1"],
+                  ["energy", "能量|Energy"],
+                ]
+              : kind === "pulse"
+                ? [["u", "双节点位移|Displacements"]]
+                : [
+                    ["both", "幅值 + 相位|Amp + phase"],
+                    ["a", "幅值|Amplitude"],
+                    ["p", "相位|Phase"],
+                  ],
   );
   if ([...$("metric").options].some((o) => o.value === value))
     $("metric").value = value;
@@ -522,7 +640,38 @@ function labels() {
   showProof();
 }
 
-function openStudy(k, variant = 0, n = 64) {
+let requestId = 0,
+  volumeRequest;
+async function openStudy(k, variant = 0, n = 64) {
+  const ticket = ++requestId;
+  if (k === "sbh" && book.sbh.lazy) {
+    pause();
+    put("busy", t("正在读取三维体网格…|Loading tetrahedra…"));
+    try {
+      volumeRequest ??= fetch("response-volume", {
+        method: "POST",
+        headers: { "X-CAE": "viewer", "Content-Type": "application/json" },
+        body: "{}",
+      }).then((r) => {
+        if (!r.ok) throw Error("Volume unavailable");
+        return r.json();
+      });
+      const data = await volumeRequest;
+      if (ticket !== requestId) return;
+      unpackPressure(data);
+      book.sbh = data;
+    } catch {
+      volumeRequest = null;
+      if (ticket === requestId) {
+        put(
+          "busy",
+          t("三维数据读取失败，请重新选择|Volume unavailable. Select again."),
+        );
+        if (kind) $("case").value = kind;
+      }
+      return;
+    }
+  }
   const same = k === kind && (k === "sweep" || k === "pulse");
   const previous = {
     index,
@@ -537,7 +686,8 @@ function openStudy(k, variant = 0, n = 64) {
   };
   pause();
   kind = k;
-  choice = variant;
+  part = null;
+  choice = k === "sbh" ? 1 : variant;
   level = n;
   const url = new URL(location.href);
   url.searchParams.set("case", k);
@@ -598,6 +748,20 @@ function openStudy(k, variant = 0, n = 64) {
     factor = 800;
     maxScale = 1500;
     view = [0.5, 0.47];
+  } else if (k === "sbh") {
+    closeup = false;
+    active = book.sbh;
+    unpackPressure(active);
+    sectionMode = "cut";
+    cutDepth = 0;
+    setSection(false);
+    index = active.peak;
+    const [r, i] = volumePressure(active, part, index, probe);
+    angle = -Math.atan2(i, r);
+    factor = 0;
+    maxScale = 1;
+    anchor = active.maximum;
+    view = [0.17, 1.08];
   } else {
     active = book[k];
     nodePositions = active.xy.map((v) => [...v, 0]);
@@ -655,6 +819,10 @@ function openStudy(k, variant = 0, n = 64) {
           ? -0.015
           : 0,
   ];
+  if (k === "sbh") {
+    params.length = active.length;
+    center = [active.length / 2, -0.062, 0];
+  }
   full = false;
   plate = false;
   field = 4; // shared renderer reads scalar at row[7]
@@ -667,7 +835,8 @@ function openStudy(k, variant = 0, n = 64) {
   $("slider").max = maxScale;
   $("slider").step = maxScale < 2 ? 0.001 : kind === "sweep" ? 0.01 : 1;
   $("factor").value = $("slider").value = factor;
-  $("palette").selectedIndex = acoustic() || k === "impact" ? 2 : 0;
+  $("palette").selectedIndex =
+    k === "sbh" ? 0 : acoustic() || k === "impact" ? 2 : 0;
   $("metric").innerHTML = "";
   labels();
   construct();
@@ -686,12 +855,20 @@ function fitResponse(view) {
     canvas.clientWidth * (isMass() ? 0.68 : 0.77),
     canvas.clientHeight * (isMass() ? 1.28 : 1.48),
   );
+  if (kind === "sbh") {
+    center = [active.length / 2, closeup ? -0.094 : -0.062, 0];
+    zoom = Math.min(
+      canvas.clientWidth * (closeup ? 1.44 : 0.79),
+      canvas.clientHeight * (closeup ? 2.22 : 1.27),
+    );
+  }
   draw();
 }
 
 function selectNode(point) {
   if (!point || point[0] < 1 || (isMass() && point[0] === 1)) return;
   probe = point[0] - 1;
+  if (kind === "sbh") volumeOptions();
   $("field").value = probe;
   if (isMode()) index = probe;
   update();
@@ -719,7 +896,7 @@ function pause() {
 
 function toggle() {
   if (running) return pause();
-  if (kind === "muffler" && choice) {
+  if ((kind === "muffler" || kind === "sbh") && choice) {
     choice = 0;
     labels();
     update();
@@ -760,6 +937,11 @@ function readSample() {
     sampleValue = deformation.map((row) => row[component]);
     extrema = 1;
     unit = ["φₓ", "φᵧ", "φz"][component] + " · " + t("归一化|normalized");
+  } else if (kind === "sbh") {
+    sampleValue = volumeSample(active, part, index, choice, angle);
+    deformation = nodePositions.map(() => zero);
+    unit = choice ? "|p| · Pa" : "p · Pa";
+    extrema = anchor;
   } else if (acoustic()) {
     sampleValue = active.p[index].map(([r, i]) =>
       choice ? Math.hypot(r, i) : signal(r, i),
@@ -828,6 +1010,10 @@ function update(rebuild = true) {
         : axis[index].toFixed(isTime() ? 5 : 2) + (isTime() ? " s" : " Hz"),
   );
   showReading();
+  if (kind === "sbh")
+    $("proof")
+      .querySelectorAll("[data-index]")
+      .forEach((b) => b.classList.toggle("active", +b.dataset.index === index));
   if (rebuild) buildChart();
   chart();
   draw();
@@ -909,6 +1095,17 @@ function showProof() {
           num(1000 * axis[active.stop + 1], 5) +
           " ms</small>",
       );
+  } else if (kind === "sbh") {
+    list = [
+      ["功率残差|Power residual", pct(active.balance)],
+      ["双测点偏差|Two-probe Δ", num(active.probeError, 3) + " dB"],
+      ["网格最大差|Max mesh Δ", num(active.delta, 3) + " dB"],
+    ];
+    buttons = active.peaks
+      .map((i) =>
+        btn(i, axis[i] + " Hz<small>" + num(active.tl[i], 4) + " dB</small>"),
+      )
+      .join("");
   } else if (kind === "muffler") {
     list = [
       ["λ/4 估计|λ/4 estimate", active.ideal + " Hz"],
@@ -949,7 +1146,9 @@ function showProof() {
         '<b class="caution">' +
         t("峰高未收敛|Peak unresolved") +
         "</b>"
-      : t("基准复核通过|Benchmark verified")) +
+      : kind === "sbh"
+        ? t("功率已复核 · 离散峰|Power checked · sampled peaks")
+        : t("基准复核通过|Benchmark verified")) +
     "</div>" +
     pairList(list) +
     (buttons ? '<div class="results">' + buttons + "</div>" : "");
@@ -986,6 +1185,30 @@ function showReading() {
       ],
       ["V1", num(active.v[index][probe], 5) + " m/s"],
     ];
+  } else if (kind === "sbh") {
+    const [re, im] = volumePressure(active, part, index, probe);
+    subtitle = t("透射损失|Transmission loss");
+    main = num(active.tl[index], 5);
+    u = "dB";
+    list = [
+      [
+        volumeLabel(probe) + t(" · 幅值| · Amp"),
+        num(Math.hypot(re, im), 5) + " Pa",
+      ],
+      ["相位|Phase", num(degrees(re, im), 4) + "°"],
+      [t("壁面耗散|Wall loss"), pct(active.loss[index])],
+    ];
+    const metricName = $("metric").value;
+    if (metricName === "plain")
+      list.push(["无环支管|Plain", num(active.plainTL[index], 5) + " dB"]);
+    if (metricName === "compare")
+      list.push(["中网格|Medium", num(active.midTL[index], 5) + " dB"]);
+    if (metricName === "power")
+      list.push([
+        "反射 / 透射|Refl / Trans",
+        pct(active.reflected[index]) + " / " + pct(active.transmitted[index]),
+      ]);
+    if (!choice) list.push(["p(t)", num(sampleValue[probe], 4) + " Pa"]);
   } else if (kind === "muffler") {
     const [re, im] = active.p[index][probe];
     subtitle = t("透射损失|Transmission loss");
@@ -1052,7 +1275,7 @@ function showReading() {
     "<span>" +
     (kind === "impact"
       ? num(axis[index] * 1000, 4) + " ms"
-      : kind === "muffler"
+      : kind === "muffler" || kind === "sbh"
         ? axis[index] + " Hz"
         : (acoustic() ? "P" : "N") + (probe + 1)) +
     '</span><div class="highlight">' +
@@ -1207,6 +1430,31 @@ function construct() {
       sides(a, b);
       if ((i + 1) % active.n === 0) face(b);
     });
+  } else if (kind === "sbh") {
+    nodePositions.forEach((v, i) => point(...v, i));
+    for (const [ids, shade] of part.faces) face(ids, null, shade);
+    if (sectionMode !== "full") {
+      // Neutral cut faces depict solid annuli and never enter the pressure buffer.
+      const z = cutDepth / 1000,
+        outer = Math.sqrt(Math.max(0, active.radius ** 2 - z * z));
+      const x = active.length / 2;
+      active.bores.forEach((bore, i) => {
+        const inner = Math.sqrt(Math.max(0, bore ** 2 - z * z));
+        if (outer <= inner) return;
+        const y = -active.pitch * (i + 1);
+        for (const sign of [-1, 1]) {
+          const a = x + sign * inner,
+            b = x + sign * outer;
+          const ids = [
+            [a, y],
+            [b, y],
+            [b, y + active.thick],
+            [a, y + active.thick],
+          ].map(([px, py]) => point(px, py, z, [0, 0, 0]));
+          face(ids, "baffle");
+        }
+      });
+    }
   } else {
     nodePositions.forEach((v, i) => point(...v, i));
     active.triangles.forEach((ids) => face(ids));
@@ -1245,6 +1493,7 @@ function construct() {
 }
 function overlay(w, h, ratio, light) {
   const coats = {
+    baffle: light ? [0.27, 0.34, 0.42, 1] : [0.7, 0.76, 0.83, 1],
     shadow: [0.04, 0.12, 0.21, 0.26],
     shade: [0.07, 0.16, 0.26, 0.14],
     edge: [0.99, 1, 1, 0.16],
@@ -1360,6 +1609,86 @@ function overlay(w, h, ratio, light) {
           -74,
           "#e99442",
         );
+    } else if (kind === "sbh") {
+      if (!compact && !closeup && sectionMode !== "plane") {
+        const upstream = project([0, 0, 0.03, 0, 0, 0, 0]);
+        const downstream = project([0, active.length, 0.03, 0, 0, 0, 0]);
+        text(
+          upstream[0],
+          Math.max(72, upstream[1] - 64),
+          t("入射 →|Inlet →"),
+          muted,
+          "center",
+          true,
+        );
+        text(
+          downstream[0],
+          Math.max(72, downstream[1] - 64),
+          t("透射 →|Outlet →"),
+          muted,
+          "center",
+          true,
+        );
+      }
+      if (!compact && sectionMode !== "full" && Math.abs(cutDepth) < 32) {
+        for (const [id, dir] of [
+          [0, -1],
+          [active.bores.length - 1, 1],
+        ]) {
+          const r = Math.sqrt(active.radius ** 2 - (cutDepth / 1000) ** 2);
+          const [x, y] = project([
+            0,
+            active.length / 2 + dir * r,
+            -(id + 1) * active.pitch + active.thick / 2,
+            cutDepth / 1000,
+            0,
+            0,
+            0,
+          ]);
+          if (y < 74 || y > h - 72 || x < 132 || x > w - 132) continue;
+          const dy = dir === 1 ? -16 : 16;
+          line(x, y, x + 34 * dir, y + dy, muted);
+          line(x + 34 * dir, y + dy, x + 48 * dir, y + dy, muted);
+          text(
+            x + 54 * dir,
+            y + dy + 4,
+            "Ø" + num(active.bores[id] * 2000, 4) + " mm",
+            ink,
+            dir === 1 ? "left" : "right",
+            true,
+          );
+        }
+      }
+      const v = nodePositions[probe];
+      const reading = choice
+        ? Math.hypot(...volumePressure(active, part, index, probe))
+        : sampleValue[probe];
+      if (
+        !closeup ||
+        (nodePoint(probe)[1] < h - 62 && nodePoint(probe)[1] > 72)
+      )
+        tag(
+          probe,
+          volumeLabel(probe) + " · " + num(reading, 4) + " Pa",
+          v[1] < -0.01 ? 46 : -75,
+          accent,
+        );
+      if (!compact) {
+        const xyz = v.map((a) => num(a * 1000, 4)).join("  /  ");
+        text(
+          24,
+          h - 93,
+          volumeLabel(probe) +
+            "  ·  " +
+            t(
+              probe < active.xyz.length
+                ? "网格顶点|Mesh vertex"
+                : "剖面插值|Slice interpolation",
+            ),
+          accent,
+        );
+        text(24, h - 73, xyz + "  mm", muted);
+      }
     } else if (kind === "muffler") {
       if (!compact) {
         if (probe !== active.inlet) tag(active.inlet, t("入射 →|Inlet →"), -55);
@@ -1406,9 +1735,13 @@ function overlay(w, h, ratio, light) {
   const stamp = isMode()
     ? t("示意振幅 |Display ") + scale + (kind === "buckling" ? " mm" : " m")
     : acoustic()
-      ? kind === "muffler"
-        ? t("二维声场 · 拉伸示意|2D field · extruded")
-        : t("复声压 · 二维|Complex pressure · 2D")
+      ? kind === "sbh"
+        ? sectionMode === "full"
+          ? t("三维声场|3D pressure")
+          : "3D · Z = " + cutDepth + " mm"
+        : kind === "muffler"
+          ? t("二维声场 · 拉伸示意|2D field · extruded")
+          : t("复声压 · 二维|Complex pressure · 2D")
       : kind === "impact"
         ? t("真实比例 · ×1|True scale · ×1")
         : t("位移放大 |Displacement ×") + (en ? "" : "×") + scale;
@@ -1420,7 +1753,7 @@ function overlay(w, h, ratio, light) {
       ? $("levelText").textContent
       : (isMode() ? t("示意周期|Illustration") : $("levelText").textContent) +
           " · " +
-          (kind === "muffler" && choice
+          (acoustic() && choice
             ? "|p|"
             : Math.round(((angle / TAU) * 360 + 360) % 360) + "°"),
     muted,
@@ -1465,6 +1798,21 @@ function buildChart() {
       dyn().real.map((r) => 1000 * r[1]),
     );
   } else if (
+    kind === "sbh" &&
+    ["plain", "tl", "compare", "power"].includes(metricName)
+  ) {
+    if (metricName === "power") {
+      add(t("反射|Reflected"), active.reflected);
+      add(t("透射|Transmitted"), active.transmitted);
+      add(t("耗散|Wall loss"), active.loss);
+    } else {
+      add("SBH · TL · dB", active.tl);
+      if (metricName === "plain")
+        add(t("无环支管|Plain") + " · dB", active.plainTL);
+      if (metricName === "compare")
+        add(t("中网格|Medium") + " · dB", active.midTL);
+    }
+  } else if (
     kind === "muffler" &&
     ["tl", "compare", "power"].includes(metricName)
   ) {
@@ -1508,12 +1856,15 @@ function buildChart() {
         active.u.map((row) => 1000 * row[probe]),
       );
   } else {
-    const complex = acoustic()
-      ? active.p.map((row) => row[probe])
-      : dyn().real.map((row, i) => [
-          1000 * row[selectedPoint()],
-          1000 * dyn().imag[i][selectedPoint()],
-        ]);
+    const complex =
+      kind === "sbh"
+        ? axis.map((_, i) => volumePressure(active, part, i, probe))
+        : acoustic()
+          ? active.p.map((row) => row[probe])
+          : dyn().real.map((row, i) => [
+              1000 * row[selectedPoint()],
+              1000 * dyn().imag[i][selectedPoint()],
+            ]);
     if (metricName !== "p")
       add(
         acoustic() ? "|p| · Pa" : "|U| · mm · log",
@@ -1543,7 +1894,9 @@ function chart(dpr = window.devicePixelRatio) {
     h = c.clientHeight;
   if (!w || !h || !traces) return;
   const light = document.body.classList.contains("light");
-  const colors = light ? ["#007e76", "#bf5c22"] : ["#49d9c7", "#f3ad65"];
+  const colors = light
+    ? ["#007e76", "#bf5c22", "#6955bf"]
+    : ["#49d9c7", "#f3ad65", "#bda1ff"];
   const line = light ? "#dce6ee" : "#2b3a4a",
     fg = light ? "#415b78" : "#a4b8d0";
   const size = w < 475 ? 10 : 11;
@@ -1593,8 +1946,10 @@ function chart(dpr = window.devicePixelRatio) {
       if (
         (kind === "impact" &&
           ["gap", "force", "energy"].includes($("metric").value)) ||
-        (kind === "muffler" &&
-          ["tl", "power", "compare", "a", "both"].includes($("metric").value) &&
+        ((kind === "muffler" || kind === "sbh") &&
+          ["tl", "power", "compare", "plain", "a", "both"].includes(
+            $("metric").value,
+          ) &&
           !a.secondary)
       ) {
         lo = 0;
@@ -1636,7 +1991,7 @@ function chart(dpr = window.devicePixelRatio) {
     );
     const count = Math.min(
       axis.length - 1,
-      kind === "impact" || kind === "muffler"
+      kind === "impact" || kind === "muffler" || kind === "sbh"
         ? w < 500
           ? 3
           : 6
@@ -1683,6 +2038,21 @@ function chart(dpr = window.devicePixelRatio) {
       ctx.fillStyle = fg;
       ctx.fillText("λ/4 · " + active.ideal + " Hz", x + 6, top + 12);
       ctx.restore();
+    }
+    if (
+      kind === "sbh" &&
+      ["tl", "compare", "plain"].includes($("metric").value)
+    ) {
+      ctx.fillStyle = colors[0];
+      ctx.textAlign = "center";
+      for (const i of active.peaks) {
+        const x = xpos(i),
+          y = traces[0].y(i);
+        ctx.beginPath();
+        ctx.arc(x, y, 3, 0, TAU);
+        ctx.fill();
+        if (w > 530) ctx.fillText(axis[i] + " Hz", x, y - 10);
+      }
     }
     for (const [j, a] of traces.entries()) {
       ctx.strokeStyle = colors[j];
@@ -1787,7 +2157,7 @@ async function start() {
   if (!reply.ok) throw Error("Unavailable");
   book = await reply.json();
   document.body.classList.toggle("light", query.get("theme") === "light");
-  openStudy(
+  await openStudy(
     keyLabels().includes(query.get("case"))
       ? query.get("case")
       : keyLabels()[0],

@@ -440,3 +440,26 @@ footer select {
     font-size: 11px;
   }
 }
+
+#sectionPanel {
+  padding: 1px 0 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+#sectionPanel #cutDepth {
+  width: 57%;
+}
+#sectionPanel #depthLabel {
+  font-variant-numeric: tabular-nums;
+}
+body[data-ready="sbh"] #proof .results {
+  grid-template-columns: repeat(3, 1fr);
+}
+body[data-ready="sbh"] #proof .results button {
+  padding: 4px 2px;
+}
+@media (min-width: 981px) {
+  #tree button {
+    padding-block: 8px;
+  }
+}
