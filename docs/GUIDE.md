@@ -16,45 +16,11 @@
 | `builder` | build123d/OCCT parametric modeling: boxes-between, side holes, counter-bores, slot arrays, volume assertions, STEP+STL dual export | `export_stl` **silently fails on non-ASCII paths** (returns False, no file) — handled via ASCII temp + rename |
 | `panamesh` | **PanaParaMesher (LGPL)** parallel tetrahedral refinement: METIS partition + MS-MPI h-refinement → partitioned .inp, no merge step | ASCII-only workspace guard, ×8^n element-count check (±5%), plan/run/convert modes |
 
-## Demo
+## Examples
 
-The pipeline in order: **CAD → mesh → two FEA runs → 3D viewer**. Every step below is produced by cae-lanes.
-
-### 1. CAD — parametric model (`builder` lane)
-
-![3D CAD model](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/cad_3d/model_preview.png)
-
-The 3D model is parametric build123d geometry built with the `builder` lane. 中文：十字板框架整机，用 `builder` 车道的 build123d 参数化建模。More in [examples/cad_3d](https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/cad_3d/README.md).
-
-### 2. Mesh — gmsh coarse + PanaParaMesher refinement
-
-Gmsh → PanaParaMesher → MPI
-
-![Mesh refinement (coarse vs ×1)](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/mesh_refine/mesh_coarse_vs_refined.png)
-
-中文：先用 gmsh 出粗网格，再用的 PanaParaMesher 并行细化 1 级。
-
-### 3. FEA ① — COMSOL 2D thermoviscous acoustics
-
-![2D acoustic field](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/acoustic_2d/field_panel6_db.png)
-
-COMSOL 2D thermoviscous acoustics (`ThermoacousticsSinglePhysics`) on a duct cross-section: |p| field (dB re 1 Pa), h = 1.84 mm and 50 mm, at 700 / 900 / 1200 Hz. 中文：COMSOL 2D 热黏声学，管道截面的 |p| 场图。More in [examples/acoustic_2d](https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/acoustic_2d/README.md).
-
-### 4. FEA ② — Abaqus static (simplified bracket)
-
-![Abaqus bracket](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/abaqus_bracket/bracket_abaqus.png)
-
-Abaqus static check of the simplified bracket (B21 beam frame, 30 N lateral): U1max = 0.0723 mm, K ≈ 415 N/mm. 中文：Abaqus 静力，简化卡箍支架（B21 梁框架），横向 30 N。More in [examples/abaqus_bracket](https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/abaqus_bracket/README.md).
-
-### 4b. FEA ③ — MSC Nastran static (solid cantilever)
-
-[SOL 101 · BDF → F06 / OP2 / HDF5](../examples/nastran_cantilever/README.md)
-
-### 5. 3D viewer — the model on your phone
-
-![view3d viewer](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/cad_3d/view3d_viewer.jpg)
-
-Screenshot from the remote 3D viewer (`view3d`). 中文：远程 3D 查看器里的同一台模型。
+- [Explore static results in your browser](https://amano-tooko.github.io/cae-lanes/?case=beam&lang=en). Inspect CalculiX deflection, plate stress and mesh convergence.
+- [Local response viewer](viewer/responses.en.md) supports nine specific MSC Nastran, Abaqus/Explicit and COMSOL Pressure Acoustics studies. Generate results under your own license and link curves to geometry on loopback.
+- [SOL 101 solid cantilever](../examples/nastran_cantilever/README.md) covers BDF, F06, OP2 and HDF5.
 
 ## Quick start
 

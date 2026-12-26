@@ -4,12 +4,16 @@
 
 [Release Notes](release.md) · [宣传素材](media/)
 
-## 安装 0.6.0
+## 九个本机响应工况
+
+[在线查看工况导航](https://amano-tooko.github.io/cae-lanes/?guide=responses&lang=zh) · [九工况安装、求解与回放](responses.md)。下文介绍开源静力查看器。响应查看器使用单独的 `cae-lanes-response` 入口，仅读取自己生成并通过复核的标准算例。
+
+## 安装 0.7.0
 
 演示数据随 wheel 安装，任意工作目录均可启动。打开终端输出的回环网址。默认端口为 8765。
 
 ```powershell
-python -m pip install cae-lanes==0.6.0
+python -m pip install cae-lanes==0.7.0
 cae-lanes-viewer
 ```
 
@@ -25,7 +29,7 @@ cae-lanes-viewer
 ```powershell
 python -m cae_lanes.viewer
 # 需要开孔板建模时，在项目虚拟环境内安装
-python -m pip install "cae-lanes[plate]==0.6.0"
+python -m pip install "cae-lanes[plate]==0.7.0"
 # 若已有 Quest 源码、tests/lib.mjs、Node.js 和对应 npm 依赖，可改用
 python -m cae_lanes.viewer --quest "Quest源码目录"
 ```
@@ -72,4 +76,4 @@ python tools/viewer_browser.py chrome msedge software
 
 ## 范围
 
-目前读取本项目规定的单步 CalculiX C3D8I 与 CPS6 研究。没有通用 FRD、ODB、VTK 导入、任意单元库、体切片、真实瞬态或材料屈服判定。未输出的梁应力不可选。板为无厚度挤出的平面应力中面。极大显示倍率可能导致图形翻转或裁剪。桌面鼠标为主要输入，手机支持布局与单指拖动，未实现双指手势。离线版需保留全部同级脚本，浏览器禁用本地脚本或 WebGL 时请调整浏览器环境。
+基础静力页读取本项目规定的单步 CalculiX C3D8I 与 CPS6 研究。没有通用 FRD、ODB、VTK 导入、任意单元库、体切片、真实瞬态或材料屈服判定。未输出的梁应力不可选。板为无厚度挤出的平面应力中面。极大显示倍率可能导致图形翻转或裁剪。桌面鼠标为主要输入，手机支持布局与单指拖动，未实现双指手势。离线版需保留全部同级脚本，浏览器禁用本地脚本或 WebGL 时请调整浏览器环境。

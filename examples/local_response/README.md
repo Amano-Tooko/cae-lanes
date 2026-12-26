@@ -1,5 +1,7 @@
 # 本地响应查看器 · Local response viewer
 
+[0.7.0 安装包入口与九个工况](../../docs/viewer/responses.md) · [English setup](../../docs/viewer/responses.en.md)
+
 使用源码工作树中的标准算例和已授权的本机软件。常规查看器、MCP 和静态网站不会加载本模块的结果。所需 Python 包为 NumPy、Matplotlib 和 Pillow。需要支持 WebGL 2 的浏览器。
 
 [三维声学黑洞与无环支管对照](SBH.md)使用三维四面体网格，可单独运行。
@@ -18,7 +20,7 @@ python -m examples.local_response.serve --column ../column-run --dynamics ../dyn
 
 已生成结果时只运行最后一行。未使用 Abaqus 或 COMSOL 时，去掉对应求解命令和最后一行的可选参数。启动复核失败时检查原始输出，不能用别的工况补文件。按 Ctrl+C 停止。默认启动方式 `python -m cae_lanes.viewer` 不会开启响应路由。
 
-- [本地主页](http://127.0.0.1:8786/) 选“响应分析”。也可打开 [响应查看器](http://127.0.0.1:8786/response)。参数 `?case=buckling`、`modal`、`sweep`、`pulse`、`bar`、`duct`、`impact` 或 `muffler` 选择算例。`&lang=en` 启用英文，`&theme=light` 启用浅色。
+- [本地主页](http://127.0.0.1:8786/) 选“响应分析”。也可打开 [响应查看器](http://127.0.0.1:8786/response)。参数 `?case=buckling`、`modal`、`sweep`、`pulse`、`bar`、`duct`、`impact`、`muffler` 或 `sbh` 选择算例。`&lang=en` 启用英文，`&theme=light` 启用浅色。
 - 旋转、平移、滚轮缩放及点击节点沿用已有 WebGL 渲染器。切换屈曲网格或振型用上方按钮。频带或时间轴支持点击、连续拖动、方向键和滑块。切换直接法与模态法保留同一采样点。空格播放或暂停。PNG 和当前曲线 CSV 在浏览器中生成。
 - 工况复核在启动时执行。浏览器只接收经筛选的数值快照，结果接口要求回环地址、同源 POST 及专用请求头。没有云端上传或远程求解。回环服务不提供多用户隔离，请只在受信任的本机运行。请自行保管本地浏览器导出及截图。
 

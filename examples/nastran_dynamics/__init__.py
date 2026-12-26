@@ -1,0 +1,1 @@
+"""Two-mass dynamics benchmark."""

@@ -181,6 +181,7 @@ $("edit").onclick = () => {
 };
 
 if (responseAvailable) {
+  $("responseGuide").hidden = true;
   const link = document.createElement("button");
   link.dataset.t = "响应分析 ↗|Responses ↗";
   link.textContent = t(link.dataset.t);

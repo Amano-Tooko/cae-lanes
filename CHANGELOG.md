@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0
+
+- Explore the two open CalculiX benchmarks on [Pages](https://amano-tooko.github.io/cae-lanes/?case=plate&lang=en). The [interactive guide](https://amano-tooko.github.io/cae-lanes/?guide=responses&lang=en) explains nine additional local studies without loading solver results.
+- Install `cae-lanes[responses]` and run `cae-lanes-response` to check and inspect your own benchmark outputs on loopback. The source entry point remains available. Solver installations, licenses and commercial results are excluded.
+- Compare buckling modes, normal modes, direct and modal dynamics, explicit vibration, two-rod contact and three acoustic benchmarks. Inspect complex pressure on tetrahedral sections and transmission loss at sampled frequencies. Peak frequencies and heights have not strictly converged.
+- Retain 29 MCP tools and a dependency-free base installation. The viewer now includes bilingual feedback and GitHub links. Only the public Pages site requests the anonymous star count.
+- Remove historical project illustrations and commercial results from the release tree.
+
 ## 0.6.0
 
 - Explore precomputed CalculiX fields in the [live viewer](https://amano-tooko.github.io/cae-lanes/) or run `cae-lanes-viewer` offline. Both studies ship in the wheel.

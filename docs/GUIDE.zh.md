@@ -18,41 +18,9 @@
 
 ## 示例
 
-流水线顺序：**建模 → 画网格 → 两个有限元分析 → 3D 查看器**。下面每一步都是 cae-lanes 产出的。
-
-### 1. 建模 — 参数化 CAD（`builder` 车道）
-
-![3D 模型](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/cad_3d/model_preview.png)
-
-十字板框架整机，用 `builder` 车道的 build123d 参数化建模。详见 [examples/cad_3d](https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/cad_3d/README.md)。
-
-### 2. 画网格 — gmsh 粗网格 + PanaParaMesher 细化
-
-Gmsh → PanaParaMesher → MPI
-
-![Mesh refinement (coarse vs ×1)](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/mesh_refine/mesh_coarse_vs_refined.png)
-
-### 3. 有限元分析 ① — COMSOL 2D 热黏声学
-
-![2D 声学场](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/acoustic_2d/field_panel6_db.png)
-
-COMSOL 2D 热黏声学（`ThermoacousticsSinglePhysics`）算管道截面：|p| 场（dB re 1 Pa），h = 1.84 mm 与 50 mm，700 / 900 / 1200 Hz。详见 [examples/acoustic_2d](https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/acoustic_2d/README.md)。
-
-### 4. 有限元分析 ② — Abaqus 静力（简化支架）
-
-![Abaqus 支架](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/abaqus_bracket/bracket_abaqus.png)
-
-Abaqus 静力校核（B21 梁框架，横向 30 N）：U1max = 0.0723 mm，K ≈ 415 N/mm。详见 [examples/abaqus_bracket](https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/abaqus_bracket/README.md)。
-
-### 4b. 有限元分析 ③ — MSC Nastran 静力（实体悬臂梁）
-
-[SOL 101 · BDF → F06 / OP2 / HDF5](../examples/nastran_cantilever/README.md)
-
-### 5. 3D 查看器 — 手机上转着看
-
-![view3d viewer](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/examples/cad_3d/view3d_viewer.jpg)
-
-远程 3D 查看器（`view3d`）里的同一台模型。
+- [浏览器静力演示](https://amano-tooko.github.io/cae-lanes/?case=beam&lang=zh)可直接查看 CalculiX 梁挠度、开孔板应力及网格收敛。
+- [本机响应查看器](viewer/responses.md)支持 MSC Nastran、Abaqus/Explicit 和 COMSOL 压力声学的九个指定工况。持证求解后，在本机复核并联动查看曲线与模型。
+- [SOL 101 实体悬臂梁](../examples/nastran_cantilever/README.md)介绍 BDF、F06、OP2 与 HDF5。
 
 ## 快速开始
 

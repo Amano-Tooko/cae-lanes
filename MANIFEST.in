@@ -1,2 +1,6 @@
 include DEPENDENCIES.md server.json README.zh.md
 prune tests
+include CHANGELOG.md docs/viewer/responses.md docs/viewer/responses.en.md
+include examples/nastran_buckling/README.md examples/nastran_dynamics/README.md
+include examples/local_response/README.md examples/local_response/SBH.md examples/local_response/IMPACT_AND_MUFFLER.md
+global-exclude *.odb *.op2 *.f06 *.mph *.log *.sta *.h5 *.class *.pyc

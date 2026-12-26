@@ -1,0 +1,1 @@
+"""Pinned column benchmark."""

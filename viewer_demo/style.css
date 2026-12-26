@@ -738,3 +738,39 @@ fieldset {
 @media (max-width: 359px) {
   #bar { min-height: 56px; }
 }
+
+#studies #responseGuide {
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 4px 0;
+}
+#responseGuide:hover { text-decoration: underline; text-underline-offset: 4px; }
+#capabilities h2 { margin: 0 36px 6px 0; font-size: 19px; }
+#capabilities > p { color: var(--muted); margin: 0 0 15px; }
+#studyOptions { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+#studyOptions button { text-align: left; padding: 9px 10px; font-weight: 600; white-space: normal; }
+#capabilities small { display: block; font: 11px/1.6 Consolas, monospace; color: var(--muted); }
+#studyOptions button[aria-pressed=true] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+#studyInfo { margin: 14px 0; border-top: 1px solid var(--line); }
+#studyInfo p { min-height: 3.1em; }
+#studyInfo pre { margin: 4px 0; padding: 9px; background: var(--bg); font-size: 12px; user-select: all; }
+#capabilities a { color: var(--accent); font-weight: 600; text-underline-offset: 3px; }
+@media (max-width: 1460px) { #hint { display: none; } }
+@media (max-width: 1060px) { #install { display: none; } }
+@media (min-width:761px) and (max-width:990px) {
+  #studies .shortName { display: inline; }
+  #studies .shortName ~ span { display: none; }
+}
+@media (max-width: 760px) { #studies #responseGuide { order: 1; } }
+@media (max-width: 520px) {
+  dialog:has(#capabilities) { padding: 14px; }
+  #studyOptions button { font-size: 11px; padding: 6px 4px; }
+  #capabilities small { font-size: 10px; }
+  #capabilities h2 { font-size: 16px; }
+  #studyInfo p { min-height: 4.65em; }
+}

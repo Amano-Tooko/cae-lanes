@@ -18,22 +18,16 @@ def main():
                     "git",
                     "ls-files",
                     "-z",
-                    "cae_lanes",
-                    "pyproject.toml",
-                    "LICENSE",
-                    "README.md",
+                    "cae_lanes", "viewer_demo", "examples/local_response",
+                    "examples/nastran_buckling", "examples/nastran_dynamics",
+                    "pyproject.toml", "MANIFEST.in", "server.json", "DEPENDENCIES.md",
+                    "LICENSE", "README.md", "README.zh.md",
                 ]
             )
             .decode()
             .split("\0")
         )
-        files = [Path(p) for p in paths if p and not p.startswith("cae_lanes/viewer/")]
-        files += (
-            list(Path("cae_lanes/viewer").glob("*.py"))
-            + list(Path("cae_lanes/viewer").glob("*.mjs"))
-            + list(Path("cae_lanes/viewer/web").glob("*"))
-            + list(Path("viewer_demo").glob("*.js"))
-        )
+        files = [Path(p) for p in paths if p]
         for f in files:
             (src / f).parent.mkdir(exist_ok=True, parents=True)
             shutil.copyfile(f, src / f)
@@ -58,11 +52,14 @@ def main():
             ".",
             cwd=src,
         )
-        wheel = next(out.glob("cae_lanes-0.6.0-*.whl"))
+        version = json.loads((src / "server.json").read_text())["version"]
+        wheel, = out.glob(f"cae_lanes-{version}-*.whl")
         with zipfile.ZipFile(wheel) as z:
             assert (
                 sum(n.startswith("cae_lanes/viewer/demo/") for n in z.namelist()) == 22
             )
+            assert "cae_lanes/viewer/response/volume.js" in z.namelist()
+            assert "cae_lanes/local_response/Branch3D.java" in z.namelist()
             assert not any(n.startswith("tools/") for n in z.namelist())
         run("install", "--no-index", "--no-deps", "--force-reinstall", str(wheel))
         cli = python.with_name(

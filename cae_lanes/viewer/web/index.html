@@ -12,7 +12,7 @@
     <meta property="og:image" content="https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/docs/viewer/plate.png">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <link rel="stylesheet" href="style.css?v=0.6.0-support1" />
+    <link rel="stylesheet" href="style.css?v=0.7.0" />
   </head>
   <body>
     <header>
@@ -87,6 +87,7 @@ SOFTWARE.
         ><span data-t="开孔板 · 应力与加密|Plate · Stress & refinement"></span>
       </button>
       <button id="tour" data-t="▷ 自动演示|▷ Guided tour"></button>
+      <a id="responseGuide" href="?guide=responses" aria-haspopup="dialog" data-t="本机响应 · 9|Local studies · 9"></a>
       <span
         id="hint"
         data-t="拖动模型旋转，点击网格查值，拖动下方滑块比较网格|Drag to rotate · Pick a face · Scrub levels below"
@@ -104,7 +105,7 @@ SOFTWARE.
           <label><input id="record" type="checkbox"><span data-t="录屏模式 · 隐藏提示|Recording · Hide prompts"></span></label>
         </div>
       </details>
-      <a href="https://pypi.org/project/cae-lanes/" target="_blank" rel="noreferrer" data-t="本地安装 ↗|Install ↗"></a>
+      <a id="install" href="https://pypi.org/project/cae-lanes/" target="_blank" rel="noreferrer" data-t="本地安装 ↗|Install ↗"></a>
       <a
         id="guide"
         href="https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/viewer/README.md"
@@ -242,8 +243,8 @@ SOFTWARE.
       <button id="close">×</button>
       <div id="detail"></div>
     </dialog>
-    <script src="catalog.js?v=0.6.0"></script>
-    <script src="render.js?v=0.6.0"></script>
-    <script src="app.js?v=0.6.0-support1"></script>
+    <script src="catalog.js?v=0.7.0"></script>
+    <script src="render.js?v=0.7.0"></script>
+    <script src="app.js?v=0.7.0"></script>
   </body>
 </html>

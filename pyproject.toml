@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cae-lanes"
-version = "0.6.0"
+version = "0.7.0"
 description = "Engineering simulation, numerical verification and interactive 3D results for AI agents with Python and MCP"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -25,6 +25,7 @@ Repository = "https://github.com/Amano-Tooko/cae-lanes"
 Issues = "https://github.com/Amano-Tooko/cae-lanes/issues"
 
 [project.scripts]
+cae-lanes-response = "cae_lanes.local_response.serve:main"
 cae-lanes-viewer = "cae_lanes.viewer.__main__:main"
 cae-lanes-mcp = "cae_lanes.mcp_server:main"
 cae-lanes-doctor = "cae_lanes.config:doctor_main"
@@ -36,6 +37,7 @@ cae-lanes-calculix = "cae_lanes.calculix:main"
 cae-lanes-plate = "cae_lanes.plate:main"
 
 [project.optional-dependencies]
+responses = ["numpy>=1.23", "matplotlib>=3.6", "Pillow>=9"]
 plate = ["build123d>=0.9; python_version >= '3.10' and python_version < '3.15'", "gmsh>=4.12", "matplotlib>=3.6"]
 calculix = ["matplotlib>=3.6"]
 # Optional extras — install only what you need (the base install stays dependency-free).
@@ -44,13 +46,23 @@ cad = ["build123d>=0.9; python_version >= '3.10' and python_version < '3.15'"]  
 creo = ["creopyson"]                  # creo lane (creoson/creopyson)
 nastran = ["pyNastran; python_version < '3.13'", "h5py"]  # nastran lane: OP2 reader + HDF5 frames (PyPI pyNastran pins numpy<2; on 3.13+ point CAE_PYNASTRAN_SRC at pyNastran source)
 diagrams = ["pymupdf", "playwright"]  # tikz_flow PNG export (pymupdf) + render_mermaid (playwright)
-all = ["gmsh>=4.12", "matplotlib>=3.6", "build123d>=0.9; python_version >= '3.10' and python_version < '3.15'", "creopyson", "pyNastran; python_version < '3.13'", "h5py", "pymupdf", "playwright"]
+all = ["numpy>=1.23", "Pillow>=9", "gmsh>=4.12", "matplotlib>=3.6", "build123d>=0.9; python_version >= '3.10' and python_version < '3.15'", "creopyson", "pyNastran; python_version < '3.13'", "h5py", "pymupdf", "playwright"]
 
 [tool.setuptools]
-packages = ["cae_lanes", "cae_lanes.viewer", "cae_lanes.viewer.demo"]
-package-dir = {"cae_lanes.viewer.demo" = "viewer_demo"}
+packages = [
+    "cae_lanes", "cae_lanes.viewer", "cae_lanes.viewer.demo",
+    "cae_lanes.local_response", "cae_lanes.nastran_buckling", "cae_lanes.nastran_dynamics",
+]
+include-package-data = false
+
+[tool.setuptools.package-dir]
+"cae_lanes.viewer.demo" = "viewer_demo"
+"cae_lanes.local_response" = "examples/local_response"
+"cae_lanes.nastran_buckling" = "examples/nastran_buckling"
+"cae_lanes.nastran_dynamics" = "examples/nastran_dynamics"
 
 [tool.setuptools.package-data]
-"cae_lanes.viewer.demo" = ["catalog.js","beam*.js","plate*.js","linear0.js","nl0.js"]
-cae_lanes = ["assets/*"]
-"cae_lanes.viewer" = ["web/*", "response/*", "quest.mjs"]
+"cae_lanes.local_response" = ["Branch3D.java"]
+"cae_lanes.viewer.demo" = ["catalog.js", "beam[0-4].js", "plate[0-6].js", "plate[0-6]ip.js", "linear0.js", "nl0.js"]
+cae_lanes = ["assets/mermaid-LICENSE.txt", "assets/mermaid.min.js"]
+"cae_lanes.viewer" = ["web/*.js", "web/style.css", "web/index.html", "web/icon.svg", "response/response.js", "response/volume.js", "response/response.css", "quest.mjs"]

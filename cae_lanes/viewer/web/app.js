@@ -61,7 +61,7 @@ function load(k) {
   entry.promise = new Promise((resolve, reject) => {
     Object.assign(entry, { resolve, reject });
     script.onerror = () => reject(Error(k));
-    script.src = k + ".js?v=0.6.0";
+    script.src = k + ".js?v=0.7.0";
   }).finally(() => {
     script.remove();
     pending.delete(k);
@@ -74,6 +74,7 @@ const isStudy = () => rows.length > 1,
   unit = () => (field < 4 ? "mm" : "MPa"),
   key = () => nameKey + index;
 function labels() {
+  $("responseGuide").href = "?guide=responses&lang=" + (en ? "en" : "zh");
   community.translate();
   document.documentElement.lang = en ? "en" : "zh";
   document
@@ -1345,3 +1346,52 @@ const community = (() => {
 en = query.get("lang")==="en";
 const entry = new Map([["beam","beam"],["plate","plate"],["nonlinear","nl"],["linear","linear"]]);
 switchCase(entry.get(query.get("case")) || "beam");
+
+// Public capability guide. All labels and commands are fixed, never fetched.
+function responseGuide() {
+  const structural = "--column ../column-run --dynamics ../dyn-run";
+  const rows = [
+    ["SOL 105", "线性屈曲|Buckling", structural,
+      "切换屈曲振型与网格，对照 Euler 临界力。线性特征值不能预测真实崩塌。|Switch modes and meshes. Compare the linear critical load with Euler’s estimate. Physical collapse requires a separate analysis."],
+    ["SOL 103", "固有振型|Normal modes", structural,
+      "比较双自由度系统的固有频率与振型。归一化振幅仅用于演示。|Compare two natural frequencies and mode shapes. Animation uses normalized amplitudes."],
+    ["SOL 108 / 111", "谐波响应|Harmonic", structural,
+      "在复位移曲线上选频，对照直接法与模态法的幅值、相位和共振峰。|Pick a frequency and compare amplitude, phase and resonance peaks from direct and modal solutions."],
+    ["SOL 109 / 112", "瞬态响应|Transient", structural,
+      "拖动冲击响应时程，对照直接法和模态法，检查衰减率。|Scrub the impulse response and check the decay rate against direct and modal solutions."],
+    ["Explicit · U₁", "显式振动|Axial vibration", "--explicit ../explicit-run",
+      "查看固定端杆的轴向振动，比较位移、速度和能量。|Replay axial motion of a fixed-free rod and inspect displacement, velocity and energy."],
+    ["Explicit · F", "接触碰撞|Rod impact", "--impact ../impact-run",
+      "定位两杆的接触与分离，检查接触力、冲量与动量。|Locate first contact and separation. Compare force impulse with momentum transfer."],
+    ["2D · p", "直管声场|Straight duct", "--duct ../duct-run",
+      "沿直管查询复声压，以平面波解复核幅相。|Probe complex pressure along the duct and check it against the plane-wave solution."],
+    ["2D · TL", "支管消声器|Side branch", "--muffler ../muffler-run",
+      "在透射损失曲线上选频，检查声压与功率平衡。|Select a transmission-loss sample to inspect the pressure field and power balance."],
+    ["3D · TL", "声学黑洞|Sonic black hole", "--sbh ../sbh-run",
+      "剖切三维四面体声场，对照无环支管。离散峰位与峰高尚未严格收敛。|Slice the tetrahedral field and compare with an unbaffled branch. Peak frequencies and heights have not strictly converged."],
+  ];
+  modal(
+    '<div id="capabilities"><h2>' + t("本机响应分析|Local response studies") + '</h2><p>' +
+    t("此处仅提供操作指南。在线可回放梁与开孔板。下列工况需在本机持证求解，使用自己的结果。|Guide only. The live demo replays the beam and plate. Use licensed solvers locally to generate your own results for these studies.") +
+    '</p><div id="studyOptions">' + rows.map(([id, title], i) =>
+      '<button type="button" aria-controls="studyInfo" data-index="' + i + '"><small>' + id + '</small>' + t(title) + '</button>'
+    ).join("") + '</div><div id="studyInfo" aria-live="polite"></div>' +
+    '<a target="_blank" rel="noopener noreferrer" href="https://github.com/Amano-Tooko/cae-lanes/blob/v0.7.0/docs/viewer/' +
+    (en ? 'responses.en.md' : 'responses.md') + '">' + t("安装与复现步骤 ↗|Setup and reproduction guide ↗") + '</a></div>'
+  );
+  const choices = Array.from($("studyOptions").children);
+  function select(i) {
+    choices.forEach((e, j) => e.setAttribute("aria-pressed", String(i === j)));
+    $("studyInfo").innerHTML = '<p>' + t(rows[i][3]) + '</p><small>' +
+      t("已有本机结果时运行|Run with existing local results") +
+      '</small><pre>cae-lanes-response ' + rows[i][2] + '</pre>';
+  }
+  choices.forEach((e, i) => e.onclick = () => select(i));
+  select(8);
+}
+$("responseGuide").onclick = (event) => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  responseGuide();
+};
+if (query.get("guide") === "responses") responseGuide();

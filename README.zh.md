@@ -7,6 +7,7 @@
 <p align="center">
   <a href="https://amano-tooko.github.io/cae-lanes/?case=beam&lang=zh"><b>在线体验</b></a> ·
   <a href="#start">快速开始</a> ·
+  <a href="#responses">九个本机工况</a> ·
   <a href="#examples">标准算例</a> ·
   <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/MCP-CLIENTS.md">MCP 接入</a> ·
   <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/viewer/README.md">使用文档</a>
@@ -40,6 +41,27 @@
 <tr><td width="50%" valign="top"><strong>1 N 悬臂梁</strong><br><a href="https://amano-tooko.github.io/cae-lanes/?case=beam&lang=zh"><img width="100%" alt="1 N 悬臂梁" src="https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/docs/viewer/beam.png"></a><br>梁端会弯曲多少？端面平均竖向位移为 <b>−1.901859 mm</b>。<br><a href="https://amano-tooko.github.io/cae-lanes/?case=beam&lang=zh">在线操作</a> · <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/calculix_cantilever/README.md">本地复现</a></td><td width="50%" valign="top"><strong>中心开孔板</strong><br><a href="https://amano-tooko.github.io/cae-lanes/?case=plate&lang=zh"><img width="100%" alt="中心开孔板" src="https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/docs/viewer/plate.png"></a><br>应力在哪里集中？孔顶 S11 达 <b>31.594 MPa</b>。<br><a href="https://amano-tooko.github.io/cae-lanes/?case=plate&lang=zh">在线操作</a> · <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/plate_hole/README.md">本地复现</a></td></tr>
 </table>
 
+<a id="responses"></a>
+## 九个本机响应工况
+
+[交互查看九个工况的用途与命令](https://amano-tooko.github.io/cae-lanes/?guide=responses&lang=zh) · [准备结果与启动](https://github.com/Amano-Tooko/cae-lanes/blob/v0.7.0/docs/viewer/responses.md)
+
+在线演示和基础安装可直接回放悬臂梁、开孔板。九个响应工况需要用对应的本机授权软件生成标准算例结果。公开包提供模板和复核代码，不含商业求解结果或许可证。
+
+| 本机工具 | 工况 | 可核查内容 |
+|---|---|---|
+| MSC Nastran | ① SOL 105 屈曲　② SOL 103 固有振型 | 欧拉临界力、网格细化、归一化振型 |
+| MSC Nastran | ③ SOL 108/111 频响　④ SOL 109/112 瞬态 | 对照直接法与模态法，选频看幅相，拖动时程看衰减 |
+| Abaqus/Explicit | ⑤ 杆的轴向振动　⑥ 双杆接触碰撞 | 帧位移、能量、接触力与冲量 |
+| COMSOL 压力声学 | ⑦ 直管　⑧ 二维支管　⑨ 三维声学黑洞支管 | 查询声压，联动透射损失与三维剖切，比较无环支管 |
+
+已有三维支管结果时，可在其同级目录运行以下命令。打开终端打印的地址并选择“响应分析”。频率扫描只给出离散峰，**峰位与峰高尚未严格收敛**。
+
+~~~bash
+python -m pip install "cae-lanes[responses]==0.7.0"
+cae-lanes-response --sbh ./sbh-run --port 8786
+~~~
+
 <a id="start"></a>
 ## 快速开始
 
@@ -48,7 +70,7 @@
 **2 · 安装本地查看器**
 
 ~~~bash
-python -m pip install cae-lanes
+python -m pip install cae-lanes==0.7.0
 cae-lanes-viewer
 ~~~
 
@@ -61,7 +83,7 @@ cae-lanes-viewer
 ~~~bash
 # Ubuntu / WSL Ubuntu
 sudo apt-get install -y calculix-ccx libglu1-mesa libxft2 libxrender1 libxcursor1 libxinerama1 libsm6
-python -m pip install "cae-lanes[plate]==0.6.0"
+python -m pip install "cae-lanes[plate]==0.7.0"
 python -m cae_lanes.calculix study --load 1 --out demo_out/beam
 python -m cae_lanes.calculix check --out demo_out/beam
 python -m cae_lanes.plate study --levels 7 --out demo_out/hole

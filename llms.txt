@@ -4,6 +4,7 @@
 
 ## Install
 - Live viewer: https://amano-tooko.github.io/cae-lanes/ (precomputed CalculiX fields)
+- Nine local response studies: `pip install "cae-lanes[responses]"`, then `cae-lanes-response --help`. Use licensed local benchmark results. See https://github.com/Amano-Tooko/cae-lanes/blob/v0.7.0/docs/viewer/responses.en.md
 - Local interactive viewer: `cae-lanes-viewer` (loopback only)
 - `pip install cae-lanes`
 - MCP config: {"mcpServers":{"cae-lanes":{"command":"cae-lanes-mcp"}}}

@@ -24,3 +24,14 @@ build/
 examples/nastran_cantilever/beam_deform.gif
 examples/nastran_cantilever/f06_excerpt.txt
 examples/nastran_cantilever/result_summary.json
+
+# Keep licensed runs outside the repository.
+*.f06
+*.mph
+*.mph.*
+*.h5
+*.simdir/
+**/fields.json
+**/volume.txt
+**/solve.log
+**/run.json

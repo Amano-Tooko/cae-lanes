@@ -7,6 +7,7 @@
 <p align="center">
   <a href="https://amano-tooko.github.io/cae-lanes/?case=beam&lang=en"><b>Live Demo</b></a> ·
   <a href="#start">Quick Start</a> ·
+  <a href="#responses">9 local studies</a> ·
   <a href="#examples">Examples</a> ·
   <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/MCP-CLIENTS.md">MCP Setup</a> ·
   <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/viewer/README.en.md">Documentation</a>
@@ -40,6 +41,27 @@ Drag to rotate, click a face to probe it, or move the mesh slider. Guided tour w
 <tr><td width="50%" valign="top"><strong>Cantilever under 1 N</strong><br><a href="https://amano-tooko.github.io/cae-lanes/?case=beam&lang=en"><img width="100%" alt="Cantilever under 1 N" src="https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/docs/viewer/beam.png"></a><br>How far does the tip bend? Mean vertical displacement reaches <b>−1.901859 mm</b>.<br><a href="https://amano-tooko.github.io/cae-lanes/?case=beam&lang=en">Explore in 3D</a> · <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/calculix_cantilever/README.en.md">Reproduce locally</a></td><td width="50%" valign="top"><strong>Plate with a circular hole</strong><br><a href="https://amano-tooko.github.io/cae-lanes/?case=plate&lang=en"><img width="100%" alt="Plate with a circular hole" src="https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/docs/viewer/plate.png"></a><br>Where does stress concentrate? S11 reaches <b>31.594 MPa</b> at the crown.<br><a href="https://amano-tooko.github.io/cae-lanes/?case=plate&lang=en">Explore in 3D</a> · <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/examples/plate_hole/README.en.md">Reproduce locally</a></td></tr>
 </table>
 
+<a id="responses"></a>
+## Nine local response studies
+
+[Explore the interactive study guide](https://amano-tooko.github.io/cae-lanes/?guide=responses&lang=en) · [Generate results and launch the viewer](https://github.com/Amano-Tooko/cae-lanes/blob/v0.7.0/docs/viewer/responses.en.md)
+
+The beam and plate are ready to explore on Pages and in the base install. For the nine studies below, generate benchmark outputs with licensed local software. The package supplies templates and checks. Commercial results and licenses stay outside the distribution.
+
+| Local solver | Studies | What to inspect |
+|---|---|---|
+| MSC Nastran | ① SOL 105 buckling · ② SOL 103 normal modes | Euler critical load, mesh levels and normalized eigenvectors |
+| MSC Nastran | ③ SOL 108/111 frequency response · ④ SOL 109/112 transient | Compare direct and modal results, pick a frequency or scrub the decay history |
+| Abaqus/Explicit | ⑤ Axial vibration · ⑥ Two-rod contact | Frame displacements, energy, force and impulse |
+| COMSOL Pressure Acoustics | ⑦ Straight duct · ⑧ 2D side branch · ⑨ 3D sonic black hole | Probe pressure, link sections to transmission loss and compare an unbaffled branch |
+
+With an existing 3D branch study, run the following from its parent directory. Open the printed URL and choose **Responses**. The scan identifies discrete peaks. **Peak frequencies and heights have not strictly converged.**
+
+~~~bash
+python -m pip install "cae-lanes[responses]==0.7.0"
+cae-lanes-response --sbh ./sbh-run --port 8786
+~~~
+
 <a id="start"></a>
 ## Quick start
 
@@ -48,7 +70,7 @@ Drag to rotate, click a face to probe it, or move the mesh slider. Guided tour w
 **2 · Install the local viewer**
 
 ~~~bash
-python -m pip install cae-lanes
+python -m pip install cae-lanes==0.7.0
 cae-lanes-viewer
 ~~~
 
@@ -61,7 +83,7 @@ Use Python 3.12 in a fresh environment. Install CalculiX (ccx) separately. The p
 ~~~bash
 # Ubuntu / WSL Ubuntu
 sudo apt-get install -y calculix-ccx libglu1-mesa libxft2 libxrender1 libxcursor1 libxinerama1 libsm6
-python -m pip install "cae-lanes[plate]==0.6.0"
+python -m pip install "cae-lanes[plate]==0.7.0"
 python -m cae_lanes.calculix study --load 1 --out demo_out/beam
 python -m cae_lanes.calculix check --out demo_out/beam
 python -m cae_lanes.plate study --levels 7 --out demo_out/hole

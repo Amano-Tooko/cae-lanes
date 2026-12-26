@@ -3,13 +3,13 @@ import argparse
 import json
 import math
 import re
+from importlib.util import find_spec
 from pathlib import Path
 
-import numpy as np
-
 from cae_lanes.viewer.__main__ import main as viewer
-from examples.nastran_buckling import column
-from examples.nastran_dynamics import study
+
+from ..nastran_buckling import column
+from ..nastran_dynamics import study
 from .templates import BAR_N, FREQ, H, L, LOSS, PERIOD, RHO, SPEED, bar
 
 
@@ -19,6 +19,8 @@ def require(ok, reason):
 
 
 def nastran(column_root, dynamics_root):
+    import numpy as np
+
     # The study readers verify source decks, log status, tables and convergence.
     report = column.study(column_root)
     for row in report["levels"]:
@@ -38,6 +40,8 @@ def nastran(column_root, dynamics_root):
 
 
 def acoustic(root):
+    import numpy as np
+
     from cae_lanes.comsol import read_comsol_csv
     from matplotlib.tri import Triangulation
 
@@ -76,6 +80,8 @@ def acoustic(root):
 
 
 def explicit(root):
+    import numpy as np
+
     def sample(n):
         folder = root / f"bar{n}"
         require((folder/"bar.inp").read_text(encoding="ascii") == bar(n), "Bar deck mismatch")
@@ -125,18 +131,34 @@ def explicit(root):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--column", type=Path)
-    parser.add_argument("--dynamics", type=Path)
-    parser.add_argument("--explicit", type=Path)
-    parser.add_argument("--duct", type=Path)
-    parser.add_argument("--impact", type=Path)
-    parser.add_argument("--muffler", type=Path)
-    parser.add_argument("--sbh", type=Path)
+    parser.add_argument("--port", type=int, default=8786, help="Loopback port (default 8786)")
+    parser.add_argument("--column", type=Path, help="SOL 105 study, paired with --dynamics")
+    parser.add_argument("--dynamics", type=Path, help="SOL 103, 108/111 and 109/112 study")
+    parser.add_argument("--explicit", type=Path, help="Axial vibration")
+    parser.add_argument("--duct", type=Path, help="Plane wave in a straight duct")
+    parser.add_argument("--impact", type=Path, help="Rod contact")
+    parser.add_argument("--muffler", type=Path, help="2D side branch")
+    parser.add_argument("--sbh", type=Path, help="3D sonic black hole branch")
     args, rest = parser.parse_known_args()
     if bool(args.column) != bool(args.dynamics):
         parser.error("Provide both --column and --dynamics for Nastran")
     if not any((args.column, args.explicit, args.duct, args.impact, args.muffler, args.sbh)):
         parser.error("Provide at least one local result folder")
+    if not 0 <= args.port <= 65535:
+        parser.error("Invalid loopback port")
+    for path in (args.column, args.dynamics, args.explicit, args.duct, args.impact, args.muffler, args.sbh):
+        if path is not None and not path.is_dir():
+            parser.error(f"Missing local result directory: {path}")
+    if not find_spec("numpy") or ((args.duct or args.muffler) and not find_spec("matplotlib")):
+        parser.error('Install response dependencies with python -m pip install "cae-lanes[responses]"')
+    try:
+        payload = load_results(args)
+    except (ValueError, OSError, KeyError, IndexError, RuntimeError, TypeError, ArithmeticError) as exc:
+        parser.error(f"Local result check failed: {exc}")
+    viewer(["--port", str(args.port), *rest], responses=payload)
+
+
+def load_results(args):
     payload = nastran(args.column, args.dynamics) if args.column else {}
     if args.explicit:
         payload["bar"] = explicit(args.explicit)
@@ -151,7 +173,7 @@ def main():
     if args.sbh:
         from .sbh import verify
         payload["sbh"] = verify(args.sbh)
-    viewer(rest, responses=payload)
+    return payload
 
 
 if __name__ == "__main__":
