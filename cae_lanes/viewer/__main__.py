@@ -1,6 +1,7 @@
 """Explicit loopback entry point. Only fixed assets and numeric studies are accepted."""
 
 import argparse
+import gzip
 import json
 import mimetypes
 import os
@@ -9,6 +10,7 @@ import re
 import secrets
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -162,6 +164,15 @@ class Jobs:
             )
 
 
+class ViewerServer(ThreadingHTTPServer):
+    def server_bind(self):
+        # Windows SO_REUSEADDR can silently share another application's port.
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.allow_reuse_address = False
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 class Handler(BaseHTTPRequestHandler):
     def allowed(self):
         host = "127.0.0.1:" + str(self.server.server_port)
@@ -171,9 +182,11 @@ class Handler(BaseHTTPRequestHandler):
             and self.headers.get("Sec-Fetch-Site", "none") in ("same-origin", "none")
         )
 
-    def send(self, body, mime="application/json", code=200):
+    def send(self, body, mime="application/json", code=200, compressed=False):
         self.send_response(code)
         self.send_header("Content-Type", mime + "; charset=utf-8")
+        if compressed:
+            self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -244,6 +257,9 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Invalid length")
             data = json.loads(self.rfile.read(n))
             if self.path == "/response-data" and getattr(self.server, "responses", None) is not None:
+                packed = getattr(self.server, "packed_response", None)
+                if packed and "gzip" in self.headers.get("Accept-Encoding", "").split(", "):
+                    return self.send(packed, compressed=True)
                 return self.send(self.server.responses)
             if self.path == "/run":
                 result = self.server.jobs.start(data)
@@ -304,8 +320,11 @@ def main(argv=None, *, responses=None):
         not (args.quest / "tests/lib.mjs").is_file() or not shutil.which("node")
     ):
         parser.error("Quest source and Node.js required")
-    http = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    http = ViewerServer(("127.0.0.1", args.port), Handler)
     http.responses = dump(responses).encode() if responses is not None else None
+    if http.responses:
+        http.packed_response = gzip.compress(http.responses, compresslevel=2, mtime=0)
+        responses = None
     http.demo = args.demo.resolve()
     http.jobs = Jobs(args.jobs.resolve(), backend)
     print(f"http://127.0.0.1:{http.server_port}", flush=True)

@@ -2,7 +2,9 @@
 
 使用源码工作树中的标准算例和已授权的本机软件。常规查看器、MCP 和静态网站不会加载本模块的结果。所需 Python 包为 NumPy、Matplotlib 和 Pillow。需要支持 WebGL 2 的浏览器。
 
-从源码根目录运行。先参考 [SOL 105](../nastran_buckling/README.md) 和 [SOL 103、108、111、109、112](../nastran_dynamics/README.md) 准备两组结果。以下示例采用工作树以外的新目录，避免把商业软件数据纳入版本管理。COMSOL 批处理仅验证过 Windows 下可写的纯英文短路径。请用自己的独立输出目录替换命令中的示例目录。求解目录已存在时请换新路径。
+[接触碰撞与支管消声器的独立运行方法](IMPACT_AND_MUFFLER.md)不需要 Nastran 结果。
+
+从源码根目录运行。使用 Nastran 时，先参考 [SOL 105](../nastran_buckling/README.md) 和 [SOL 103、108、111、109、112](../nastran_dynamics/README.md) 准备两组结果。以下示例采用工作树以外的新目录，避免把商业软件数据纳入版本管理。COMSOL 批处理仅验证过 Windows 下可写的纯英文短路径。请用自己的独立输出目录替换命令中的示例目录。求解目录已存在时请换新路径。
 
 ```powershell
 python -m examples.nastran_buckling.column ../column-run --solve
@@ -14,7 +16,7 @@ python -m examples.local_response.serve --column ../column-run --dynamics ../dyn
 
 已生成结果时只运行最后一行。未使用 Abaqus 或 COMSOL 时，去掉对应求解命令和最后一行的可选参数。启动复核失败时检查原始输出，不能用别的工况补文件。按 Ctrl+C 停止。默认启动方式 `python -m cae_lanes.viewer` 不会开启响应路由。
 
-- [本地主页](http://127.0.0.1:8786/) 选“响应分析”。也可打开 [响应查看器](http://127.0.0.1:8786/response)。参数 `?case=buckling`、`modal`、`sweep`、`pulse`、`bar` 或 `duct` 选择算例。`&lang=en` 启用英文，`&theme=light` 启用浅色。
+- [本地主页](http://127.0.0.1:8786/) 选“响应分析”。也可打开 [响应查看器](http://127.0.0.1:8786/response)。参数 `?case=buckling`、`modal`、`sweep`、`pulse`、`bar`、`duct`、`impact` 或 `muffler` 选择算例。`&lang=en` 启用英文，`&theme=light` 启用浅色。
 - 旋转、平移、滚轮缩放及点击节点沿用已有 WebGL 渲染器。切换屈曲网格或振型用上方按钮。频带或时间轴支持点击、连续拖动、方向键和滑块。切换直接法与模态法保留同一采样点。空格播放或暂停。PNG 和当前曲线 CSV 在浏览器中生成。
 - 工况复核在启动时执行。浏览器只接收经筛选的数值快照，结果接口要求回环地址、同源 POST 及专用请求头。没有云端上传或远程求解。回环服务不提供多用户隔离，请只在受信任的本机运行。请自行保管本地浏览器导出及截图。
 
@@ -49,4 +51,4 @@ python tools/viewer_response_test.py --port 8786 --browser msedge --out ../edge-
 
 ## English quick guide
 
-Run the commands above from the repository root. The two Nastran folders are required. The Explicit and duct examples are optional. Only the solve commands need licensed software. Open the local response page and switch modes in the top strip. Click or drag the plot to select a sample. Space toggles playback. Cycle playback is illustrative. Time histories use the nearest actual frame. Colors and automatic magnification are display aids. The mechanical symbols represent a lumped system and the acoustic surface reconnects exported 2D samples. Keep all native reports, exports and screenshots on the local machine. This example does not import arbitrary production projects.
+Run the commands above from the repository root. The Nastran folders are required only as a pair for Nastran studies. [Rod impact and side-branch acoustics](IMPACT_AND_MUFFLER.md) also run independently. Only the solve commands need licensed software. Open the local response page and switch modes in the top strip. Click or drag the plot to select a sample. Space toggles playback. Cycle playback is illustrative. Time histories use the nearest actual frame. Colors and automatic magnification are display aids. The mechanical symbols represent a lumped system and the acoustic surface reconnects exported 2D samples. Keep all native reports, exports and screenshots on the local machine. This example does not import arbitrary production projects.

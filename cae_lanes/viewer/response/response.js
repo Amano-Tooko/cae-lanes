@@ -35,10 +35,20 @@ const names = {
     "Abaqus / Explicit",
     "M2 7h20v10H2zM7 7v10M12 7v10M17 7v10",
   ],
+  impact: [
+    "接触碰撞|Rod impact",
+    "Abaqus / Explicit",
+    "M1 8h8v8H1zM15 8h8v8h-8zM12 2v5m0 10v5M9 3l1 3m4 0 1-3",
+  ],
   duct: [
     "管道声场|Duct acoustics",
     "COMSOL · 2D",
     "M2 8v8M6 6v12M10 3v18M14 7v10M18 5v14M22 9v6",
+  ],
+  muffler: [
+    "支管消声器|Side branch",
+    "COMSOL · 2D",
+    "M2 5h20v6h-7v10H9V11H2zM5 8h4m6 0h4",
   ],
 };
 let book,
@@ -62,7 +72,9 @@ let playingFrame,
   sampleValue,
   unit;
 const isMode = () => ["buckling", "modal"].includes(kind);
-const isTime = () => ["pulse", "bar"].includes(kind);
+const isTime = () => ["pulse", "bar", "impact"].includes(kind);
+const acoustic = () => ["duct", "muffler"].includes(kind);
+const rods = () => ["bar", "impact"].includes(kind);
 const isMass = () => ["modal", "sweep", "pulse"].includes(kind);
 const dyn = () => book.series[job];
 const metric = () => book.metrics.responses[job];
@@ -79,7 +91,9 @@ const modeButton = (i, label, on) =>
   label +
   "</button>";
 const keyLabels = () =>
-  Object.keys(names).filter((k) => !["bar", "duct"].includes(k) || book[k]);
+  Object.keys(names).filter((k) =>
+    ["bar", "duct", "impact", "muffler"].includes(k) ? book[k] : book.column,
+  );
 const narrow = () => canvas.clientWidth < 550;
 const put = (id, text) => {
   $(id).textContent = text;
@@ -207,6 +221,7 @@ function shell() {
     $(id).onchange = () => draw();
   $("metric").onchange = () => {
     buildChart();
+    showReading();
     chart();
   };
   $("level").oninput = () => seek(+$("level").value);
@@ -227,7 +242,13 @@ function shell() {
   $("export").onchange = download;
   $("studies").onclick = (e) => {
     const btn = e.target.closest("[data-choice]");
-    if (btn) openStudy(kind, +btn.dataset.choice, level);
+    if (!btn) return;
+    if (kind === "impact" || kind === "muffler") {
+      choice = +btn.dataset.choice;
+      if (acoustic() && choice) pause();
+      labels();
+      update();
+    } else openStudy(kind, +btn.dataset.choice, level);
   };
   $("tree").onclick = (e) => {
     const btn = e.target.closest("[data-case]");
@@ -259,19 +280,22 @@ function labels() {
   $("case").value = kind;
   put(
     "solver",
-    (kind === "bar" || kind === "duct" ? "" : "MSC Nastran · ") +
+    (rods() || acoustic() ? "" : "MSC Nastran · ") +
       (job ? "SOL " + job.slice(1) : names[kind][1]),
   );
   document.querySelector("header small").textContent =
-    kind === "buckling"
-      ? "mm · N"
-      : kind === "duct"
-        ? "m · Pa · Hz"
-        : "m · kg · s";
-  put("status", t("● 本地结果 · 复核通过|● Local · Verified"));
+    kind === "buckling" ? "mm · N" : acoustic() ? "m · Pa · Hz" : "m · kg · s";
+  put(
+    "status",
+    t(
+      kind === "muffler"
+        ? "● 本地结果 · 功率复核|● Local · Power checked"
+        : "● 本地结果 · 复核通过|● Local · Verified",
+    ),
+  );
   put("listTitle", t("响应分析|Response studies"));
   put("displayTitle", t("显示设置|Display"));
-  put("fieldTitle", t(kind === "duct" ? "采样点|Sample" : "查询节点|Probe"));
+  put("fieldTitle", t(acoustic() ? "采样点|Sample" : "查询节点|Probe"));
   put("palTitle", t("色谱|Palette"));
   put(
     "factorTitle",
@@ -343,6 +367,34 @@ function labels() {
     note = t(
       "方块、弹簧与阻尼器为集中参数符号。颜色和位移取自节点 T1。|Blocks, springs and dampers are symbols. Color and motion use nodal T1.",
     );
+  } else if (kind === "impact") {
+    switches = [t("轴向速度|Axial velocity"), t("轴向位移|Displacement")];
+    info = t(
+      "硬接触 · 无摩擦 · 真实比例|Hard contact · frictionless · true scale",
+    );
+    desc = [
+      ["单元|Elements", active.cells.length + " C3D8R"],
+      ["单杆|Each rod", "400 × 80 × 80 mm"],
+      ["间隙|Initial gap", "20 mm"],
+      ["初速|Speed", "±5 m/s"],
+    ];
+    note = t(
+      "两杆轴向正碰，横向受限。回放 ODB 实际帧，接触力取右杆端面合力。|Axial impact with lateral restraint. ODB frames and the resultant on the right face.",
+    );
+  } else if (kind === "muffler") {
+    switches = [t("瞬时声压|Instantaneous"), t("声压幅值|Magnitude")];
+    info = t(
+      "硬壁 · 无损 · 入射波归一至 1 Pa|Rigid walls · lossless · incident wave normalized to 1 Pa",
+    );
+    desc = [
+      ["主管|Duct", "1,000 × 50 mm"],
+      ["支管|Branch", "40 × 200 mm"],
+      ["声速|Sound speed", "343 m/s"],
+      ["频点|Frequencies", axis.length + " · 150–750 Hz"],
+    ];
+    note = t(
+      "二维复声压，沿厚度拉伸示意。显示网格由采样点重建。TL 取入射与透射行波之比。|2D complex pressure. Extrusion for display. Triangles reconnect samples. TL uses separated waves.",
+    );
   } else if (kind === "bar") {
     info = t("固定–自由杆 · 初速度激励|Fixed-free bar · initial velocity");
     desc = [
@@ -400,12 +452,12 @@ function labels() {
   }
   $("field").innerHTML = options(
     nodePositions
-      .map((p, i) => [i, (kind === "duct" ? "P" : "N") + (i + 1)])
+      .map((p, i) => [i, (acoustic() ? "P" : "N") + (i + 1)])
       .slice(isMass() ? 1 : 0),
   );
   $("field").value = probe;
-  $("scaleBlock").hidden = kind === "duct";
-  $("ghost").parentElement.hidden = kind === "duct";
+  $("scaleBlock").hidden = acoustic() || kind === "impact";
+  $("ghost").parentElement.hidden = acoustic();
   put(
     "seekTitle",
     t(isMode() ? "节点|Node" : isTime() ? "时间|Time" : "频率|Frequency"),
@@ -414,18 +466,35 @@ function labels() {
   $("metric").innerHTML = options(
     isMode()
       ? [["shape", "振型|Mode shape"]]
-      : kind === "bar"
+      : kind === "impact"
         ? [
-            ["u", "节点位移|Node U1"],
+            ["force", "接触力|Contact force"],
+            ["gap", "端面间隙|Face gap"],
+            ["speed", "质心速度|Mean velocity"],
             ["energy", "能量|Energy"],
+            ["u", "节点位移|Node U1"],
           ]
-        : kind === "pulse"
-          ? [["u", "双节点位移|Displacements"]]
-          : [
-              ["both", "幅值 + 相位|Amp + phase"],
-              ["a", "幅值|Amplitude"],
+        : kind === "muffler"
+          ? [
+              ["tl", "透射损失|TL"],
+              ["compare", "网格对照|Refinement"],
+              ["power", "功率系数|Power"],
+              ["both", "声压幅相|Amp + phase"],
+              ["a", "声压幅值|Amplitude"],
               ["p", "相位|Phase"],
-            ],
+            ]
+          : kind === "bar"
+            ? [
+                ["u", "节点位移|Node U1"],
+                ["energy", "能量|Energy"],
+              ]
+            : kind === "pulse"
+              ? [["u", "双节点位移|Displacements"]]
+              : [
+                  ["both", "幅值 + 相位|Amp + phase"],
+                  ["a", "幅值|Amplitude"],
+                  ["p", "相位|Phase"],
+                ],
   );
   if ([...$("metric").options].some((o) => o.value === value))
     $("metric").value = value;
@@ -513,6 +582,14 @@ function openStudy(k, variant = 0, n = 64) {
         maxScale = 240;
       }
     }
+  } else if (k === "impact") {
+    active = book.impact;
+    nodePositions = active.nodes;
+    probe = 4 * active.n + 2;
+    index = nearest(active.x, 0.0028);
+    factor = maxScale = 1;
+    view = [0.44, 0.52];
+    anchor = Math.max(...active.v.map(amp));
   } else if (k === "bar") {
     active = book.bar;
     nodePositions = active.nodes;
@@ -522,13 +599,20 @@ function openStudy(k, variant = 0, n = 64) {
     maxScale = 1500;
     view = [0.5, 0.47];
   } else {
-    active = book.duct;
+    active = book[k];
     nodePositions = active.xy.map((v) => [...v, 0]);
-    probe = active.exit;
-    index = nearest(active.x, 750);
+    probe = active.tip ?? active.exit;
+    index = active.peak ?? nearest(active.x, 750);
     factor = 0;
     maxScale = 1;
-    view = [0.23, 1.08];
+    view = k === "muffler" ? [0.21, 1.08] : [0.23, 1.08];
+    if (k === "muffler") {
+      const [re, im] = active.p[index][probe];
+      angle = -Math.atan2(im, re);
+      anchor = Math.max(
+        ...active.p.map((row) => Math.max(...row.map((z) => Math.hypot(...z)))),
+      );
+    }
   }
   if (same) {
     ({ index, probe, angle, zoom, panX, panY, az, el, factor } = previous);
@@ -542,26 +626,48 @@ function openStudy(k, variant = 0, n = 64) {
       : active.x;
   params = {
     length:
-      kind === "buckling" ? 1000 : isMass() ? 2 : kind === "bar" ? 1 : 0.9,
+      kind === "buckling"
+        ? 1000
+        : isMass()
+          ? 2
+          : kind === "duct"
+            ? 0.9
+            : kind === "impact"
+              ? 0.82
+              : 1,
   };
   center = [
     isMass() ? 1.04 : params.length / 2,
-    kind === "duct" ? 0.06 : kind === "bar" ? 0.03 : 0,
-    kind === "bar" ? 0.03 : 0,
+    kind === "muffler"
+      ? -0.075
+      : acoustic()
+        ? 0.06
+        : kind === "impact"
+          ? 0.04
+          : kind === "bar"
+            ? 0.03
+            : 0,
+    kind === "impact"
+      ? 0.04
+      : kind === "bar"
+        ? 0.03
+        : kind === "muffler"
+          ? -0.015
+          : 0,
   ];
   full = false;
   plate = false;
   field = 4; // shared renderer reads scalar at row[7]
   $("ghost").checked = kind === "buckling" || kind === "bar";
   mode = $("ghost").checked ? 2 : 1;
-  $("wire").checked = !isMass() && k !== "duct";
+  $("wire").checked = !isMass() && !acoustic() && k !== "impact";
   $("level").min = isMass() && isMode() ? 1 : 0;
   $("level").max = axis.length - 1;
   $("level").value = index;
   $("slider").max = maxScale;
   $("slider").step = maxScale < 2 ? 0.001 : kind === "sweep" ? 0.01 : 1;
   $("factor").value = $("slider").value = factor;
-  $("palette").selectedIndex = k === "duct" ? 2 : 0;
+  $("palette").selectedIndex = acoustic() || k === "impact" ? 2 : 0;
   $("metric").innerHTML = "";
   labels();
   construct();
@@ -613,6 +719,11 @@ function pause() {
 
 function toggle() {
   if (running) return pause();
+  if (kind === "muffler" && choice) {
+    choice = 0;
+    labels();
+    update();
+  }
   running = true;
   put("play", "Ⅱ");
   clock = index === axis.length - 1 ? 0 : axis[index];
@@ -649,11 +760,20 @@ function readSample() {
     sampleValue = deformation.map((row) => row[component]);
     extrema = 1;
     unit = ["φₓ", "φᵧ", "φz"][component] + " · " + t("归一化|normalized");
-  } else if (kind === "duct") {
-    sampleValue = active.p[index].map(([r, i]) => signal(r, i));
+  } else if (acoustic()) {
+    sampleValue = active.p[index].map(([r, i]) =>
+      choice ? Math.hypot(r, i) : signal(r, i),
+    );
     deformation = nodePositions.map(() => zero);
-    unit = "p · Pa";
-    extrema = 1.001;
+    unit = choice ? "|p| · Pa" : "p · Pa";
+    extrema = kind === "muffler" ? anchor : 1.001;
+  } else if (kind === "impact") {
+    deformation = active.u[index].map(x);
+    sampleValue = choice
+      ? active.u[index].map((v) => v * 1000)
+      : active.v[index];
+    unit = choice ? "U1 · mm" : "V1 · m/s";
+    extrema = choice ? active.limit : anchor;
   } else if (kind === "bar") {
     deformation = active.u[index].map(x);
     sampleValue = active.u[index].map((v) => v * 1000);
@@ -692,7 +812,7 @@ function readSample() {
     }
   }
   colorize();
-  low = -range;
+  low = acoustic() && choice ? 0 : -range;
   high = range;
 }
 
@@ -703,7 +823,7 @@ function update(rebuild = true) {
     "levelText",
     isMode()
       ? "N" + (index + 1)
-      : kind === "bar"
+      : rods()
         ? num(axis[index] * 1000, 5) + " ms"
         : axis[index].toFixed(isTime() ? 5 : 2) + (isTime() ? " s" : " Hz"),
   );
@@ -767,6 +887,47 @@ function showProof() {
         t("响应峰|Peak") + "<small>" + metric().peak_time_s + " s</small>",
       ) +
       btn(nearest(axis, 0.01), t("载荷峰|Force peak") + "<small>10 N</small>");
+  } else if (kind === "impact") {
+    list = [
+      ["冲量|Impulse", num(active.impulse, 6) + " N·s"],
+      ["冲量与 Δp 偏差|Impulse vs Δp", pct(active.closure)],
+      ["能量漂移|Energy drift", pct(active.drift)],
+      ["回弹速度|Rebound", num(active.right.at(-1), 5) + " m/s"],
+    ];
+    buttons =
+      btn(
+        active.start,
+        t("接触|Contact") +
+          "<small>" +
+          num(1000 * axis[active.start], 5) +
+          " ms</small>",
+      ) +
+      btn(
+        active.stop + 1,
+        t("分离|Separation") +
+          "<small>" +
+          num(1000 * axis[active.stop + 1], 5) +
+          " ms</small>",
+      );
+  } else if (kind === "muffler") {
+    list = [
+      ["λ/4 估计|λ/4 estimate", active.ideal + " Hz"],
+      ["功率残差|Power residual", num(active.balance, 3)],
+      ["双测点偏差|Two-probe Δ", num(active.probeError, 3) + " dB"],
+      ["最大 ΔT 幅值|Max ΔT amplitude", num(active.delta, 3)],
+      [
+        "峰高差|Peak Δ",
+        num(
+          Math.abs(active.tl[active.peak] - active.midTL[active.midPeak]),
+          3,
+        ) + " dB",
+      ],
+    ];
+    buttons =
+      btn(
+        active.peak,
+        t("采样峰|Peak bin") + "<small>" + axis[active.peak] + " Hz</small>",
+      ) + btn(nearest(axis, 200), t("通带|Passband") + "<small>200 Hz</small>");
   } else if (kind === "bar") {
     list = [
       ["周期|Period", num(active.period * 1000) + " ms"],
@@ -783,7 +944,12 @@ function showProof() {
   }
   $("proof").innerHTML =
     '<div class="check">✓ ' +
-    t("基准复核通过|Benchmark verified") +
+    (kind === "muffler"
+      ? t("功率平衡通过|Power balanced") +
+        '<b class="caution">' +
+        t("峰高未收敛|Peak unresolved") +
+        "</b>"
+      : t("基准复核通过|Benchmark verified")) +
     "</div>" +
     pairList(list) +
     (buttons ? '<div class="results">' + buttons + "</div>" : "");
@@ -808,19 +974,53 @@ function showReading() {
       ["N" + (probe + 1) + " · φₓ", num(sampleValue[probe])],
       ["相位|Cycle", num(((angle / TAU) * 360 + 360) % 360, 4) + "°"],
     ];
-  } else if (kind === "sweep" || kind === "duct") {
-    const [re, im] =
-      kind === "duct"
-        ? active.p[index][probe]
-        : [
-            dyn().real[index][selectedPoint()] * 1000,
-            dyn().imag[index][selectedPoint()] * 1000,
-          ];
+  } else if (kind === "impact") {
+    subtitle = t("接触力|Contact force");
+    main = num(active.force[index] / 1000, 6);
+    u = "kN";
+    list = [
+      ["间隙|Gap", num(active.gap[index] * 1000, 4) + " mm"],
+      [
+        "N" + (probe + 1) + " · U1",
+        num(active.u[index][probe] * 1000, 5) + " mm",
+      ],
+      ["V1", num(active.v[index][probe], 5) + " m/s"],
+    ];
+  } else if (kind === "muffler") {
+    const [re, im] = active.p[index][probe];
+    subtitle = t("透射损失|Transmission loss");
+    main = num(active.tl[index], 6);
+    u = "dB";
+    list = [
+      [
+        "P" + (probe + 1) + t(" · 幅值| · Amp"),
+        num(Math.hypot(re, im), 5) + " Pa",
+      ],
+      ["相位|Phase", num(degrees(re, im), 5) + "°"],
+      [
+        choice ? "Re / Im" : "p(t)",
+        choice
+          ? num(re, 4) + " / " + num(im, 4)
+          : num(sampleValue[probe], 5) + " Pa",
+      ],
+    ];
+    if ($("metric").value === "compare")
+      list.push([
+        active.midElements + t(" 单元 · TL| elements · TL"),
+        num(active.midTL[index], 5) + " dB",
+      ]);
+  } else if (kind === "sweep" || acoustic()) {
+    const [re, im] = acoustic()
+      ? active.p[index][probe]
+      : [
+          dyn().real[index][selectedPoint()] * 1000,
+          dyn().imag[index][selectedPoint()] * 1000,
+        ];
     subtitle = t(
-      kind === "duct" ? "声压幅值|Pressure amplitude" : "位移幅值|Amplitude",
+      acoustic() ? "声压幅值|Pressure amplitude" : "位移幅值|Amplitude",
     );
     main = num(Math.hypot(re, im));
-    u = kind === "duct" ? "Pa" : "mm";
+    u = acoustic() ? "Pa" : "mm";
     list = [
       ["Re / Im", num(re, 4) + " / " + num(im, 4)],
       ["相位|Phase", num(degrees(re, im), 5) + "°"],
@@ -850,8 +1050,11 @@ function showReading() {
     '<div class="hero">' +
     subtitle +
     "<span>" +
-    (kind === "duct" ? "P" : "N") +
-    (probe + 1) +
+    (kind === "impact"
+      ? num(axis[index] * 1000, 4) + " ms"
+      : kind === "muffler"
+        ? axis[index] + " Hz"
+        : (acoustic() ? "P" : "N") + (probe + 1)) +
     '</span><div class="highlight">' +
     main +
     "<small>" +
@@ -995,18 +1198,35 @@ function construct() {
     rings.slice(1).forEach((r, i) => sides(rings[i], r));
     face(rings[0]);
     face(rings.at(-1));
-  } else if (kind === "bar") {
+  } else if (rods()) {
     nodePositions.forEach((v, i) => point(...v, i));
     active.cells.forEach((cell, i) => {
       const a = cell.slice(0, 4),
         b = cell.slice(4);
-      if (!i) face(a);
+      if (i % active.n === 0) face(a);
       sides(a, b);
-      if (i === active.cells.length - 1) face(b);
+      if ((i + 1) % active.n === 0) face(b);
     });
   } else {
     nodePositions.forEach((v, i) => point(...v, i));
     active.triangles.forEach((ids) => face(ids));
+    if (kind === "muffler") {
+      // Extrude only exterior edges. Both layers reference the same 2-D pressure.
+      const edges = new Map(),
+        n = nodePositions.length;
+      nodePositions.forEach(([x, y], i) => point(x, y, -0.03, i));
+      for (const triangle of active.triangles) {
+        face(triangle.map((i) => i + n).reverse());
+        triangle.forEach((a, k) => {
+          const b = triangle[(k + 1) % 3],
+            id = Math.min(a, b) * n + Math.max(a, b);
+          if (edges.has(id)) edges.delete(id);
+          else edges.set(id, [a, b]);
+        });
+      }
+      for (const [a, b] of edges.values())
+        face([a, b, b + n, a + n], null, "shade");
+    }
   }
   mesh = { points, tri, lines, faces, owner };
   const indices = tri.slice();
@@ -1073,14 +1293,14 @@ function overlay(w, h, ratio, light) {
   }
   function tag(i, txt, dy, c = ink) {
     const [x, y] = nodePoint(i);
-    const q = Math.max(37, Math.min(w - 37, x)),
+    const width = g.measureText(txt).width + 22;
+    const q = Math.max(width / 2 + 4, Math.min(w - width / 2 - 4, x)),
       r = Math.max(78, Math.min(h - 65, y + dy));
     line(x, y, q, r, c);
     g.beginPath();
     g.arc(x, y, 3.5, 0, TAU);
     g.fillStyle = c;
     g.fill();
-    const width = g.measureText(txt).width + 19;
     g.fillStyle = bg;
     g.fillRect(q - width / 2, r - 14, width, 21);
     text(q, r + 1, txt, c, "center", true);
@@ -1110,6 +1330,54 @@ function overlay(w, h, ratio, light) {
       tag(0, t("铰支|Pin"), 42, muted);
       tag(level, "−1 kN", -41, "#e99442");
       tag(probe, "N" + (probe + 1), -38, accent);
+    } else if (kind === "impact") {
+      const mid = 4 * (active.n + 1);
+      // Trace the visible edges of each end face, including at zero clearance.
+      for (const start of [mid - 4, mid]) {
+        const corners = [0, 1, 2, 3].map((i) => nodePoint(start + i));
+        const depths = corners.map((c) => c[2]);
+        const back = depths.indexOf(Math.min(...depths));
+        const [a, b, c] = [1, 2, 3].map((j) => corners[(back + j) % 4]);
+        const stroke = active.force[index] > 0 ? "#e99442" : muted;
+        line(a[0], a[1], b[0], b[1], stroke);
+        line(c[0], c[1], b[0], b[1], stroke);
+      }
+      if (!compact) {
+        tag(active.n + 2, "A   " + num(active.left[index], 3) + " m/s", -66);
+        tag(
+          mid + 3 * active.n + 2,
+          "B   " + num(active.right[index], 3) + " m/s",
+          -66,
+        );
+      }
+      tag(probe, "N" + (probe + 1), 95, accent);
+      if (!compact)
+        tag(
+          mid + 2,
+          active.force[index] > 0
+            ? num(active.force[index] / 1000, 4) + " kN"
+            : t("间隙 |Gap ") + num(active.gap[index] * 1000, 3) + " mm",
+          -74,
+          "#e99442",
+        );
+    } else if (kind === "muffler") {
+      if (!compact) {
+        if (probe !== active.inlet) tag(active.inlet, t("入射 →|Inlet →"), -55);
+        if (probe !== active.exit) tag(active.exit, t("透射 →|Outlet →"), -55);
+      }
+      tag(
+        probe,
+        "P" +
+          (probe + 1) +
+          " · " +
+          num(Math.hypot(...active.p[index][probe]), 4) +
+          " Pa",
+        nodePositions[probe][1] < -0.01 ||
+          Math.abs(nodePositions[probe][0] - 0.5) > 0.4
+          ? 48
+          : -70,
+        accent,
+      );
     } else if (kind === "bar") {
       tag(0, t("固定|Fixed"), 48, muted);
       tag(probe, "N" + (probe + 1), -48, accent);
@@ -1124,7 +1392,7 @@ function overlay(w, h, ratio, light) {
   g.fillRect(left, y, width, 6);
   text(left, y - 9, unit, ink, "left", true);
   text(left, y + 22, num(low, 4), muted);
-  text(left + width / 2, y + 22, "0", muted, "center");
+  text(left + width / 2, y + 22, num((low + high) / 2, 4), muted, "center");
   text(left + width, y + 22, num(high, 4), muted, "right");
   for (let i = 0; i < 3; i++) {
     const x = w - 51,
@@ -1137,9 +1405,13 @@ function overlay(w, h, ratio, light) {
   }
   const stamp = isMode()
     ? t("示意振幅 |Display ") + scale + (kind === "buckling" ? " mm" : " m")
-    : kind === "duct"
-      ? t("复声压 · 二维|Complex pressure · 2D")
-      : t("位移放大 |Displacement ×") + (en ? "" : "×") + scale;
+    : acoustic()
+      ? kind === "muffler"
+        ? t("二维声场 · 拉伸示意|2D field · extruded")
+        : t("复声压 · 二维|Complex pressure · 2D")
+      : kind === "impact"
+        ? t("真实比例 · ×1|True scale · ×1")
+        : t("位移放大 |Displacement ×") + (en ? "" : "×") + scale;
   text(w - left, h - 40, stamp, ink, "right", true);
   text(
     w - left,
@@ -1148,8 +1420,9 @@ function overlay(w, h, ratio, light) {
       ? $("levelText").textContent
       : (isMode() ? t("示意周期|Illustration") : $("levelText").textContent) +
           " · " +
-          Math.round(((angle / TAU) * 360 + 360) % 360) +
-          "°",
+          (kind === "muffler" && choice
+            ? "|p|"
+            : Math.round(((angle / TAU) * 360 + 360) % 360) + "°"),
     muted,
     "right",
   );
@@ -1191,8 +1464,42 @@ function buildChart() {
       "N3 · mm",
       dyn().real.map((r) => 1000 * r[1]),
     );
-  } else if (kind === "bar") {
-    if (metricName === "energy") {
+  } else if (
+    kind === "muffler" &&
+    ["tl", "compare", "power"].includes(metricName)
+  ) {
+    if (metricName === "power") {
+      add(
+        t("反射|Reflected") + " · R²",
+        active.r.map((v) => v * v),
+      );
+      add(
+        t("透射|Transmitted") + " · T²",
+        active.t.map((v) => v * v),
+      );
+    } else {
+      add("TL · dB · " + active.elements + t(" 单元| elements"), active.tl);
+      if (metricName === "compare")
+        add(
+          "TL · dB · " + active.midElements + t(" 单元| elements"),
+          active.midTL,
+        );
+    }
+  } else if (rods()) {
+    if (metricName === "force")
+      add(
+        "CNORMF · kN",
+        active.force.map((v) => v / 1000),
+      );
+    else if (metricName === "gap")
+      add(
+        t("间隙|Gap") + " · mm",
+        active.gap.map((v) => v * 1000),
+      );
+    else if (metricName === "speed") {
+      add("A · m/s", active.left);
+      add("B · m/s", active.right);
+    } else if (metricName === "energy") {
       add("ALLKE · J", active.energy.ALLKE);
       add("ALLIE · J", active.energy.ALLIE);
     } else
@@ -1201,16 +1508,15 @@ function buildChart() {
         active.u.map((row) => 1000 * row[probe]),
       );
   } else {
-    const complex =
-      kind === "duct"
-        ? active.p.map((row) => row[probe])
-        : dyn().real.map((row, i) => [
-            1000 * row[selectedPoint()],
-            1000 * dyn().imag[i][selectedPoint()],
-          ]);
+    const complex = acoustic()
+      ? active.p.map((row) => row[probe])
+      : dyn().real.map((row, i) => [
+          1000 * row[selectedPoint()],
+          1000 * dyn().imag[i][selectedPoint()],
+        ]);
     if (metricName !== "p")
       add(
-        kind === "duct" ? "|p| · Pa" : "|U| · mm · log",
+        acoustic() ? "|p| · Pa" : "|U| · mm · log",
         complex.map((a) => Math.hypot(...a)),
         false,
         kind === "sweep",
@@ -1284,6 +1590,17 @@ function chart(dpr = window.devicePixelRatio) {
       const pad = (hi - lo || 1) * 0.055;
       lo -= pad;
       hi += pad;
+      if (
+        (kind === "impact" &&
+          ["gap", "force", "energy"].includes($("metric").value)) ||
+        (kind === "muffler" &&
+          ["tl", "power", "compare", "a", "both"].includes($("metric").value) &&
+          !a.secondary)
+      ) {
+        lo = 0;
+        if ($("metric").value === "power") hi = 1;
+        else if (hi > 5) hi = Math.ceil(hi / 4) * 4;
+      }
       a.y = (i) =>
         bot - ((bot - top) * (transform(a.values[i]) - lo)) / (hi - lo);
       ctx.fillStyle = colors[j];
@@ -1310,22 +1627,62 @@ function chart(dpr = window.devicePixelRatio) {
       isMode()
         ? t("节点编号|Node ID")
         : isTime()
-          ? kind === "bar"
+          ? rods()
             ? "t / ms"
             : "t / s"
           : "f / Hz",
       r,
       14,
     );
-    const count = Math.min(axis.length - 1, w < 500 ? 4 : 8);
+    const count = Math.min(
+      axis.length - 1,
+      kind === "impact" || kind === "muffler"
+        ? w < 500
+          ? 3
+          : 6
+        : w < 500
+          ? 4
+          : 8,
+    );
     ctx.textAlign = "center";
     for (let k = 0; k <= count; k++) {
-      const i = Math.round((k * (axis.length - 1)) / count);
-      ctx.fillText(
-        num(axis[i] * (kind === "bar" ? 1000 : 1), 4),
-        xpos(i),
-        bot + 16,
+      const value = axis[0] + ((axis.at(-1) - axis[0]) * k) / count;
+      if (!isMode()) {
+        ctx.fillText(
+          num(value * (rods() ? 1000 : 1), 4),
+          l + ((r - l) * k) / count,
+          bot + 16,
+        );
+        continue;
+      }
+      const i = nearest(axis, value);
+      ctx.fillText(num(axis[i] * (rods() ? 1000 : 1), 4), xpos(i), bot + 16);
+    }
+    if (kind === "impact") {
+      ctx.save();
+      ctx.fillStyle = light ? "#d3831014" : "#e9aa6410";
+      ctx.fillRect(
+        xpos(active.start),
+        top,
+        xpos(active.stop) - xpos(active.start),
+        bot - top,
       );
+      ctx.restore();
+    }
+    if (kind === "muffler" && ["tl", "compare"].includes($("metric").value)) {
+      const x =
+        l + ((r - l) * (active.ideal - axis[0])) / (axis.at(-1) - axis[0]);
+      ctx.save();
+      ctx.strokeStyle = fg;
+      ctx.setLineDash([3, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x, top);
+      ctx.lineTo(x, bot);
+      ctx.stroke();
+      ctx.textAlign = "left";
+      ctx.fillStyle = fg;
+      ctx.fillText("λ/4 · " + active.ideal + " Hz", x + 6, top + 12);
+      ctx.restore();
     }
     for (const [j, a] of traces.entries()) {
       ctx.strokeStyle = colors[j];
@@ -1334,7 +1691,7 @@ function chart(dpr = window.devicePixelRatio) {
       for (let i = 0; i < axis.length; i++) {
         if (
           !i ||
-          (kind === "duct" &&
+          (acoustic() &&
             a.name.includes("°") &&
             Math.abs(a.values[i] - a.values[i - 1]) > 180)
         )
@@ -1431,7 +1788,9 @@ async function start() {
   book = await reply.json();
   document.body.classList.toggle("light", query.get("theme") === "light");
   openStudy(
-    keyLabels().includes(query.get("case")) ? query.get("case") : "buckling",
+    keyLabels().includes(query.get("case"))
+      ? query.get("case")
+      : keyLabels()[0],
   );
   new ResizeObserver(() => {
     fitResponse();

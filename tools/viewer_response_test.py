@@ -133,6 +133,69 @@ with sync_playwright() as pw:
         p.check("#wire")
         sample(500)
         assert p.evaluate("Math.abs(axis[index]-500)<26 && gl.getError()===0")
+    if p.evaluate("!!book.impact"):
+        pick("impact")
+        # Reset the light theme used for the straight duct.
+        if p.evaluate("document.body.classList.contains('light')"):
+            p.click("#theme")
+        assert p.evaluate("""scale===1 && mesh.tri.length===(active.cells.length*4+4)*6
+            && active.force[index]>10000 && traces[0].values[index]===active.force[index]/1000
+            && sampleValue[probe]===active.v[index][probe] && active.closure<.003""")
+        shot("impact")
+        p.click("#proof [data-index]:last-child")
+        assert p.evaluate("index===active.stop+1 && active.force[index]===0")
+        p.click("#proof [data-index]:first-child")
+        assert p.evaluate("index===active.start && active.force[index]>0")
+        p.click('[data-choice="1"]')
+        p.select_option("#metric", "speed")
+        drag(.0002, .0056)
+        assert p.evaluate("""axis[index]>.0055 && active.gap[index]>.009 &&
+             traces.length===2 && traces[0].values[index]<0 && traces[1].values[index]>0 &&
+             Math.abs(sampleValue[probe]-1000*active.u[index][probe])<1e-8""")
+        shot("rebound")
+        p.select_option("#metric","energy")
+        sample(.0005)
+        play()
+        p.select_option("#metric","gap")
+        assert p.evaluate("traces[0].values[index]===active.gap[index]*1000")
+        p.check("#wire")
+        p.click("#theme")
+    if p.evaluate("!!book.muffler"):
+        pick("muffler")
+        assert p.evaluate("""axis[index]===axis[active.peak] && traces[0].values[index]===active.tl[index]
+             && active.xy[probe][1]<-.19 && Math.abs(sampleValue[probe])>2 &&
+             mesh.points.length===2*active.xy.length && low<0""")
+        shot("muffler")
+        p.click('[data-choice="1"]')
+        p.click("#theme")
+        assert p.evaluate("low===0 && sampleValue[probe]===Math.hypot(...active.p[index][probe])")
+        shot("pressure")
+        assert sample(200)==200
+        assert p.evaluate("""active.tl[index]<2 && sampleValue[probe]===Math.hypot(...active.p[index][probe])
+           && Math.abs(-20*Math.log10(active.t[index])-active.tl[index])<1e-8""")
+        p.select_option("#metric","power")
+        assert p.evaluate("Math.abs(traces[0].values[index]+traces[1].values[index]-1)<.0001")
+        shot("passband")
+        p.click("#proof [data-index]:first-child")
+        p.select_option("#metric","compare")
+        assert p.evaluate("index===active.peak && traces[1].values[index]===active.midTL[index]")
+        shot("tl-compare")
+        play()
+        assert p.evaluate("choice===0 && low<0 && sampleValue[probe]===signal(...active.p[index][probe])")
+        p.select_option("#field",p.evaluate("String(active.exit)"))
+        p.select_option("#metric","both")
+        assert p.evaluate("traces[0].values[index]===Math.hypot(...active.p[index][active.exit])")
+        drag(200,600)
+        p.check("#wire")
+        p.click("#lang")
+        p.select_option("#metric","tl")
+        shot("pressure-mesh")
+        p.click("#lang")
+        if p.evaluate("!!book.impact"):
+            for k in ["impact","muffler"]*4:
+                p.select_option("#case",k)
+            ready("muffler")
+            assert p.evaluate("!running && index===active.peak && traces[0].name.includes('TL')")
     for key in ["model","plot","csv"]:
         with p.expect_download() as grab:
             p.select_option("#export", key)

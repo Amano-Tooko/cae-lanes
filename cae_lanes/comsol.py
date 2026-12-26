@@ -162,9 +162,12 @@ class Comsol2D(object):
     def __init__(self, name, L, H, workdir=DEFAULT_WORKDIR, srcdir=None, branch=None):
         """branch: dict(upper=[(x,y),...], y_bottom=float) —— 支管"镜像多边形"(s23 口径):
         upper=上边界(贴主管下壁, 严格沿 x 单调不减, 左→右), y_bottom=下边界平直高度。
+        merge_fluid=True 合并同种流体并移除相接处的内边界，默认保留原有分域行为。
         便捷构造: Comsol2D.from_common_geom(combo, nfix, lead_mm, ...)"""
         self.name = _sanitize(name)
         self.L, self.H = float(L), float(H)
+        # A connected, homogeneous fluid must not acquire a hard internal wall.
+        self._merge = bool(branch and branch.get('merge_fluid', False))
         self._branch = self._validate_branch(branch) if branch else None
         self._mat = dict(c0=340.0, eta=0.05, rho0=1.225)
         self._freqs = []
@@ -278,6 +281,9 @@ class Comsol2D(object):
                 '    m.component("comp1").geom("geom1").feature("uni1").selection("input").set(\n'
                 '        new String[]{"main","brpol"});' % coords)
             ndom = 2
+            if self._merge:
+                branch_java += '\n    m.component("comp1").geom("geom1").feature("uni1").set("intbnd", false);'
+                ndom = 1
         else:
             branch_java = ''
             ndom = 1
