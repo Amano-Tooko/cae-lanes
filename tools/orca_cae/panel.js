@@ -11,11 +11,6 @@ const change = i => i > 0 ? rel(metric(rows[i-1]), metric(rows[i])) : null;
 const keyFor = i => (plate ? 'plate' : 'beam') + i;
 const fields = ['|U|', 'U1', 'U2', 'U3', 'S11', 'S22', 'S33', 'S12', 'S13', 'S23', 'von Mises'];
 
-async function unpack(key) {
-  const bytes = Uint8Array.from(atob($(key).textContent), c => c.charCodeAt(0));
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-  return new Response(stream).json();
-}
 function match(actual, expected) {
   if (!Number.isFinite(actual) || !Number.isFinite(expected) ||
       Math.abs(actual - expected) > 1e-9 * Math.max(1, Math.abs(expected))) {
@@ -129,9 +124,10 @@ async function go(i, reset = false) {
   document.querySelector('.view').inert = true;
   displaySteps();
   try {
-    const [obj, table] = await Promise.all([unpack(key), plate ? unpack(key+'ip') : null]);
+    const packets = await loadPackets(key);
     if (ticket !== version) return;
     current = rows[i];
+    const [obj, table] = decode(packets, params, current);
     check = verify(obj, table, current);
     data = obj;
     ips = table;

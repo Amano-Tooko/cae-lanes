@@ -2,7 +2,7 @@
 
 Explore two **precomputed CalculiX** finite element studies in Orca's right sidebar. The WebGL 2 panel works offline with no Python, account, solver, Quest service or workspace access. Open **cae-lanes** (layers icon) and choose **中文** for Chinese.
 
-![Stress concentration near a circular hole in a precomputed CalculiX plate study.](cover.png)
+![Stress concentration near a circular hole in a precomputed CalculiX plate study.](cover.webp)
 
 ## Install in Orca
 
@@ -43,12 +43,15 @@ For a new local study, configure the separate `cae-lanes-mcp` stdio server. Use 
 - 拖动旋转，Shift 加拖动平移，滚轮缩放。点击模型选点，点击曲线切换网格。动画仅演示静力位移放大，读数与场值未缩放。
 - 连续两次网格变化均须小于等于 0.3%，另查约束、平衡及理论偏差。反力和求解诊断取自公开报告。新工况需在本机另行求解并复核原始文件。
 
+0.1.1 版将网格与场量分列压缩，在本地重建规则梁网格，并从开孔板每个单元的 9 个积分点重新计算节点应力。全部 12 级网格仍可离线查看。
+
 ## Source and validation
 
-The single-file entry embeds the public `viewer_demo/render.js`, five beam and seven plate mesh packets, and seven integration-point tables from cae-lanes 0.7.0. Readable source and plugin-specific checks live in `tools/orca_cae/`. From the repository root run the following commands. The browser test uses Playwright and an installed Chrome.
+The single-file entry embeds the public `viewer_demo/render.js`, five beam and seven plate mesh packets, and seven integration-point tables from cae-lanes 0.7.0. Version 0.1.1 stores the fields by component, rebuilds the regular beam mesh and recovers plate nodal stresses from the original nine integration points per element. See the offline decoder in `tools/orca_cae/codec.js`. Readable source and plugin-specific checks live in `tools/orca_cae/`. From the repository root run the following commands. The browser test uses Playwright and an installed Chrome.
 
 ```sh
 python tools/orca_cae/build.py --check
+python tools/orca_cae/check_fields.py
 python tools/orca_cae/browser.py
 orca plugin validate plugins/orca-cae-lanes --json
 ```
