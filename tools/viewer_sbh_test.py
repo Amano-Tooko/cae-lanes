@@ -18,6 +18,36 @@ def run(browser, base, folder):
         page.wait_for_selector(f"body[data-ready='{case}']")
         assert page.evaluate("gl.getError()===0 && document.documentElement.scrollWidth===innerWidth")
 
+    def check_marks(expected, ratio=1):
+        # Inspect the actual HUD draw calls in CSS pixels, including the opaque
+        # background of the selected probe. No test instrumentation in the app.
+        boxes = page.evaluate("""ratio => {
+            const ctx = document.getElementById("hud").getContext("2d");
+            const labels = [], fill = ctx.fillText, rect = ctx.fillRect;
+            let box;
+            ctx.fillRect = function(x,y,w,h) {
+              box = [x,y,x+w,y+h];
+              return rect.apply(this,arguments);
+            };
+            ctx.fillText = function(str,x,y) {
+              if (str.includes("Ø")) {
+                const w=this.measureText(str).width;
+                const l=this.textAlign==="right" ? x-w : x;
+                labels.push([str,[l-4,y-13,l+w+4,y+5]]);
+              } else if (str.endsWith(" Pa") && str.startsWith(volumeLabel(probe)+" · ")) {
+                labels.push(["probe",box]);
+              }
+              return fill.apply(this,arguments);
+            };
+            try { draw(ratio); } finally { ctx.fillText=fill; ctx.fillRect=rect; }
+            return Object.fromEntries(labels);
+        }""", ratio)
+        assert set(boxes) == {"probe", *expected}, boxes
+        left, top, right, bottom = boxes["probe"]
+        for label in expected:
+            x0, y0, x1, y1 = boxes[label]
+            assert right <= x0 or left >= x1 or bottom <= y0 or top >= y1, boxes
+
     def shot(name):
         page.wait_for_timeout(160)
         page.screenshot(path=folder/(name+".png"), full_page=True)
@@ -53,7 +83,14 @@ def run(browser, base, folder):
             && part.slices===part.faces.length && gl.getError()===0""")
         vertices.append(page.evaluate("part.slices"))
     assert len(set(vertices))>4
+    for mm in (-26, -25, -7, -6, -5, 0, 5, 6, 7, 25, 26):
+        position(mm)
+        prefix = "名义 " if mm else ""
+        check_marks([prefix+f"Ø{r*2} mm" for r in (26, 6) if abs(mm)<r])
     position(7)
+    page.click("#lang")
+    check_marks(["Nom. Ø52 mm"])
+    page.click("#lang")
     assert page.evaluate("""part.blends.slice(0,300).every(([a,b,w],j)=>{
       const i=active.xyz.length+j;
       const re=volumePressure(active,part,index,i);
@@ -91,7 +128,24 @@ def run(browser, base, folder):
     page.click("#iso")
     page.click("#proof button:last-child")
     assert page.evaluate("index===active.peaks.at(-1) && traces[1].values[index]===active.midTL[index]")
+    # ISO / 1400 Hz on the reference mesh used to cover Ø12 with S23029.
+    dimensions = ["Ø52 mm", "Ø12 mm"]
+    check_marks(dimensions)
     shot("refinement")
+    check_marks(dimensions, ratio=2)
+    page.click("#lang")
+    check_marks(dimensions)
+    scene = page.locator("#scene").bounding_box()
+    x, y = scene["x"]+300, scene["y"]+320
+    page.mouse.move(x, y)
+    page.mouse.down()
+    for dx, dy in [(24, 42), (-32, 34), (-74, 8), (60, 16)]:
+        page.mouse.move(x+dx, y+dy, steps=4)
+        check_marks(dimensions)
+    page.mouse.up()
+    page.click("#lang")
+    check_marks(dimensions)
+    page.click("#iso")
     page.select_option("#metric","tl")
     for key in ("model","plot","csv"):
         with page.expect_download() as capture:

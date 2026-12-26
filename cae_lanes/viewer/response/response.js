@@ -1521,12 +1521,11 @@ function overlay(w, h, ratio, light) {
   const accent = light ? "#007369" : "#52e0c9",
     bg = light ? "#ffffffea" : "#142132eb";
   g.lineWidth = 1.35;
+  const font =
+    (compact ? "11" : "12") + "px Segoe UI, Microsoft YaHei, sans-serif";
   function text(x, y, s, c = ink, align = "left", bold = false) {
     g.textAlign = align;
-    g.font =
-      (bold ? "600 " : "") +
-      (compact ? "11" : "12") +
-      "px Segoe UI, Microsoft YaHei, sans-serif";
+    g.font = (bold ? "600 " : "") + font;
     g.fillStyle = c;
     g.fillText(s, x, y);
   }
@@ -1540,11 +1539,50 @@ function overlay(w, h, ratio, light) {
   function nodePoint(n, k = scale) {
     return project([n + 1, ...nodePositions[n], ...deformation[n]], k);
   }
-  function tag(i, txt, dy, c = ink) {
+  function tag(i, txt, dy, c = ink, avoid) {
     const [x, y] = nodePoint(i);
+    if (avoid?.length) g.font = "600 " + font;
     const width = g.measureText(txt).width + 22;
-    const q = Math.max(width / 2 + 4, Math.min(w - width / 2 - 4, x)),
+    // Reserve a stable width while the pressure varies during playback.
+    const half = avoid?.length ? Math.max(76, width / 2) : width / 2;
+    let q = Math.max(half + 4, Math.min(w - half - 4, x)),
       r = Math.max(78, Math.min(h - 65, y + dy));
+    if (avoid?.length) {
+      const side = half + 72;
+      const candidates = [
+        [q, r],
+        [q, r + Math.sign(dy) * 54],
+        [x + side, y + dy * 1.7],
+        [x - side, y + dy * 1.7],
+        [q, y - dy],
+        [x + side, y - dy],
+        [x - side, y - dy],
+      ];
+      const clear = ([cx, cy], leader) =>
+        cx >= half + 4 &&
+        cx <= w - half - 4 &&
+        cy >= 78 &&
+        cy <= h - 65 &&
+        (Math.abs(cy - y) > 20 || Math.abs(cx - x) > half) &&
+        avoid.every(({ left, right, top, bottom }) => {
+          const boxClear =
+            cx + half < left ||
+            cx - half > right ||
+            cy + 7 < top ||
+            cy - 14 > bottom;
+          if (!boxClear || !leader) return boxClear;
+          return (
+            Math.max(x, cx) < left ||
+            Math.min(x, cx) > right ||
+            Math.max(y, cy) < top ||
+            Math.min(y, cy) > bottom
+          );
+        });
+      const best =
+        candidates.find((p) => clear(p, true)) ??
+        candidates.find((p) => clear(p, false));
+      if (best) [q, r] = best;
+    }
     line(x, y, q, r, c);
     g.beginPath();
     g.arc(x, y, 3.5, 0, TAU);
@@ -1630,33 +1668,47 @@ function overlay(w, h, ratio, light) {
           true,
         );
       }
-      if (!compact && sectionMode !== "full" && Math.abs(cutDepth) < 32) {
+      const dimensions = [];
+      if (!compact && sectionMode !== "full") {
         for (const [id, dir] of [
           [0, -1],
           [active.bores.length - 1, 1],
         ]) {
-          const r = Math.sqrt(active.radius ** 2 - (cutDepth / 1000) ** 2);
+          const bore = active.bores[id],
+            z = cutDepth / 1000;
+          // At tangency the opening has zero width. Off axis a chord is
+          // visible, so distinguish the nominal diameter from the chord.
+          if (bore - Math.abs(z) <= 1e-12) continue;
+          const r = Math.sqrt(bore ** 2 - z ** 2);
+          const label =
+            (z ? t("名义 |Nom. ") : "") + "Ø" + num(bore * 2000, 4) + " mm";
           const [x, y] = project([
             0,
             active.length / 2 + dir * r,
             -(id + 1) * active.pitch + active.thick / 2,
-            cutDepth / 1000,
+            z,
             0,
             0,
             0,
           ]);
-          if (y < 74 || y > h - 72 || x < 132 || x > w - 132) continue;
-          const dy = dir === 1 ? -16 : 16;
-          line(x, y, x + 34 * dir, y + dy, muted);
-          line(x + 34 * dir, y + dy, x + 48 * dir, y + dy, muted);
-          text(
-            x + 54 * dir,
-            y + dy + 4,
-            "Ø" + num(active.bores[id] * 2000, 4) + " mm",
-            ink,
-            dir === 1 ? "left" : "right",
-            true,
-          );
+          g.font = "600 " + font;
+          const width = g.measureText(label).width;
+          const px = x + 82 * dir,
+            py = y - 16 * dir;
+          const left = dir === 1 ? px : px - width;
+          if (py < 74 || py > h - 72 || left < 8 || left + width > w - 8)
+            continue;
+          line(x, y, px - 22 * dir, py, muted);
+          line(px - 22 * dir, py, px - 6 * dir, py, muted);
+          g.fillStyle = bg;
+          g.fillRect(left - 4, py - 9, width + 8, 18);
+          text(px, py + 4, label, ink, dir === 1 ? "left" : "right", true);
+          dimensions.push({
+            left: left - 10,
+            right: left + width + 10,
+            top: py - 14,
+            bottom: py + 14,
+          });
         }
       }
       const v = nodePositions[probe];
@@ -1672,6 +1724,7 @@ function overlay(w, h, ratio, light) {
           volumeLabel(probe) + " · " + num(reading, 4) + " Pa",
           v[1] < -0.01 ? 46 : -75,
           accent,
+          dimensions,
         );
       if (!compact) {
         const xyz = v.map((a) => num(a * 1000, 4)).join("  /  ");
