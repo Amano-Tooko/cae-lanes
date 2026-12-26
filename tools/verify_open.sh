@@ -12,6 +12,7 @@ for example in nastran_buckling nastran_dynamics local_response; do
   mkdir -p "$run/examples/$example"
   cp "examples/$example/"*.py "$run/examples/$example/"
 done
+cp examples/local_response/Branch3D.java "$run/examples/local_response/"
 cd "$run"
 unset PYTHONPATH
 export MPLBACKEND=Agg OMP_NUM_THREADS=1
