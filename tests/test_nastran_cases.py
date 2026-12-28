@@ -122,6 +122,43 @@ class DeckTests(unittest.TestCase):
             self.assertEqual(data["verdict"], "unknown")
             self.assertFalse(data["artifacts"])
 
+    def test_nonzero_status_overrides_normal_end(self):
+        for rc, log_exit, expected in ((1, 0, "failed"), (0, -2, "failed"), (0, 0, "ok")):
+            with self.subTest(rc=rc, log_exit=log_exit):
+                folder = cases.prepare(SAMPLE.read_bytes(), self.root)
+
+                def finished(*args, **kwargs):
+                    (folder / "model.f06").write_text("END OF JOB")
+                    (folder / "model.log").write_text(f"NSEXIT: EXIT({log_exit})")
+                    return SimpleNamespace(returncode=rc, stdout=b"", stderr=b"")
+
+                with patch.object(nastran.subprocess, "run", finished):
+                    result = nastran.execute(str(folder / "model.bdf"), nastran_exe=str(SAMPLE))
+                self.assertEqual(result["f06"]["verdict"], "ok")
+                self.assertEqual(result["verdict"], expected)
+
+    def test_static_to_transient_to_modes(self):
+        from cae_lanes.nastran_create import create
+        static, dynamic, modal = (self.root / name for name in ("s.bdf", "d.bdf", "m.bdf"))
+        create(options("plate"), static, {"target": "Static", "loads": [["FORCE", 39, 0, 0, -1000]]})
+        original = static.read_bytes()
+        self.assertIn(b"SOL 101", original)
+        cases.preprocess(static, options("dynamic"), dynamic)
+        self.assertEqual(static.read_bytes(), original)
+        transient = dynamic.read_text(encoding="utf8")
+        self.assertIn("SOL 400", transient)
+        self.assertIn("ANALYSIS = NLTRAN", transient)
+        self.assertIn("TLOAD1,", transient)
+        self.assertNotIn("FORCE,1,39,0,1.,0.,0.,-1000.", transient)
+        cases.preprocess(dynamic, options("modal"), modal)
+        modes = modal.read_text(encoding="utf8")
+        self.assertIn("SOL 103", modes)
+        for card in ("TLOAD1,", "DLOAD,", "FORCE,", "NLSTEP,"):
+            self.assertNotIn(card, modes)
+        for deck in (static, dynamic, modal):
+            self.assertEqual(cases.preprocess(deck)["nodes"], 65)
+            self.assertEqual(deck.read_text(encoding="utf8").count("CQUAD4,"), 48)
+
     def test_late_peaks(self):
         try:
             import numpy as np

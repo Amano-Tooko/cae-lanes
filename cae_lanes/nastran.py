@@ -523,7 +523,12 @@ def execute(bdf, workdir=None, timeout=1800, extra_args=None, python=None, nastr
         p = spec[k]
         if os.path.isfile(p) and signature(p) != previous[k]:
             artifacts[k] = {'path': p, 'bytes': os.path.getsize(p)}
-    return {'verdict': verdict.get('verdict'), 'f06': f06_res or verdict,
+    # Preserve the F06 judgement separately. A failed process or a fresh
+    # nonzero NSEXIT takes precedence over the normal end marker.
+    overall = verdict.get('verdict')
+    if pr.returncode != 0 or log_exit not in (None, 0):
+        overall = 'failed'
+    return {'verdict': overall, 'f06': f06_res or verdict,
             'seconds': round(secs, 2), 'rc': pr.returncode, 'log_exit': log_exit,
             'cmd': cmd, 'cwd': wd, 'artifacts': artifacts,
             'console_tail': '\n'.join(console.splitlines()[-12:])}
