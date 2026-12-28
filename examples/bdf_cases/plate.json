@@ -1,0 +1,5 @@
+{
+  "plate": {"length": 240, "width": 80, "nx": 12, "ny": 4},
+  "material": {"E": 210000, "nu": 0.3, "rho": 7.85e-9},
+  "thickness": 2
+}

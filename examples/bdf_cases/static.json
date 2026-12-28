@@ -1,0 +1,4 @@
+{
+  "target": "Static",
+  "loads": [["FORCE", 2, 100, 0, -1000]]
+}

@@ -7,7 +7,7 @@ cp -r tests viewer_demo "$run/"
 mkdir -p "$run/docs"
 cp -r docs/review "$run/docs/"
 mkdir -p "$run/examples"
-cp -r examples/nastran_cantilever examples/plate_hole "$run/examples/"
+cp -r examples/nastran_cantilever examples/bdf_cases examples/plate_hole "$run/examples/"
 for example in nastran_buckling nastran_dynamics local_response; do
   mkdir -p "$run/examples/$example"
   cp "examples/$example/"*.py "$run/examples/$example/"

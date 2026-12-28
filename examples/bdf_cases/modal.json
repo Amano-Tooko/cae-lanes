@@ -1,0 +1,11 @@
+{
+  "target": "Modal",
+  "spc_ids": [
+    2
+  ],
+  "mpc_ids": [],
+  "method": "103",
+  "modes": "30",
+  "low": "0",
+  "high": ""
+}
