@@ -5,7 +5,8 @@
 <p align="center">用 Python、Skills 和 MCP 运行与复核仿真。手机上也可以画草图、划网格、做静力试算。</p>
 <p align="center"><a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/README.md">English</a> · <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/README.zh.md">简体中文</a></p>
 <p align="center">
-  <a href="https://amano-tooko.github.io/cae-lanes/?case=beam&lang=zh"><b>在线体验</b></a> ·
+  <a href="https://amano-tooko.github.io/cae-lanes/pocket/"><b>手机在线试算</b></a> ·
+  <a href="https://amano-tooko.github.io/cae-lanes/?case=beam&lang=zh"><b>预计算回放</b></a> ·
   <a href="#start">快速开始</a> ·
   <a href="#responses">九个本机工况</a> ·
   <a href="#examples">标准算例</a> ·
@@ -25,6 +26,8 @@
 </p>
 
 ## CAE Pocket · Android Beta
+
+网页可在本机求解三维直杆和二维开孔板。双孔板拉伸演示使用自配工作站，网页未附该模型。
 
 [**打开手机工程台**](https://amano-tooko.github.io/cae-lanes/pocket/) · [Android Beta 下载](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk) · [上手与复核](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/pocket/README.md)
 

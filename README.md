@@ -5,7 +5,8 @@
 <p align="center">Run and verify simulations with Python, Skills and MCP. Sketch, mesh and solve small static problems on your phone.</p>
 <p align="center"><a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/README.md">English</a> · <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/README.zh.md">简体中文</a></p>
 <p align="center">
-  <a href="https://amano-tooko.github.io/cae-lanes/?case=beam&lang=en"><b>Live Demo</b></a> ·
+  <a href="https://amano-tooko.github.io/cae-lanes/pocket/"><b>Run a simulation</b></a> ·
+  <a href="https://amano-tooko.github.io/cae-lanes/?case=beam&lang=en"><b>Results viewer</b></a> ·
   <a href="#start">Quick Start</a> ·
   <a href="#responses">9 local studies</a> ·
   <a href="#examples">Examples</a> ·
@@ -25,6 +26,8 @@
 </p>
 
 ## CAE Pocket · Android Beta
+
+Solve a 3D bar or a 2D plate with a hole in your browser. The two-hole tensile study uses a separate workstation and its model is not bundled with the trial.
 
 [**Try Pocket in your browser**](https://amano-tooko.github.io/cae-lanes/pocket/) · [Download Android Beta](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk) · [Tutorial & checks](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/pocket/README.en.md)
 
