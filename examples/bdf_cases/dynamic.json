@@ -1,0 +1,22 @@
+{
+  "target": "Dynamic",
+  "spc_ids": [
+    2
+  ],
+  "mpc_ids": [],
+  "duration": "2.5",
+  "dt": "0.01",
+  "lgdisp": true,
+  "output_profile": "OP2 + HDF5",
+  "loads": [
+    {
+      "type": "FORCE",
+      "grid": "39",
+      "magnitude": "1",
+      "x": "0",
+      "y": "0",
+      "z": "-1",
+      "curve": "0,0;0.5,1;2.5,1"
+    }
+  ]
+}

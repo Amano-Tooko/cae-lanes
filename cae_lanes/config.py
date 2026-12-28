@@ -63,8 +63,34 @@ VIEW3D_ROOT = _p('CAE_VIEW3D_ROOT', r'D:\view3d')   # view3d-server.py 根目录
 VIEW3D_PORT = int(_p('CAE_VIEW3D_PORT', '8178'))
 
 # ── MSC Nastran（本机 2020 SP1 实测） + nastran-gif-tool ──
-NASTRAN_ROOT = _p('CAE_NASTRAN_ROOT', r'D:\MSC.Software\MSC_Nastran\2020sp1')
-NASTRAN_EXE = _p('CAE_NASTRAN_EXE', os.path.join(NASTRAN_ROOT, 'bin', 'nastran.exe'))
+def _nastran_root():
+    import glob
+    if os.name == 'nt':
+        drives = [os.environ.get('SystemDrive', 'C:'), 'D:', 'E:']
+        roots = [os.path.join(d + os.sep, 'MSC.Software', 'MSC_Nastran') for d in drives]
+        roots.append(os.path.join(os.environ.get('ProgramFiles', r'C:\Program Files'), 'MSC.Software', 'MSC_Nastran'))
+        for root in roots:
+            for folder in sorted(glob.glob(os.path.join(root, '*')), reverse=True):
+                if os.path.isfile(os.path.join(folder, 'bin', 'nastran.exe')):
+                    return folder
+    return os.path.join(os.path.expanduser('~'), 'MSC_Nastran')
+
+
+def _nastran_paths():
+    import shutil
+    root = os.getenv('CAE_NASTRAN_ROOT')
+    exe = os.getenv('CAE_NASTRAN_EXE')
+    filename = 'nastran.exe' if os.name == 'nt' else 'nastran'
+    if not root and not exe:
+        exe = shutil.which(filename)
+    if exe:
+        exe = os.path.abspath(exe)
+        return root or os.path.dirname(os.path.dirname(exe)), exe
+    root = root or _nastran_root()
+    return root, os.path.join(root, 'bin', filename)
+
+
+NASTRAN_ROOT, NASTRAN_EXE = _nastran_paths()
 NASTRAN_GIF_TOOL = _p('CAE_NASTRAN_GIF_TOOL', r'D:\nastran-gif-tool')  # master 分支: gif_tool_v2.py
 PYNASTRAN_SRC = _p('CAE_PYNASTRAN_SRC', r'D:\pyNastran-main\pyNastran-main')  # 未 pip 安装时的源码兜底
 

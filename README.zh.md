@@ -93,7 +93,42 @@ python -m cae_lanes.plate check --out demo_out/hole
 
 **4 · 接入智能体**
 
-在 Codex、DSH 或通用 MCP 客户端中设置 stdio 命令 <code>cae-lanes-mcp</code>，先调用 <code>cae_cases</code>。服务提供 29 个工具，包括命令生成与结果复核。 [MCP](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/MCP-CLIENTS.md)
+在 Codex、DSH 或通用 MCP 客户端中设置 stdio 命令 <code>cae-lanes-mcp</code>，先调用 <code>cae_cases</code>。服务提供 33 个工具，包括命令生成与结果复核。 [MCP](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/MCP-CLIENTS.md)
+
+**5 · Nastran 前处理与工况管理**
+
+在 `nastran` 分支的仓库根目录运行以下命令，检查[悬臂板模型](examples/bdf_cases/sample.bdf)，生成 SOL 400 瞬态工况，再转为 SOL 103 模态工况。检查和转换只需 Python 标准库，不会启动求解器。
+
+**从工程描述到求解结果**　需要本机 MSC Nastran 许可证及 NumPy、h5py。请从本分支安装，设置 `CAE_NASTRAN_EXE`，在仓库根目录运行。
+
+~~~bash
+python -m cae_lanes.nastran_cases run examples/bdf_cases/beam.txt
+python -m cae_lanes.nastran_cases run examples/bdf_cases/assembly.json --options examples/bdf_cases/static.json --node 2
+~~~
+
+MCP 调用 `nastran_model` 默认仅生成，传 `execute=true` 会同步求解并占用许可证。可用 `description` 传入上述中文梁模板，也支持“钢杆长1000mm，面积100mm²，5个单元，末端拉力1000N”和“弹簧质量系统，质量1kg，刚度100N/mm，求固有频率”。模板采用 mm、N、s、吨，钢材 E=210000 MPa、ν=0.3、ρ=7.85e-9 吨/mm³，截面为宽×高，向下为 −Z。弹簧模态按无阻尼处理。
+
+其他自然语言由 MCP 客户端按工具说明提取 `model` 和 `options`。参数模型支持沿 X 的矩形梁、轴向杆、弹簧质量系统、壳板及长方体实体（CHEXA、CPENTA、CTETRA）。混合模型需提供节点和连接关系，见 [assembly.json](examples/bdf_cases/assembly.json)。SOL 101 载荷行按类型 FORCE 或 MOMENT、节点号、全局 X/Y/Z 分量排列。模态与瞬态沿用 SOL 103/400 工况参数。
+
+每次运行独立保存到 `~/CAE-Lanes/jobs`，命令行可用 `--root` 指定英文路径。查看 `request.json`、`model.bdf`、`report.txt`、可用的历史 CSV 和 `analysis.json`。检查 verdict、analysis.complete 和 notes。梁、杆及单自由度模板提供解析解对照。实体应力需复核网格收敛性。
+
+**从零建模**　无需已有 BDF。编辑[板模型参数](examples/bdf_cases/plate.json)，在仓库根目录运行下列命令。省略 --options 时默认生成十阶 SOL 103。MCP 工具 `nastran_bdf_create` 接受 model 对象、output 路径和可选的 options 对象。
+
+~~~bash
+python -m cae_lanes.nastran_cases create examples/bdf_cases/plate.json --options examples/bdf_cases/dynamic.json --output generated.bdf
+~~~
+
+板沿 XY 平面生成，节点从 1 开始，X 方向优先编号，默认固支左边。材料使用一致单位制，示例为 mm、N、s、吨。也可将 plate 替换为 mesh，提供 nodes 数组 [节点号,x,y,z]、elements 数组 [单元号,节点1,节点2,节点3,可选节点4]，并在顶层指定 fixed 节点号列表。支持单一各向同性材料及等厚三角形、四边形壳。inspect 汇总卡名和未分类条目，检查部分常用节点、属性和材料引用，不做全部卡片的语义验证。
+
+~~~bash
+python -m cae_lanes.nastran_cases inspect examples/bdf_cases/sample.bdf
+python -m cae_lanes.nastran_cases convert examples/bdf_cases/sample.bdf --options examples/bdf_cases/dynamic.json --output case400.bdf
+python -m cae_lanes.nastran_cases convert case400.bdf --options examples/bdf_cases/modal.json --output case103.bdf
+~~~
+
+可修改[瞬态参数](examples/bdf_cases/dynamic.json)或[模态参数](examples/bdf_cases/modal.json)。每次转换请指定新的输出文件名。转为模态工况时会移除时变载荷，请保留原瞬态文件。MCP 客户端可调用 `nastran_bdf_inspect` 和 `nastran_bdf_convert`。
+
+如需读取 OP2 和 HDF5 结果，建议使用 Python 3.12，在仓库根目录运行 `python -m pip install ".[nastran]"`。本机安装并授权 MSC Nastran 后，运行 `cae-lanes-nastran-cases solve case400.bdf --node 39` 即可创建独立工况目录、检查 F06 日志，并将可读取的时程结果导出为 CSV。
 
 <a id="examples"></a>
 ## 标准算例与数值验证

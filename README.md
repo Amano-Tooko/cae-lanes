@@ -93,7 +93,42 @@ python -m cae_lanes.plate check --out demo_out/hole
 
 **4 · Connect an agent**
 
-Use <code>cae-lanes-mcp</code> as the stdio command in Codex, DSH or another MCP client. Start with <code>cae_cases</code>. The server exposes 29 tools, including command builders and independent checks. [MCP](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/MCP-CLIENTS.md)
+Use <code>cae-lanes-mcp</code> as the stdio command in Codex, DSH or another MCP client. Start with <code>cae_cases</code>. The server exposes 33 tools, including command builders and independent checks. [MCP](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/MCP-CLIENTS.md)
+
+**5 · Prepare Nastran cases**
+
+From the root of the `nastran` branch, inspect the [cantilever model](examples/bdf_cases/sample.bdf), generate a SOL 400 transient case and convert it to SOL 103 normal modes. These commands use only the Python standard library and create new files without running a solver.
+
+**From engineering input to results**　Install this branch, NumPy and h5py. Set `CAE_NASTRAN_EXE` to a licensed local MSC Nastran installation and run from the repository root.
+
+~~~bash
+python -m cae_lanes.nastran_cases run examples/bdf_cases/beam.txt
+python -m cae_lanes.nastran_cases run examples/bdf_cases/assembly.json --options examples/bdf_cases/static.json --node 2
+~~~
+
+MCP tool `nastran_model` creates a deck by default. Set `execute=true` to run synchronously using a solver license. The built-in Chinese `description` templates cover the example cantilever, axial steel rod and undamped mass-spring frequency. Units are mm, N, s and tonne. Steel uses E=210000 MPa, ν=0.3 and ρ=7.85e-9 tonne/mm³. Section dimensions are width × height and down is −Z.
+
+For other descriptions the MCP client translates engineering requirements into `model` and `options` using the tool description. Use an X-aligned rectangular beam or axial rod, oscillator, shell plate, structured block (CHEXA, CPENTA or CTETRA), or [mixed mesh](examples/bdf_cases/assembly.json) with explicit connectivity. SOL 101 load rows contain FORCE or MOMENT, GRID and three global components. SOL 103/400 use the existing case options.
+
+Each run writes request.json, model.bdf, report.txt, available history CSV files and analysis.json under `~/CAE-Lanes/jobs`. Override the ASCII job path with `--root` on the CLI. Check verdict, analysis.complete and notes. Standard beam, rod and oscillator cases include analytical comparisons. Check mesh convergence before interpreting solid stress peaks.
+
+**Create a deck from scratch**　Edit the [plate model](examples/bdf_cases/plate.json) and run the command below from the repository root. Omit --options for ten SOL 103 modes. The MCP tool `nastran_bdf_create` accepts a model object, an output path and an optional options object.
+
+~~~bash
+python -m cae_lanes.nastran_cases create examples/bdf_cases/plate.json --options examples/bdf_cases/dynamic.json --output generated.bdf
+~~~
+
+The XY plate is clamped on the left, with GRID IDs starting at 1 and increasing along X first. Use consistent units (mm, N, s and tonnes in this example). Alternatively replace plate with a mesh object containing nodes rows [id,x,y,z] and elements rows [id,n1,n2,n3,optional n4]. Supply fixed GRID IDs in the top-level fixed list. The generator supports one isotropic material and uniform shell thickness. Inspection counts card names, lists unclassified entries and checks selected node, property and material references. It does not validate every card.
+
+~~~bash
+python -m cae_lanes.nastran_cases inspect examples/bdf_cases/sample.bdf
+python -m cae_lanes.nastran_cases convert examples/bdf_cases/sample.bdf --options examples/bdf_cases/dynamic.json --output case400.bdf
+python -m cae_lanes.nastran_cases convert case400.bdf --options examples/bdf_cases/modal.json --output case103.bdf
+~~~
+
+Edit the [transient settings](examples/bdf_cases/dynamic.json) or [modal settings](examples/bdf_cases/modal.json) and choose a new output filename for each run. Keep the transient deck because the modal conversion removes time-dependent loads. MCP clients can use `nastran_bdf_inspect` and `nastran_bdf_convert`.
+
+For OP2 and HDF5 results, install the local source with `python -m pip install ".[nastran]"` using Python 3.12. With a licensed MSC Nastran installation, run `cae-lanes-nastran-cases solve case400.bdf --node 39` to create a separate job directory, check the F06 log and export available time histories as CSV.
 
 <a id="examples"></a>
 ## Benchmark results

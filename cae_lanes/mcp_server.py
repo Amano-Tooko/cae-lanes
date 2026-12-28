@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 cae-lanes-mcp: cae-lanes 的 MCP 壳（stdio，纯标准库，零依赖）(stdio, 纯标准库, 零依赖)
-架构(2026-10-07 定稿): 轻操作直答, 重操作只造命令转派 quest 车道——不在本进程跑求解。
+命令工具保留原调度方式。nastran_model 仅在 execute=true 时同步调用本机求解器。
 
 tools:
   comsol_k          波数(正分支)计算
@@ -16,7 +16,7 @@ tools:
   nastran_cmd       生成 MSC Nastran 求解命令(只造命令, 重活交任务队列)
   nastran_check     判 f06 文本(FATAL 优先; 无 FATAL+END OF JOB 才 ok)
   nastran_op2       读 OP2 位移/应力(pyNastran)
-  nastran_gif       BDF+HDF5 → 变形 GIF(nastran-gif-tool; 单域静态自动合帧)
+  nastran_gif       BDF+HDF5 → 单阶振型、瞬态或静态变形 GIF
   judge_log         按日志文本判定(rc 不可信纪律)
   mesh_refine       PanaPara 并行四面体网格细化(plan/run/convert, 2026-10-25)
   mesh_check        .inp 节点/单元计数与 ×8^n 核对
@@ -30,6 +30,11 @@ try:
 except ImportError:
     import config as _cfg
 WS_FALLBACK = _cfg.ABAQUS_WS_ROOT or '.'
+if __package__:
+    from .nastran_workflow import HELP as MODEL_HELP
+else:
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from cae_lanes.nastran_workflow import HELP as MODEL_HELP
 
 try:
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
@@ -207,6 +212,21 @@ TOOLS = [{'name': 'cad_build',
  {'name': 'calculix_check',
   'description': 'Recheck CalculiX study inputs, logs, displacements, reactions and convergence against summary.json.',
   'inputSchema': {'type':'object', 'required':['out'], 'properties':{'out':{'type':'string'}}}},
+ {'name':'nastran_model', 'description':MODEL_HELP,
+  'inputSchema':{'type':'object','additionalProperties':False,'properties':{
+      'description':{'type':'string'},'model':{'type':'object'},'options':{'type':'object'},
+      'node':{'type':'integer','minimum':1},'execute':{'type':'boolean','default':False}}}},
+ {'name':'nastran_bdf_create',
+  'description':'按 nastran_model 的结构化 model 和 options从零生成 BDF。model 示例见 examples/bdf_cases/plate.json，options 默认模态工况。仅创建新文件。',
+  'inputSchema':{'type':'object','properties':{'model':{'type':'object'},'output':{'type':'string'},
+                 'options':{'type':'object'}},'required':['model','output']}},
+ {'name':'nastran_bdf_inspect',
+  'description':'读取单文件 BDF 的工况、节点、约束与模型范围。',
+  'inputSchema':{'type':'object','properties':{'bdf':{'type':'string'}},'required':['bdf']}},
+ {'name':'nastran_bdf_convert',
+  'description':'生成一个新的 SOL 103 或 SOL 400 BDF，不覆盖文件、不启动求解。options 含 target、spc_ids、mpc_ids，Modal 还需 method、modes、low、high，Dynamic 还需 duration、dt、lgdisp、loads。详见 examples/bdf_cases。',
+  'inputSchema':{'type':'object','properties':{'bdf':{'type':'string'},'output':{'type':'string'},
+                 'options':{'type':'object'}},'required':['bdf','output','options']}},
  {'name': 'nastran_cmd',
   'description': '构建 MSC Nastran 求解命令（只造命令，不执行；同 abaqus_cmd / comsol_solve_cmd 模式）。返回 '
                  'cmd（cae_lanes.nastran CLI 包装，末行打 NASTRAN-RUN-OK/FAILED/UNKNOWN）/ raw_cmd（裸 '
@@ -235,13 +255,10 @@ TOOLS = [{'name': 'cad_build',
                                  'node': {'type': 'integer', 'description': '可选：要查询位移的节点号'}},
                   'required': ['path']}},
  {'name': 'nastran_gif',
-  'description': '调 nastran-gif-tool（gif_tool_v2.py，需 clone -b master 到 CAE_NASTRAN_GIF_TOOL，默认 '
-                 'D:\\nastran-gif-tool）把 BDF + HDF5 结果画成变形 GIF。注意：gif_tool 只读 '
-                 'NASTRAN/RESULT/NODAL/DISPLACEMENT 且只取 DOMAIN_ID>=2；SOL 101 静态 HDF5 只有域 ID=1 → '
-                 '本工具自动复制 h5 并合成 frames 帧 ramp（位移×k/(frames-1)，t=帧号，原 h5 不动）；多域（瞬态等）直接用原 '
-                 'h5；SOL 103 模态只有 EIGENVECTOR → 明确报错。',
+  'description': 'BDF + HDF5 生成 GIF。内置单阶正弦振型示意、瞬态真实帧、单域线性插值。可指定 mode 和 subcase。',
   'inputSchema': {'type': 'object',
                   'properties': {'bdf': {'type': 'string'}, 'h5': {'type': 'string'},
+                                 'mode': {'type': 'integer'}, 'subcase': {'type': 'integer'},
                                  'out': {'type': 'string',
                                          'description': '输出 GIF 绝对路径；缺省 <h5 stem>_deform.gif'},
                                  'frames': {'type': 'integer', 'default': 12},
@@ -531,6 +548,25 @@ def handle_tool_call(name, args):
             import calculix
         result = calculix.build_run(**args) if name == 'calculix_cmd' else calculix.check(args['out'])
         return json.dumps(result, ensure_ascii=False, indent=2)
+    if name in ('nastran_model', 'nastran_bdf_inspect', 'nastran_bdf_convert', 'nastran_bdf_create'):
+        if not __package__ and os.path.dirname(_HERE) not in sys.path:
+            sys.path.insert(0, os.path.dirname(_HERE))
+        from cae_lanes.nastran_cases import preprocess
+        if name == 'nastran_model':
+            from cae_lanes.nastran_workflow import workflow
+            if set(args) - {'description','model','options','node','execute'}:
+                raise ValueError('Unexpected workflow argument')
+            result = workflow(**args)
+        elif name == 'nastran_bdf_create':
+            from cae_lanes.nastran_create import create
+            result = create(args['model'], args['output'], args.get('options'))
+        elif name == 'nastran_bdf_convert':
+            if not isinstance(args['options'], dict):
+                raise ValueError('options must be an object')
+            result = preprocess(args['bdf'], args['options'], args['output'])
+        else:
+            result = preprocess(args['bdf'])
+        return json.dumps(result, ensure_ascii=False)
     if name in ('nastran_cmd', 'nastran_check', 'nastran_op2', 'nastran_gif'):
         try:
             from . import nastran as _nas
@@ -551,7 +587,7 @@ def handle_tool_call(name, args):
             res = _nas.read_op2(args['path'], node=args.get('node'))
             return _nas.op2_summary_text(res)
         out = args.get('out') or os.path.splitext(args['h5'])[0] + '_deform.gif'
-        res = _nas.run_gif(args['bdf'], args['h5'], out,
+        res = _nas.run_gif(args['bdf'], args['h5'], out, mode=args.get('mode'), subcase=args.get('subcase'),
                            frames=int(args.get('frames', 12)),
                            rotate=args.get('rotate', 'none'),
                            elev=float(args.get('elev', 20.0)),

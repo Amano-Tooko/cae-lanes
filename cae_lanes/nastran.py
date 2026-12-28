@@ -6,7 +6,7 @@
   [x] judge_f06(): 按 f06 文本判定：FATAL 优先；无 FATAL 且有 END OF JOB 才 ok
       （rc 不可信；END OF JOB 也不可信——USER FATAL 之后 f06 末尾照样有 END OF JOB）
   [x] read_op2(): pyNastran 读 OP2 位移 / 应力（最大位移节点、最大 von Mises）
-  [x] run_gif(): 调 nastran-gif-tool（gif_tool_v2.py）出变形 GIF
+  [x] run_gif(): 内置单阶振型和变形 GIF，可选外部工具
   [x] 可选：nastran → view3d（view3d_drop 收 .bdf；现有 autodrop 只认 CTRIA3/CQUAD4 壳单元，
       CHEXA 实体梁不支持——实体模型请用 GIF 或自行转 STL）
 
@@ -21,7 +21,7 @@
     自动合成 N 帧 ramp（复制 .h5 → 位移 × k/(N-1)，域 ID=2..N+1，t=帧号；原文件不动），
     多域（瞬态等）直接用原 h5。
   - SOL 103 模态 HDF5 存的是 EIGENVECTOR 不是 DISPLACEMENT（且 MAT1 必须带 RHO，否则
-    USER FATAL 4683 MASS MATRIX NEEDED）；gif_tool 目前不认，本模块明确报错不瞎画。
+    USER FATAL 4683 MASS MATRIX NEEDED）。单阶振型通过内置渲染器播放。
   - pyNastran 读 OP2 时把 INFO/WARNING 打到 stdout；MCP stdio 的 stdout 是 JSON-RPC 通道，
     read_op2() 内部已重定向（否则协议流被污染）。
 """
@@ -137,7 +137,7 @@ def _import_op2_class():
     try:
         with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
             try:
-                if os.name == 'nt':
+                if os.name == 'nt' and not getattr(sys, 'frozen', False):
                     devnull = open(os.devnull, 'w')
                     saved_fd = os.dup(2)
                     os.dup2(devnull.fileno(), 2)
@@ -182,6 +182,14 @@ def _grid_ids(arr):
 def _iter_stress_arrays(op2):
     """扫出 OP2 上的应力数组（pyNastran 新版属性名含点，如 'stress.chexa_stress'）。"""
     seen = set()
+    stress = getattr(getattr(op2, 'op2_results', None), 'stress', None)
+    if stress is not None:
+        for name, results in vars(stress).items():
+            if 'stress' in name and isinstance(results, dict):
+                for key, arr in results.items():
+                    if hasattr(arr, 'data') and id(arr) not in seen:
+                        seen.add(id(arr))
+                        yield name, key, arr
     for name in dir(op2):
         if 'stress' not in name.lower() or name.startswith('_'):
             continue
@@ -204,10 +212,6 @@ def read_op2(path, node=None):
     """读 OP2：位移 + 应力摘要（pyNastran）。node=可选节点号（如梁端节点），附带该点位移。"""
     if not os.path.isfile(path):
         raise NastranError('找不到 OP2 文件: %s' % path)
-    try:
-        import numpy as np
-    except Exception:
-        raise NastranError('读 OP2 需要 numpy（pip install numpy）')
     OP2 = _import_op2_class()
     buf = io.StringIO()
     try:
@@ -217,94 +221,12 @@ def read_op2(path, node=None):
             op2.read_op2(path)
     except Exception as exc:
         raise NastranError('pyNastran 读 OP2 失败: %s（%s）' % (path, exc))
-    out = {'file': os.path.abspath(path), 'displacements': [], 'stresses': [],
-           'reader': 'pyNastran', 'reader_log_chars': len(buf.getvalue())}
-
-    # ---- 位移 ----
-    disp_dict = getattr(op2, 'displacements', None) or {}
-    for subcase, arr in disp_dict.items():
-        data = arr.data
-        d0 = data[0] if data.ndim == 3 else data
-        if d0.ndim != 2 or d0.shape[1] < 6:
-            continue
-        ids = _grid_ids(arr)
-        trans = d0[:, :3]
-        mag = np.sqrt((trans ** 2).sum(axis=1))
-        imax = int(mag.argmax())
-        row = {
-            'subcase': int(subcase) if str(subcase).lstrip('-').isdigit() else str(subcase),
-            'table': getattr(arr, 'table_name', '') or '',
-            'ntimes': int(getattr(arr, 'ntimes', 1) or 1),
-            'n_nodes': int(d0.shape[0]),
-            'max_translation': float(mag[imax]),
-            'max_translation_node': int(ids[imax]) if ids is not None else None,
-            'max_translation_xyz': [float(x) for x in trans[imax]],
-            'max_abs_by_component': {
-                'TX': float(np.abs(d0[:, 0]).max()), 'TY': float(np.abs(d0[:, 1]).max()),
-                'TZ': float(np.abs(d0[:, 2]).max()), 'RX': float(np.abs(d0[:, 3]).max()),
-                'RY': float(np.abs(d0[:, 4]).max()), 'RZ': float(np.abs(d0[:, 5]).max())},
-        }
-        if node is not None and ids is not None:
-            hits = np.where(ids == int(node))[0]
-            if hits.size:
-                k = int(hits[0])
-                row['node'] = {'id': int(node), 'xyz': [float(x) for x in d0[k]],
-                               'translation': float(mag[k])}
-        out['displacements'].append(row)
-
-    # ---- 应力 ----
-    for name, key, arr in _iter_stress_arrays(op2):
-        try:
-            data = arr.data
-            d0 = data[0] if data.ndim == 3 else data
-            if d0.ndim != 2 or d0.shape[1] < 6:
-                continue
-            try:
-                headers = [str(h).lower() for h in arr.headers]
-            except Exception:
-                headers = []
-            vm_idx = None
-            for cand in ('von_mises', 'vonmises', 'von_mises_stress'):
-                if cand in headers:
-                    vm_idx = headers.index(cand)
-                    break
-            d0f = d0.astype(float)
-            if vm_idx is not None:
-                vm = d0f[:, vm_idx]
-                vm_src = 'column:' + headers[vm_idx]
-            elif all(c in headers for c in ('oxx', 'oyy', 'ozz', 'txy', 'tyz', 'txz')):
-                ixx, iyy, izz = headers.index('oxx'), headers.index('oyy'), headers.index('ozz')
-                ixy, iyz, ixz = headers.index('txy'), headers.index('tyz'), headers.index('txz')
-                sxx, syy, szz = d0f[:, ixx], d0f[:, iyy], d0f[:, izz]
-                txy, tyz, txz = d0f[:, ixy], d0f[:, iyz], d0f[:, ixz]
-                vm = np.sqrt(0.5 * ((sxx - syy) ** 2 + (syy - szz) ** 2 + (szz - sxx) ** 2)
-                             + 3.0 * (txy ** 2 + tyz ** 2 + txz ** 2))
-                vm_src = 'computed:oxx/oyy/ozz/txy/tyz/txz'
-            else:
-                vm = np.abs(d0f[:, :6]).max(axis=1)
-                vm_src = 'fallback:max|component 0..5| (not von Mises)'
-            irow = int(vm.argmax())
-            eid = None
-            nid = None
-            en = getattr(arr, 'element_node', None)
-            if en is not None:
-                try:
-                    eid = int(en[irow, 0])
-                    nid = int(en[irow, 1])
-                except Exception:
-                    pass
-            out['stresses'].append({
-                'name': name, 'subcase': int(key) if str(key).lstrip('-').isdigit() else str(key),
-                'element': getattr(arr, 'element_name', '') or '',
-                'table': getattr(arr, 'table_name', '') or '',
-                'n_rows': int(d0f.shape[0]), 'n_components': int(d0f.shape[1]),
-                'headers': headers,
-                'peak': float(vm[irow]), 'peak_kind': vm_src,
-                'peak_eid': eid, 'peak_node': nid,
-                'max_abs_component': float(np.abs(d0f[:, :6]).max()),
-            })
-        except Exception as exc:  # 单个应力表解析失败不拖垮整体
-            out['stresses'].append({'name': name, 'error': str(exc)[:200]})
+    try:
+        from .nastran_results import summarize
+    except ImportError:
+        from nastran_results import summarize
+    out = summarize(op2, node, _grid_ids, _iter_stress_arrays)
+    out.update(file=os.path.abspath(path), reader='pyNastran', reader_log_chars=len(buf.getvalue()))
     return out
 
 
@@ -317,12 +239,18 @@ def op2_summary_text(res):
             d['subcase'], d['table'], d['ntimes'], d['n_nodes']))
         lines.append('    max |U| = %.6g  at node %s  (Ux,Uy,Uz)=(%.6g, %.6g, %.6g)' % (
             d['max_translation'], d['max_translation_node'], *d['max_translation_xyz']))
+        lines.append('    peak frame=%s time=%s' % (d.get('frame'),d.get('time','-')))
         c = d['max_abs_by_component']
         lines.append('    max |TX|/|TY|/|TZ| = %.6g / %.6g / %.6g' % (c['TX'], c['TY'], c['TZ']))
         if 'node' in d:
             n = d['node']
             lines.append('    node %d: (Ux,Uy,Uz)=(%.6g, %.6g, %.6g) |U|=%.6g' % (
                 n['id'], n['xyz'][0], n['xyz'][1], n['xyz'][2], n['translation']))
+    for m in res.get('modes', []):
+        lines.append('  MODES subcase=%s count=%d (normalized shapes)' % (m['subcase'],m['ntimes']))
+        for r in m['history']:
+            lines.append('    mode=%s frequency=%s' % (r.get('mode'),r.get('frequency','-')))
+    lines.extend(res.get('notes', []))
     if not res['stresses']:
         lines.append('  stresses: (none)')
     for s in res['stresses']:
@@ -331,6 +259,7 @@ def op2_summary_text(res):
             continue
         lines.append('  STRESS %s [%s] subcase=%s rows=%d cols=%d' % (
             s['name'], s['element'], s['subcase'], s['n_rows'], s['n_components']))
+        lines.append('    peak frame=%s time=%s mode=%s' % (s.get('frame'),s.get('time','-'),s.get('mode','-')))
         lines.append('    peak %.6g (%s) at eid=%s node=%s ; max|component|=%.6g' % (
             s['peak'], s['peak_kind'], s['peak_eid'], s['peak_node'], s['max_abs_component']))
     return '\n'.join(lines)
@@ -465,18 +394,21 @@ def _gif_script(gif_tool=None):
 
 
 def run_gif(bdf, h5_path, out, gif_tool=None, python=None, frames=12, rotate='none',
-            elev=20.0, azim=-60.0, duration=600, highlight='', region='', timeout=300):
-    """调 nastran-gif-tool（gif_tool_v2.py）出变形 GIF；返回 dict（ok/gif/bytes/frames/…）。
-
-    gif_tool 需要（其子进程 Python）：numpy、h5py、matplotlib、Pillow。缺依赖会抛 NastranError 并带尾部日志。
-    """
+            elev=20.0, azim=-60.0, duration=600, highlight='', region='', timeout=300, mode=None, subcase=None):
+    """Render one eigenmode or displacement results with the built-in or external renderer."""
     if not os.path.isfile(bdf):
         raise NastranError('找不到 BDF: %s' % bdf)
     script = _gif_script(gif_tool)
-    if not os.path.isfile(script):
-        raise NastranError(
-            '找不到 nastran-gif-tool: %s（git clone -b master '
-            'https://github.com/Amano-Tooko/nastran-gif-tool <dir>，再设 CAE_NASTRAN_GIF_TOOL）' % script)
+    import h5py
+    with h5py.File(h5_path, 'r') as f:
+        modal = EIGENVECTOR_KEY in f and DISP_KEY not in f
+    if modal or mode is not None or subcase is not None or not os.path.isfile(script):
+        if highlight or region:
+            raise NastranError('内置播放不支持区域或高亮，请关闭这两个选项')
+        if not __package__ and REPO_ROOT not in sys.path:
+            sys.path.insert(0, REPO_ROOT)
+        from cae_lanes.nastran_animation import render
+        return render(bdf, h5_path, out, mode, subcase, frames, duration, elev, azim, rotate)
     py = python or getattr(_cfg, 'ABAQUS_PY3', '') or sys.executable
     if not os.path.isfile(py):
         py = sys.executable
@@ -522,7 +454,7 @@ def build_run(bdf, workdir=None, nastran_exe=None, python=None):
         raise NastranError('找不到 nastran.exe: %s（设 CAE_NASTRAN_ROOT 或 CAE_NASTRAN_EXE）' % exe)
     wd = os.path.abspath(workdir or os.path.dirname(bdf_abs))
     os.makedirs(wd, exist_ok=True)
-    py = python or getattr(_cfg, 'ABAQUS_PY3', '') or sys.executable
+    py = python or sys.executable
     stem = os.path.splitext(os.path.basename(bdf_abs))[0]
     cli_cmd = '"%s" -m cae_lanes.nastran run --bdf "%s" --workdir "%s"' % (py, bdf_abs, wd)
     raw_cmd = '"%s" "%s"' % (exe, bdf_abs)
@@ -540,19 +472,24 @@ def build_run(bdf, workdir=None, nastran_exe=None, python=None):
     }
 
 
-def execute(bdf, workdir=None, timeout=1800, extra_args=None, python=None):
+def execute(bdf, workdir=None, timeout=1800, extra_args=None, python=None, nastran_exe=None):
     """真跑 Nastran（仅任务队列 / CLI 进程内调用），按 f06 文本判定，不看退出码。"""
-    spec = build_run(bdf, workdir=workdir, python=python)
+    spec = build_run(bdf, workdir=workdir, python=python, nastran_exe=nastran_exe)
     exe, bdf_abs, wd = spec['exe'], spec['bdf'], spec['cwd']
     f06 = spec['f06']
-    old_mtime = os.path.getmtime(f06) if os.path.exists(f06) else None
-    cmd = [exe, bdf_abs] + list(extra_args or [])
+    def signature(path):
+        if os.path.isfile(path):
+            st = os.stat(path)
+            return st.st_mtime_ns, st.st_size, st.st_ino
+    previous = {k: signature(spec[k]) for k in ('f06','op2','h5','log')}
+    cmd = [exe, os.path.basename(bdf_abs) if os.path.dirname(bdf_abs) == wd else bdf_abs] + list(extra_args or [])
     t0 = time.time()
     try:
-        pr = subprocess.run(cmd, cwd=wd, capture_output=True, timeout=timeout)
+        pr = subprocess.run(cmd, cwd=wd, capture_output=True, timeout=timeout,
+                            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     except subprocess.TimeoutExpired:
         return {'verdict': 'unknown', 'timeout': True, 'seconds': time.time() - t0,
-                'cmd': cmd, 'cwd': wd, 'f06': None, 'artifacts': {},
+                'cmd': cmd, 'cwd': wd, 'f06': {'verdict':'unknown'}, 'artifacts': {},
                 'note': 'nastran 超时 %ss' % timeout}
     secs = time.time() - t0
     enc = 'mbcs' if os.name == 'nt' else 'utf-8'
@@ -564,8 +501,7 @@ def execute(bdf, workdir=None, timeout=1800, extra_args=None, python=None):
         verdict = {'verdict': 'unknown', 'fatal_count': 0, 'fatals': [], 'end_of_job': False,
                    'warnings': 0, 'version': None, 'note': 'f06 未生成'}
     else:
-        new_mtime = os.path.getmtime(f06)
-        if old_mtime is not None and new_mtime <= old_mtime + 1e-6:
+        if signature(f06) == previous['f06']:
             verdict = {'verdict': 'unknown', 'fatal_count': 0, 'fatals': [], 'end_of_job': False,
                        'warnings': 0, 'version': None,
                        'note': 'f06 未更新（疑似旧结果，stale）——不采用'}
@@ -573,7 +509,7 @@ def execute(bdf, workdir=None, timeout=1800, extra_args=None, python=None):
             f06_res = judge_f06_file(f06)
             verdict = f06_res
     log_exit = None
-    if os.path.isfile(spec['log']):
+    if os.path.isfile(spec['log']) and signature(spec['log']) != previous['log']:
         try:
             with open(spec['log'], encoding='utf-8', errors='replace') as fh:
                 lt = fh.read()
@@ -585,7 +521,7 @@ def execute(bdf, workdir=None, timeout=1800, extra_args=None, python=None):
     artifacts = {}
     for k in ('f06', 'op2', 'h5', 'log'):
         p = spec[k]
-        if os.path.isfile(p):
+        if os.path.isfile(p) and signature(p) != previous[k]:
             artifacts[k] = {'path': p, 'bytes': os.path.getsize(p)}
     return {'verdict': verdict.get('verdict'), 'f06': f06_res or verdict,
             'seconds': round(secs, 2), 'rc': pr.returncode, 'log_exit': log_exit,
@@ -618,11 +554,13 @@ def main(argv=None):
     p_h5 = sub.add_parser('h5', help='inspect HDF5 domains / result datasets')
     p_h5.add_argument('--h5', required=True)
 
-    p_gif = sub.add_parser('gif', help='deformed-shape GIF via nastran-gif-tool')
+    p_gif = sub.add_parser('gif', help='render a normal mode or displacement GIF')
     p_gif.add_argument('--bdf', required=True)
     p_gif.add_argument('--h5', required=True)
     p_gif.add_argument('--out', required=True)
-    p_gif.add_argument('--frames', type=int, default=12, help='static ramp frames (only if single-domain)')
+    p_gif.add_argument('--frames', type=int, default=12, help='frames for built-in animations or static ramp')
+    p_gif.add_argument('--mode', type=int)
+    p_gif.add_argument('--subcase', type=int)
     p_gif.add_argument('--rotate', default='none', choices=['none', 'x90', 'x-90'])
     p_gif.add_argument('--elev', type=float, default=20.0)
     p_gif.add_argument('--azim', type=float, default=-60.0)
@@ -644,7 +582,7 @@ def main(argv=None):
         for k, a in res['artifacts'].items():
             print('  artifact %-3s %9d bytes  %s' % (k, a['bytes'], a['path']))
         op2p = os.path.join(res['cwd'], os.path.splitext(os.path.basename(args.bdf))[0] + '.op2')
-        if res['verdict'] == 'ok' and os.path.isfile(op2p):
+        if res['verdict'] == 'ok' and 'op2' in res['artifacts']:
             try:
                 print(op2_summary_text(read_op2(op2p)))
             except Exception as exc:
@@ -654,13 +592,13 @@ def main(argv=None):
             print('--- console tail ---')
             print('\n'.join(tail.splitlines()[-8:]))
         print('NASTRAN-RUN-%s' % {'ok': 'OK', 'failed': 'FAILED', 'unknown': 'UNKNOWN'}.get(res['verdict'], 'UNKNOWN'))
-        return 0
+        return 0 if res['verdict'] == 'ok' else 1
 
     if args.cmd == 'check':
         res = judge_f06_file(args.f06)
         print(f06_summary_text(res))
         print('NASTRAN-CHECK-%s' % {'ok': 'OK', 'failed': 'FAILED', 'unknown': 'UNKNOWN'}.get(res['verdict'], 'UNKNOWN'))
-        return 0
+        return 0 if res['verdict'] == 'ok' else 1
 
     if args.cmd == 'op2':
         print(op2_summary_text(read_op2(args.op2, node=args.node)))
@@ -682,10 +620,10 @@ def main(argv=None):
         try:
             res = run_gif(args.bdf, args.h5, args.out, frames=args.frames, rotate=args.rotate,
                           elev=args.elev, azim=args.azim, duration=args.duration,
-                          highlight=args.highlight, region=args.region)
+                          highlight=args.highlight, region=args.region, mode=args.mode, subcase=args.subcase)
         except Exception as exc:
             print('NASTRAN-GIF-FAILED: %s' % exc)
-            return 0
+            return 1
         print('gif: %s  bytes=%d  frames=%s  nodes=%s  edges=%s  seconds=%.2f'
               % (res['gif'], res['bytes'], res['frames'], res['nodes'], res['edges'], res['seconds']))
         print('prep: synthesized=%s frames=%s source=%s' % (
