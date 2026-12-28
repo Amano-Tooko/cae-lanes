@@ -108,7 +108,7 @@ cae-lanes-doctor
 
 ## MCP 服务器（stdio，零依赖）
 
-`cae_lanes/mcp_server.py` 提供 29 个工具。重活不在进程内执行——工具只**生成命令 + 判定词**交给你的任务队列。`view3d_*` 例外：只把文件拷进被盯的 inbox（默认 `D:\view3d\inbox`，可用 `CAE_VIEW3D_ROOT` 改）并报告状态，任何 AI 会话都能把仿真结果推到手机可看的 3D 查看器（`.odb`→动画包，`.stp/.step`→STL，`.vtk/.vtu` 序列→动画，`.bdf/.nas`→STL 网格）。
+`cae_lanes/mcp_server.py` 在 v0.8.0 源码中提供 33 个工具。命令工具生成命令和判定词，交给任务队列执行。`nastran_model` 默认只生成模型，显式设置 `execute=true` 会同步启动求解并占用本机 MSC Nastran 许可证。`view3d_*` 例外：只把文件拷进被盯的 inbox（默认 `D:\view3d\inbox`，可用 `CAE_VIEW3D_ROOT` 改）并报告状态，任何 AI 会话都能把仿真结果推到手机可看的 3D 查看器（`.odb`→动画包，`.stp/.step`→STL，`.vtk/.vtu` 序列→动画，`.bdf/.nas`→STL 网格）。
 
 | 工具 | 作用 |
 |---|---|

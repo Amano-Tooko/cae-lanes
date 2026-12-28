@@ -108,7 +108,7 @@ The base install is dependency-free. Install only the extras you use:
 
 ## MCP server (stdio, zero dependencies)
 
-`cae_lanes/mcp_server.py` exposes 29 tools. Heavy jobs are never executed in-process — the tools **build the command + judge keyword** and hand it to your job queue. The `view3d_*` tools are the exception: they only copy files into a watched inbox (`D:\view3d\inbox` by default, override with `CAE_VIEW3D_ROOT`) and report status, so any AI session can push simulation results to a phone-viewable 3D viewer (`.odb` → playable animation pack, `.stp/.step` → STL, `.vtk/.vtu` frame sequences → animation, `.bdf/.nas` → STL mesh).
+`cae_lanes/mcp_server.py` exposes 33 tools from v0.8.0 source. Command builders hand jobs to your queue. `nastran_model` generates a deck by default. Setting `execute=true` launches a synchronous solve that consumes a local MSC Nastran license. The `view3d_*` tools are the exception: they only copy files into a watched inbox (`D:\view3d\inbox` by default, override with `CAE_VIEW3D_ROOT`) and report status, so any AI session can push simulation results to a phone-viewable 3D viewer (`.odb` → playable animation pack, `.stp/.step` → STL, `.vtk/.vtu` frame sequences → animation, `.bdf/.nas` → STL mesh).
 
 | Tool | What it does |
 |---|---|
