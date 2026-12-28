@@ -1,0 +1,33 @@
+#sl-study[hidden],#sl-study [hidden],#solidLab [hidden]{display:none!important}
+#sl-study{font-size:14px;font-variant-numeric:tabular-nums}
+#sl-study section{padding:0;margin:0;border:0}
+#sv-status,#sv-query,#sv-summary{white-space:pre-line;overflow-wrap:anywhere;padding:9px 10px;background:#e2f4ee;color:#105654;border-radius:8px;font-size:13px;line-height:1.65}
+#sv-status.warning{color:#903811;background:#fff0de}
+#sv-summary{margin-top:8px;background:#f1f6fa;color:#203f50}
+#sv-query{background:#e7f2ff;color:#19516d}
+.sv-row{display:flex;gap:6px;margin:9px 0;align-items:center}
+#solidLab .sv-row>*{flex:1;min-width:0}
+#solidLab .sv-row :is(button,select){padding:5px;font-size:14px}
+#solidLab .sv-row [aria-pressed=true]{background:#d6efeb;color:#08635e;border-color:#358882;font-weight:bold}
+#solidLab #sv-fix{color:#1453a1;border-color:#4484db}
+#solidLab #sv-load{color:#a13d0a;border-color:#dc763a}
+#solidLab #sv-more label{padding:10px 2px}
+#solidLab #sv-more input{width:17px;min-height:17px;height:17px;vertical-align:middle}
+#sv-go{position:sticky;bottom:-12px;background:white;margin-bottom:0;padding:6px 0 10px;border-top:1px solid #e2ecee}
+#sl-sim{font-weight:600}
+#sv-legend{position:absolute;left:5%;width:90%;top:6px;display:flex;gap:6px;align-items:center;justify-content:center;font-size:12px;pointer-events:none}
+#sv-legend>*{background:#ffffffdb;border-radius:3px;padding:2px 4px}
+#sv-legend i{width:30%;max-width:200px;height:11px;background:linear-gradient(90deg,#163c92,#1484cc,#12b5ae,#9cd668,#fcc549,#e05d19,#a41d3c)}
+#sl-note{background:#ffffffb8;border-radius:4px;padding:1px 5px}
+#solidLab .sl-foot button{padding-inline:2px;font-size:13px}
+#sv-example{color:#fff;background:#076c68;border-color:#076c68;width:100%;min-height:48px;padding:9px;margin:0 0 10px;font-weight:650}
+#solidLab #sv-scale{padding:0;margin:0;min-height:28px}
+#sv-probe{position:absolute;left:50%;top:33px;transform:translateX(-50%);max-width:96%;width:max-content;padding:4px 8px;border-radius:5px;background:#0c3444df;color:#fff;font-size:12px;pointer-events:none}
+#solidLab #sv-engine{width:100%;max-width:none}
+#solidLab .sl-foot button{min-height:44px}
+#solidLab .sl-foot #sl-sim{font-size:14px}
+#sl-axes{position:absolute;bottom:6px;left:4px;width:64px;height:64px;pointer-events:none}
+#sl-axes line{stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#sl-axes text{fill:currentColor;font:600 11px sans-serif;text-anchor:middle;paint-order:stroke;stroke:white;stroke-width:3px}
+@media(max-width:370px){#sl-axes{bottom:51px;width:51px;height:51px}}
+@media(max-height:400px){#sl-axes{width:46px;height:46px}}

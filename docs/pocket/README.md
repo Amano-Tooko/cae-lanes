@@ -1,0 +1,38 @@
+# CAE 工程台 · Android Beta
+
+[English](README.en.md) · [浏览器直接试算](https://amano-tooko.github.io/cae-lanes/pocket/) · [下载 APK](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk) · [签名与构建](BUILD.md) · [版本说明](RELEASE.md)
+
+手机可以独立完成画轮廓、选边、划网格、加密、静力求解和点选查询。手机与网页使用同一套本地计算内核。网页没有工作站配对。原来的[三维查看器](https://amano-tooko.github.io/cae-lanes/)回放预计算的开源算例。
+
+| 入口 | 可以做什么 | 范围 |
+| --- | --- | --- |
+| ＋ 新工程 / 导入 DXF | 从空白画薄板、打偏心孔、选局部边段、点、孔壁，检查力和力矩 | 全域平面应力，一次三角形，最多 4,400 节点 |
+| 模板与专项 | 规则矩形中心圆孔，固定总力或面力，观察孔边收敛 | 四分之一对称，6 / 12 / 24 / 48 孔弧分段 |
+| 三维建模 / STL / 转三维 | 局部设备计算小型长方体和沿 Z 直拉伸体，旋转、剖切、查单元 | 线弹性，单固定面和单受力面，最多 1,750 节点。可显示的表面未必可求解 |
+| 配对工作站 | Gmsh + CalculiX 体网格，普通三维三级求解或登记 STEP 的多面耦合、参考点位移和几何非线性 | 需要单独启动电脑。登记工况一次一张网格，单次成功不能证明收敛 |
+
+## 先试一分钟
+
+1. 浏览器打开上方试算页，点「三维轴拉」。Android 用户核对[摘要与证书](RELEASE.md)，按系统提示安装「CAE 工程台 Beta」，点「三维轴拉校验」。包名 `org.caelanes.pocket.beta`，与旧实验包各自保存，不能自动迁移草稿。最低 API 26，建议保持 Android System WebView 更新。三维需要 WebGL 2、WebAssembly 和 DecompressionStream。
+2. 点「三级求解」。60 × 20 × 10 mm 直杆，E = 200000 MPa，ν = 0，左端固定，右端轴向 2000 N。核对端位移 0.003 mm、轴向应力 10 MPa、应变能 3 N·mm。点单元查看积分点应力与最近节点位移。按「静力演示」只缩放已有位移。
+3. 回到工程，选「二维开孔板」或「模板与专项 → 新建长板示例」。在 300 × 100 × 1 mm、孔径 20 mm 的长板上点「划分网格」，逐级查看，选择孔边加密并求解。图中是加密后的 48 段结果。保持整端合力 1000 N，将厚度从 1 改到 2 mm，名义应力从 10 降至 5 MPa，孔顶应力应约减半。保持端面拉应力 10 MPa 则合力翻倍，孔顶应力应基本不变。
+4. 试画自己的板，参阅[自由二维操作与约束](../../tools/canvas_abc/free/README.md)及[三维载荷、网格与提取口径](../../tools/canvas_abc/solid/README.md)。提交改动后需要重新求解。重要结果请导出，摘要不能还原整个工程。浏览器与应用分开存储，清除数据或卸载会清空草稿。
+
+<p><img height="370" src="media/android-plate.png" alt="Android 孔边加密及孔顶 S11"> <img height="370" src="media/android-bar.png" alt="Android 轴拉查询"> <img height="370" src="media/static-displacement.gif" alt="横向力下的静力位移缩放"></p>
+
+前两张为 Android 14 模拟器，动图为浏览器。动图将轴拉示例的 Fx 清零、Fz 设为 −400 N，展示 0–160 倍静力变形。该弯曲工况网格尚未收敛，仅作诊断。
+
+## 选用电脑工作站
+
+按[构建说明](BUILD.md)准备源码、前端和开源求解环境。以下 PowerShell 命令从仓库根目录运行，每次为算例选择新的输出目录。
+
+```powershell
+python -B tools/canvas_abc/solid/bar.py build/bar --verify
+$session = [guid]::NewGuid().ToString('N')
+python -B tools/canvas_abc/desktop.py serve $session --solids --fixture build/bar/bar.json --phone --minutes 60
+```
+
+- 先在电脑打开命令打印的 `/solid` 地址。服务只监听 127.0.0.1。手机通过已有的私有隧道将手机本机端口转至电脑同号回环端口，输入本次「端口-配对码」。应用不会自动建立隧道。没有隧道时用电脑网页试算，手机可在「三维工况 / 回放」打开手动转移的结果 JSON。远程计算要主动提交，普通本机试算无需账号、Quest 或联网。
+- 「工作站 · 多面耦合」读取登记的 20 × 8 × 4 mm 直杆。固定和耦合各两个面，面积各 32 mm²，给参考点轴向位移 0.02 mm，E = 1000 MPa、ν = 0。小变形理论反力 32 N、应力 1 MPa。核对后再单独打开几何非线性试算。登记几何保存在电脑，发送给手机的模型和结果含几何信息。仅使用可信本地配置，勿分享配对码。
+- 退出可按 Ctrl+C。若要恢复，用同一会话编号把命令中的 `serve` 改成 `resume` 并重新配对。手机停止等待后电脑任务可能继续，先取回原任务。
+- 工作站重读原始结果并检查场完整性、固定端、耦合和反力。导入结果回放仅做结构与工况核对。数值检查、网格收敛、独立对照分别判断。网格未收敛或应变超限时仅供诊断。局部应力峰值、接触、塑性、失效和真实结构安全均不在本版验收范围。

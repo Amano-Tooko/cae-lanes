@@ -2,7 +2,7 @@
 
 <h1 align="center">cae-lanes</h1>
 <h3 align="center">让 AI 完成工程仿真，并验证计算结果。</h3>
-<p align="center">从参数化建模、网格划分到求解与数值验收。<br>直接在浏览器中交互查看真实有限元计算结果。</p>
+<p align="center">用 Python、Skills 和 MCP 运行与复核仿真。手机上也可以画草图、划网格、做静力试算。</p>
 <p align="center"><a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/README.md">English</a> · <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/README.zh.md">简体中文</a></p>
 <p align="center">
   <a href="https://amano-tooko.github.io/cae-lanes/?case=beam&lang=zh"><b>在线体验</b></a> ·
@@ -23,6 +23,22 @@
   <a href="https://www.tensorblock.co/mcp/servers/github-amano-tooko-cae-lanes-5388c77c"><img src="https://mcp-index.tensorblock.co/v1/servers/github-amano-tooko-cae-lanes-5388c77c/badge.svg" alt="TensorBlock MCP Index"></a>
   <a href="https://github.com/Amano-Tooko/cae-lanes"><img src="https://img.shields.io/github/stars/Amano-Tooko/cae-lanes?style=social" alt="Stars"></a>
 </p>
+
+## CAE Pocket · Android Beta
+
+[**打开手机工程台**](https://amano-tooko.github.io/cae-lanes/pocket/) · [Android Beta 下载](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk) · [上手与复核](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/pocket/README.md)
+
+工程台在本地计算二维和受限三维静力。多面耦合与几何非线性需要工作站。下方查看器回放预先算好的 CalculiX 结果。
+
+<p align="center">
+  <img height="306" alt="开孔板 S11" src="https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/docs/pocket/media/android-plate.png">
+  <img height="306" alt="三维轴拉位移" src="https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/docs/pocket/media/android-bar.png">
+  <img height="306" alt="静力变形演示" src="https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/docs/pocket/media/static-displacement.gif">
+</p>
+
+前两张为 Android 14 模拟器离线实算。动图把轴拉示例改成横向载荷，放大静力位移，网格尚未收敛。
+
+> GitHub 源码为 v0.8.0，Android 为独立 Beta。下方安装命令沿用已发布的 PyPI 与 MCP Registry 版本 0.7.0。
 
 [![cae-lanes · CalculiX · WebGL](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/docs/viewer/media/readme.gif)](https://amano-tooko.github.io/cae-lanes/?case=beam&lang=zh)
 
@@ -45,7 +61,7 @@
 <a id="responses"></a>
 ## 九个本机响应工况
 
-[交互查看九个工况的用途与命令](https://amano-tooko.github.io/cae-lanes/?guide=responses&lang=zh) · [准备结果与启动](https://github.com/Amano-Tooko/cae-lanes/blob/v0.7.0/docs/viewer/responses.md)
+[交互查看九个工况的用途与命令](https://amano-tooko.github.io/cae-lanes/?guide=responses&lang=zh) · [准备结果与启动](https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/viewer/responses.md)
 
 在线演示和基础安装可直接回放悬臂梁、开孔板。九个响应工况需要用对应的本机授权软件生成标准算例结果。公开包提供模板和复核代码，不含商业求解结果或许可证。
 

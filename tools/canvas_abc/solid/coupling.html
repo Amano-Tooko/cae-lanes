@@ -1,0 +1,25 @@
+<div class="sl-panel" id="cp-panel" hidden>
+<div id="cp-state" role="status"></div>
+<div id="cp-edit">
+<div class="sv-row"><button id="cp-fix">固定面组</button><button id="cp-move">耦合面组</button></div>
+<div id="cp-groups"></div>
+<p>旋转后轻点面加入当前组，再点移除。蓝色固定 XYZ，橙色随同一个参考点刚性运动。</p>
+<div class="sv-row"><select id="cp-face" aria-label="分面编号"></select><button id="cp-toggle">加入 / 移除</button></div>
+<div class="sv-row"><button id="cp-reset">还原登记工况</button><button id="cp-clear">清空当前组</button></div>
+<h4>参考点 · 全局坐标 mm</h4>
+<div class="sv-row"><label>X<input id="cp-x" type="number" step="any"></label><label>Y<input id="cp-y" type="number" step="any"></label><label>Z<input id="cp-z" type="number" step="any"></label></div>
+<div class="sv-row"><label>位移分量<select id="cp-axis"><option value="0">U1 · X</option><option value="1">U2 · Y</option><option value="2">U3 · Z</option></select></label><label>有符号位移 mm<input id="cp-delta" type="number" step="any"></label></div>
+<p>参考点的其余 2 个平移与 3 个转动自由。坐标与方向采用原 STEP 坐标系。</p>
+<div class="sv-row"><label>弹性模量 MPa<input id="cp-E" type="number" step="any"></label><label>泊松比<input id="cp-nu" type="number" step="any"></label></div>
+<label class="cp-check"><input id="cp-nonlinear" type="checkbox">几何非线性 · NLGEOM</label>
+<h4>Gmsh · C3D10</h4>
+<div class="sv-row"><label>全局尺寸 mm<select id="cp-size"></select></label><div><label class="cp-check"><input id="cp-holes" type="checkbox">孔边加密</label><label class="cp-check"><input id="cp-grip" type="checkbox">夹持过渡加密</label></div></div>
+<p id="cp-local"></p><div class="sv-row"><button id="cp-input">导出工况给电脑</button></div><p>没有私有连接时，可手动把工况 JSON 传给工作站。电脑在「工况 / 回放」中打开，核对后再求解。</p><p>局部区由工作站登记，换面不会移动加密区。线弹性材料，未建接触、塑性或损伤。细网格可能需要数分钟。</p>
+</div>
+<div id="cp-results" hidden>
+<div class="sv-row"><select id="cp-field" aria-label="结果分量"><option value="0">Mises · 单元均值</option><option value="1">轴向应力 · 单元均值</option><option value="2">Mises · 单元最大</option><option value="3">位移幅值 · 节点</option></select><button id="cp-wire">网格</button></div>
+<div class="sv-row"><span id="cp-scale"></span><input id="cp-amp" type="range" min="0" max="100" value="1"></div>
+<div id="cp-summary"></div>
+<p>轻点表面查询。色标仅覆盖表层单元或表面节点。均值为单元 4 个积分点逐点计算后的算术平均。全域峰值另列。静力变形按倍数展示。</p>
+</div>
+</div>

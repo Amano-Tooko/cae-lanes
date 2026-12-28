@@ -1,0 +1,34 @@
+# CAE Pocket · Android Beta
+
+[中文](README.md) · [Try it in your browser](https://amano-tooko.github.io/cae-lanes/pocket/) · [Get the APK](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk) · [Build & test](BUILD.md) · [Checksums](RELEASE.md)
+
+Pocket has a Simplified Chinese UI. Run a problem in a browser tab or install the standalone app. The [main viewer](https://amano-tooko.github.io/cae-lanes/) still replays precomputed CalculiX data. The browser trial runs the local solver and has no workstation connection.
+
+## First solve
+
+1. Check the [APK digest and signing certificate](RELEASE.md) before opening the downloaded file. The Beta has its own package ID, `org.caelanes.pocket.beta`. You can keep the lab app alongside it. Drafts are separate. Android API 26 is the minimum for installation. Use a current WebView with WebAssembly, WebGL 2 and DecompressionStream.
+2. Choose 三维轴拉 (axial test) and 三级求解 (three meshes). The 60 × 20 × 10 mm bar has E = 200000 MPa, ν = 0, a clamped left end and a 2000 N axial load. Check the mean end displacement of 0.003 mm, uniform 10 MPa stress and 3 N·mm strain energy. Tap the field to probe an element and nearby node.
+3. Try 二维开孔板 or 模板与专项 → 新建长板示例 (center hole). The 300 × 100 × 1 mm plate has a 20 mm bore. Open 划分网格, refine the bore and run the four meshes. At constant 1000 N full-end force, doubling thickness halves the nominal stress and roughly halves the bore stress. At constant 10 MPa end traction, the total force doubles and bore stress should stay about the same.
+4. Choose ＋ 新工程 for a blank sketch. Draw a thin plate, select 边界 (boundaries), 网格 (mesh), then 全域仿真 (solve). The plane-stress model supports partial edges, vertices and bore walls. Only closed, valid outlines can be solved. For detailed geometry and units, see the [2D](../../tools/canvas_abc/free/README.md) and [3D](../../tools/canvas_abc/solid/README.md) references in Chinese.
+
+<p><img height="335" src="media/android-plate.png" alt="Android plate with refined mesh"> <img height="335" src="media/android-bar.png" alt="Android axial bar probe"> <img height="335" src="media/static-displacement.gif" alt="Magnified transverse deformation"></p>
+
+The first two screenshots come from an offline Android 14 emulator. In the browser animation the bar load changes to Fx = 0 and Fz = −400 N. The slider scales a static displacement field up to 160×. This bending result is diagnostic and has not reached mesh convergence.
+
+The local 3D solver supports a small box or straight Z extrusion with one fixed face and one loaded face. It uses linear tetrahedra and a 1750-node limit. STL surfaces may be viewable without being solvable. Editing retires the current result. Project storage is local to the app or browser origin. Clearing data can erase it. Export important fields before uninstalling. A result summary cannot restore a whole project.
+
+## Optional workstation
+
+Follow [BUILD.md](BUILD.md) first. From the source root in PowerShell, use a new directory for each benchmark.
+
+```powershell
+python -B tools/canvas_abc/solid/bar.py build/bar --verify
+$session = [guid]::NewGuid().ToString('N')
+python -B tools/canvas_abc/desktop.py serve $session --solids --fixture build/bar/bar.json --phone --minutes 60
+```
+
+Open the printed `/solid` URL on the computer. For the app, privately forward the same local loopback port on both devices and enter the current port-code in 工作站连接. The app does not set up forwarding. Without a tunnel, use the computer UI and manually transfer a result JSON to 三维工况 / 回放. Keep pairing codes and files private. Jobs may continue after polling stops. Use `resume` in place of `serve` with the same session ID, pair again and retrieve the job.
+
+Select 工作站 · 多面耦合. The generated 20 × 8 × 4 mm STEP bar has two fixed faces and two rigidly coupled faces. The 0.02 mm axial reference-point displacement, E = 1000 MPa and ν = 0 give a linear reference of 32 N and 1 MPa. Check this first. Geometric nonlinearity is a separate run. Register only trusted local geometry. The workstation sends geometry and fields to the paired client.
+
+Numerical checks, convergence and independent comparisons have separate status. A replay verifies file structure and parameters only. A single registered mesh does not establish convergence. Peak stresses, contact, plasticity, failure and structural safety are outside this Beta’s validation scope.

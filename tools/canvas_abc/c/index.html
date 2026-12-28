@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>图上对话 · 结构草稿</title>
+<style>
+:root{font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif;color:#152d40;--teal:#08766e;--line:#dce6e2;--muted:#506778;--paper:#fffefa}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;display:grid;grid-template-columns:1fr clamp(315px,32vw,410px);height:100vh;height:100dvh;background:var(--paper);overflow:hidden;overscroll-behavior:none}
+button,input,textarea,select{font:inherit;color:inherit}
+button{border:0;border-radius:10px;min-width:42px;min-height:42px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;background:transparent;touch-action:manipulation;font-weight:600;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round;flex:none}
+button:disabled{opacity:.36;cursor:default}
+#confirm:disabled{opacity:1}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+button[aria-pressed=true],.soft{background:#dff2ec;color:var(--teal)}
+.primary{background:var(--teal);color:white}
+@media(hover:hover){button:enabled:hover{background:#e8f1ee;color:var(--teal)}.primary:enabled:hover{background:#095852;color:white}}
+main{position:relative;display:grid;grid-template-rows:auto 1fr;min-width:0;min-height:0}
+nav{display:flex;align-items:center;gap:4px;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--paper)}
+#undo{margin-left:auto}
+#remove{color:#944528}
+#plane{position:relative;min-height:0;isolation:isolate;background:radial-gradient(circle,#cbd9d5 .85px,transparent 1px) 0 0/20px 20px,#f7f8f4}
+canvas{touch-action:none;display:block;position:absolute;inset:0;width:100%;height:100%;cursor:grab;user-select:none;-webkit-touch-callout:none}
+#empty,#hint{position:absolute;pointer-events:none;text-align:center}
+#empty{left:50%;top:47%;transform:translate(-50%,-50%);width:95%;color:var(--muted);font-size:14px}
+#empty svg{display:block;margin:0 auto 10px;width:50px;height:50px;color:var(--teal);stroke-width:1.2}
+#empty strong{display:block;color:#152d40;font-size:19px;margin-bottom:4px}
+#hint{bottom:8px;left:50%;transform:translateX(-50%);font-size:12px;color:#506778;background:#fffefae8;border-radius:15px;padding:3px 10px;white-space:nowrap}
+aside{border-left:1px solid var(--line);display:flex;flex-direction:column;padding:18px 16px 14px;min-height:0;min-width:0;gap:11px}
+h2,h3,p{margin:0}
+h2{font-size:19px;display:flex;align-items:center;gap:8px}
+h2 svg{color:var(--teal);width:24px;height:24px}
+.row{display:flex;align-items:center;gap:6px}
+.sub{color:var(--muted);font-size:13px}
+.end{margin-left:auto}
+#history{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.talk{display:grid;gap:8px;padding:8px 0;overflow-wrap:anywhere}
+.talk p{padding:10px 14px;background:#f0f4f2;border-radius:4px 15px 15px 15px;max-width:96%}
+.talk .me{background:#e1f3ed;color:#055e58;justify-self:end;border-radius:15px 4px 15px 15px;white-space:pre-wrap}
+#facts{border:1px solid var(--line);border-radius:13px;padding:10px 12px;display:grid;gap:6px;font-size:14px}
+#facts .row{gap:9px}
+.tag{display:inline-block;padding:2px 7px;font-weight:650;background:#e1f3ed;color:#06625c;border-radius:6px;font-size:12px;white-space:nowrap}
+.amber{background:#fbefd9;color:#8e5813}
+#actions{gap:7px}
+#actions button{flex:1;border:1px solid #dce6e2}
+#photo,#records{padding:0 7px}
+#tip:empty{display:none}
+#tip{font-size:13px;color:#734607;overflow-wrap:anywhere}
+#compose{border:1px solid #c2d4cf;border-radius:13px;padding:5px;display:flex;align-items:center;gap:4px;background:white;box-shadow:0 2px 6px #11263106}
+#compose:focus-within{border-color:var(--teal)}
+textarea{padding:9px 3px;min-width:0;border:0;outline:none!important;color:#152d40;flex:1;resize:none;background:transparent;font-size:16px;line-height:24px;max-height:90px}
+dialog{width:min(400px,95vw);max-height:95%;margin:auto;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 10px 35px #152d4020;overscroll-behavior:contain}
+dialog::backdrop{background:#122b3e60}
+dialog>div+div,dialog p{margin-top:10px}
+dialog label{display:grid;gap:4px;margin:10px 0}
+input,select{border:1px solid #bdcfc9;padding:8px 10px;border-radius:8px;background:white;min-width:0;height:44px;width:100%;font-size:16px}
+dialog>.row>h3{font-size:18px}
+dialog .close{margin-left:auto}
+#log{overflow-y:auto;max-height:64vh;padding:0 3px}
+#receipt{overflow-wrap:anywhere;line-height:1.7}
+#attachments button{flex:1}
+#records{display:none}
+@media(max-width:900px){nav button{padding:0 7px;gap:4px}nav{padding:5px 7px;gap:2px}nav span{display:none}}
+@media(max-width:695px) and (min-height:421px),(max-width:545px){
+body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+nav{justify-content:space-between}
+aside{padding:4px 10px max(9px,env(safe-area-inset-bottom));gap:5px;border-left:0;border-top:1px solid var(--line)}
+aside h2,#history,.desktop{display:none}
+#records{display:flex;font-size:14px;color:var(--teal);margin-left:auto}
+#info{gap:4px}
+#facts{padding:7px 10px;gap:3px;font-size:13px}
+#actions{margin-right:0}
+#tip{max-height:42px;overflow-y:auto}
+}
+@media(max-height:420px) and (min-width:546px){body{grid-template-columns:minmax(0,1fr) min(42%,320px)}aside{padding:4px 8px 8px;overflow-y:auto;gap:5px}aside h2,#history,.desktop{display:none}#records{display:flex;margin-left:auto}#facts{padding:6px;gap:3px;font-size:13px}#empty svg{width:34px;height:34px}nav{padding:3px 4px;gap:0}nav span{display:none}#tip{max-height:38px;overflow-y:auto}}
+@media(max-height:480px) and (max-width:545px){#facts,#info,#empty{display:none}nav{padding:2px 4px}aside{max-height:48vh;overflow:auto}}
+@media(max-height:310px){#facts,#info,#hint,#empty{display:none}aside:focus-within #actions{display:none}}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0">
+<defs>
+<symbol id="i-move" viewBox="0 0 24 24"><path d="M4 3l16 9-7 1-3 7zM13 13l6 7"/></symbol>
+<symbol id="i-circle" viewBox="0 0 24 24"><ellipse cx="11" cy="10" rx="9" ry="7" stroke-dasharray="4 3"/><path d="M17 16l4 5m-7-2h-3"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M3 21l1-5L17 3q1-1 2 0l2 2q1 1 0 2L8 20zM15 5l4 4M4 16l4 4"/></symbol>
+<symbol id="i-remove" viewBox="0 0 24 24"><path d="M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3m-5 4v7m4-7v7"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5L3 11l6 6M4 11h10q7 0 7 8"/></symbol>
+<symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 5l6 6-6 6m5-6H10q-7 0-7 8"/></symbol>
+<symbol id="i-fit" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/><rect x="8" y="9" width="8" height="6" rx="1"/></symbol>
+<symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.5"/><path d="M3 17l5-4 3 2 5-6 5 6"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4h14q2 0 2 2v10q0 2-2 2H9l-6 4V6q0-2 2-2M7 9h10M7 13h6"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+</defs>
+</svg>
+<main>
+<nav aria-label="画笔与视图">
+<button id="move" aria-label="选择与移动" title="选择与移动"><svg><use href="#i-move"/></svg><span>移动</span></button>
+<button id="circle" aria-label="圈选局部" title="圈选局部"><svg><use href="#i-circle"/></svg><span>圈选</span></button>
+<button id="pen" aria-label="手绘补充" title="手绘补充"><svg><use href="#i-pen"/></svg><span>手绘</span></button>
+<button id="remove" aria-label="删除所选" title="删除所选"><svg><use href="#i-remove"/></svg></button>
+<button id="undo" aria-label="撤销" title="撤销"><svg><use href="#i-undo"/></svg></button>
+<button id="redo" aria-label="重做" title="重做"><svg><use href="#i-redo"/></svg></button>
+<button id="fit" aria-label="显示全图" title="显示全图"><svg><use href="#i-fit"/></svg></button>
+</nav>
+<div id="plane">
+<canvas id="board" aria-label="结构草稿，可圈选、手绘和移动"></canvas>
+<div id="empty"><svg><use href="#i-photo"/></svg><strong>从一张图，或一句话开始</strong>选图后圈出局部，或用笔补上细节</div>
+<div id="hint">拖动画布平移 · 双指或滚轮缩放</div>
+</div>
+</main>
+<aside>
+<h2><svg><use href="#i-chat"/></svg>图上对话</h2>
+<div id="info" class="row"><span class="sub">本地规则 · 未接 AI，不识图</span><button id="records">记录</button></div>
+<div id="history"><div id="feed" class="talk"></div></div>
+<div id="facts" hidden>
+<div class="row"><span class="tag">已知</span><span id="known"></span></div>
+<div class="row"><span class="tag amber" id="assumeLabel">假设</span><span id="assume"></span></div>
+</div>
+<div id="tip" role="status"></div>
+<div id="actions" class="row">
+<button id="prefill" class="soft">试填升降机构描述</button>
+<button id="edit" hidden>修改参数</button>
+<button id="confirm" hidden><svg><use href="#i-check"/></svg>确认草案</button>
+</div>
+<div id="compose">
+<button id="photo" title="拍照或选择图片" aria-label="拍照或选择图片"><svg><use href="#i-photo"/></svg></button>
+<textarea id="prompt" rows="1" maxlength="300" placeholder="描述机构与动作…" aria-label="描述机构与动作"></textarea>
+<button class="primary" id="send" title="发送给本地规则" aria-label="发送给本地规则"><svg><use href="#i-send"/></svg></button>
+</div>
+<div class="sub desktop">回车发送，Shift + 回车换行。图片仅作本地底图。</div>
+</aside>
+<dialog id="attachments">
+<div class="row"><h3>放入参考图</h3><button class="close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+<p>图片仅保留在本地草稿中，现有底图将被替换。导出草稿或 PNG 时会包含图片和批注。</p>
+<div class="row"><button id="take" class="soft"><svg><use href="#i-camera"/></svg>拍照</button><button id="pick" class="primary"><svg><use href="#i-photo"/></svg>选图</button></div>
+</dialog>
+<input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+<input id="camera" type="file" accept="image/*" capture="environment" hidden>
+<dialog id="messages">
+<div class="row"><h3>本地对话记录</h3><button class="close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+<div class="talk" id="log"></div>
+</dialog>
+<dialog id="params">
+<div class="row"><h3>核对升降机构</h3><button class="close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+<p class="sub">此示例固定方管，电机转动丝杆，带动挡板同步升降。图形不按比例绘制。</p>
+<label>升降行程（mm）<input id="travel" inputmode="decimal" autocomplete="off"></label>
+<label>挡板数量（1 到 8 片）<input id="count" inputmode="numeric" autocomplete="off"></label>
+<label>电机位置<select id="motor"><option value="bottom">方管下方</option><option value="top">方管上方</option></select></label>
+<div class="sub" id="error" role="alert"></div>
+<div class="row"><button class="primary end" id="save">更新预览</button></div>
+</dialog>
+<dialog id="review">
+<div class="row"><h3>确认这份结构草案？</h3><button class="close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+<p id="receipt"></p>
+<p class="sub">请核对图上未解析的要求和批注。仅确认示意结构，不代表工程尺寸或可制造性已验证。</p>
+<div class="row"><button class="soft" id="correct">修改参数</button><button class="primary end" id="accept">确认结构</button></div>
+</dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const board = $('board'), ctx = board.getContext('2d');
+const teal='#08766e', ink='#152d40', amber='#af551c';
+const sample='固定方管，下面电机丝杆带四片挡板一起升降 50 mm';
+const blank=()=>({version:1,mechanism:null,photo:null,marks:[],messages:[]});
+const clone=value=>JSON.parse(JSON.stringify(value));
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const number=(v,max=10000)=>Number.isFinite(v)&&Math.abs(v)<=max;
+const dim=(v,max=10000)=>number(v,max)&&v>0;
+const str=(v,max)=>typeof v==='string'&&v.length<=max;
+const point=(x,y)=>number(x)&&number(y);
+const fields=['fixed','drive','group','motor','count','travel'];
+const W=374,H=340;
+const MAX_MARKS=240,MAX_POINTS=1800;
+let state=blank(), past=[], future=[], selected=null, mode='move', epoch=0;
+let view={x:0,y:0,k:1}, gesture=null, pointers=new Map(), image=null;
+const assertValid=ok=>{if(!ok)throw Error('C 草稿不完整，或内容超出限制')};
+function object(v,shape){
+  assertValid(v&&typeof v==='object'&&!Array.isArray(v));
+  const keys=shape.split(' ');
+  assertValid(Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k)));
+}
+// Only the bounded, single-frame JPEGs produced by our canvas re-encoder are accepted.
+function checkPhoto(p){
+  object(p,'x y w h data');
+  assertValid(point(p.x,p.y)&&dim(p.w,360)&&dim(p.h,360));
+  const head='data:image/jpeg;base64,';
+  assertValid(str(p.data,680000)&&p.data.startsWith(head));
+  const bytes=atob(p.data.slice(head.length)), byte=i=>bytes.charCodeAt(i);
+  assertValid(btoa(bytes)===p.data.slice(head.length)&&byte(0)===255&&byte(1)===216);
+  assertValid(byte(bytes.length-2)===255&&byte(bytes.length-1)===217);
+  let i=2, w=0, h=0, scan=false;
+  while(i+4<bytes.length){
+    const marker=byte(i+1), length=256*byte(i+2)+byte(i+3);
+    assertValid(byte(i)===255&&[224,226,219,192,196,218].includes(marker)&&length>1&&i+length+2<bytes.length);
+    if(marker===226)assertValid(bytes.slice(i+4,i+15)==='ICC_PROFILE');
+    if(marker===192){
+      h=byte(i+5)*256+byte(i+6); w=byte(i+7)*256+byte(i+8);
+      assertValid(dim(h,1280)&&dim(w,1280)&&Math.abs(p.w/p.h-w/h)<0.001);
+    }
+    i+=2+length;
+    if(marker===218){scan=true;break}
+  }
+  assertValid(w&&h&&scan&&i<bytes.length-3);
+  for(;i<bytes.length-2;i++)if(byte(i)===255)assertValid(byte(i+1)===0);
+}
+function validate(s){
+  object(s,'version mechanism marks photo messages');
+  assertValid(s.version===1&&Array.isArray(s.messages)&&s.messages.length<=40);
+  for(const msg of s.messages){
+    object(msg,'text reply');
+    assertValid(str(msg.text,335)&&str(msg.reply,300));
+  }
+  if(s.photo!==null)checkPhoto(s.photo);
+  const m=s.mechanism;
+  if(m!==null){
+    object(m,'x y known confirmed motor count travel');
+    assertValid(point(m.x,m.y)&&typeof m.confirmed==='boolean');
+    assertValid(['bottom','top'].includes(m.motor)&&dim(m.travel,9999)&&m.travel>=0.01&&Number(m.travel.toFixed(2))===m.travel);
+    assertValid(Number.isInteger(m.count)&&dim(m.count,8));
+    assertValid(Array.isArray(m.known)&&m.known.length<=6&&m.known.every(v=>fields.includes(v))&&new Set(m.known).size===m.known.length);
+  }
+  assertValid(Array.isArray(s.marks)&&s.marks.length<=MAX_MARKS);
+  const ids=new Set();
+  let total=0;
+  for(const mark of s.marks){
+    if(mark.kind==='pen'){
+      object(mark,'kind points');
+      assertValid(Array.isArray(mark.points)&&mark.points.length>=1&&mark.points.length<=MAX_POINTS);
+      total+=mark.points.length;
+      for(const pair of mark.points)assertValid(Array.isArray(pair)&&pair.length===2&&point(pair[0],pair[1]));
+    }else{
+      object(mark,'kind x y w h id note');
+      assertValid(mark.kind==='circle'&&point(mark.x,mark.y)&&dim(mark.w,20000)&&dim(mark.h,20000)&&str(mark.note,300));
+      assertValid(Number.isInteger(mark.id)&&dim(mark.id,9999)&&!ids.has(mark.id));
+      ids.add(mark.id);
+    }
+  }
+  assertValid(total<=30000);
+}
+function record(next,text,reply){
+  next.messages=[...next.messages.slice(-39),{text,reply}];
+}
+function change(){
+  window.dispatchEvent(new Event('abc-change'));
+}
+function clearGesture(){
+  pointers.clear(); gesture=null;
+}
+function replace(next,refit=true,notify=true){
+  epoch++;
+  clearGesture();selected=null;
+  const old=state;
+  state=next;
+  if(old.photo?.data!==state.photo?.data){
+    image=null;
+    if(state.photo){
+      const img=new Image();
+      img.onload=()=>{if(img===image)paint()};
+      img.onerror=()=>{if(img===image)$('tip').textContent='参考图解码失败，请重新选图。'};
+      image=img;
+      img.src=state.photo.data;
+    }
+  }
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  render();
+  if(refit)fit();
+  if(notify)change();
+}
+function commit(next,refit=false){
+  if(next===state)return;
+  try{validate(next)}catch{
+    $('tip').textContent='超出草稿范围，请缩小图片、笔迹或移动距离。';
+    clearGesture();paint();return;
+  }
+  past.push(state);
+  if(past.length>36)past.shift();
+  if(next.photo?.data!==state.photo?.data)past=past.slice(-6);
+  future=[];
+  replace(next,refit);
+}
+function undo(){
+  if(!past.length)return;
+  future.push(state);replace(past.pop());
+}
+function redo(){
+  if(!future.length)return;
+  past.push(state);replace(future.pop());
+}
+function stage(next){
+  measureInput('');
+  past=[];future=[];mode='move';
+  replace(next);
+}
+function loadDraft(raw){
+  validate(raw);
+  stage(clone(raw));
+}
+function reset(){stage(blank())}
+function example(){stage(interpret(blank(),sample))}
+function newMechanism(s){
+  const box=bounds(s);
+  return {x:box?clamp(Math.round(box.x+box.w+30),-9000,9000):0,y:box?clamp(Math.round(box.y),-9000,9000):0,known:[],confirmed:false,motor:'bottom',count:4,travel:50};
+}
+function summary(m){
+  const values={fixed:'方管固定',drive:'丝杆传动',group:'同步升降',motor:'电机在'+(m.motor==='bottom'?'下方':'上方'),count:m.count+' 片挡板',travel:m.travel+' mm'};
+  const list=known=>fields.filter(f=>m.known.includes(f)===known).map(f=>values[f]);
+  return {known:list(true).join(' · ')||'仅采用模板',assumed:[...list(false),'等距示意'].join(' · ')};
+}
+function interpret(s,text){
+  const next={...s};
+  const note=reply=>{record(next,text,reply);return next};
+  const t=text.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+  const template=/方管|丝[杆杠]|螺杆|挡板/.test(t)&&/升降|电机|同步|行程|上下/.test(t);
+  if(!s.mechanism&&!template)return note('已记入对话。仅支持方管与挡板升降示例，试填一句后再修改。');
+  if(/(?:保留|保持|维持|沿用|不改|不调|不变|别改|勿改)[^,。;!?]{0,10}行程|行程[^,。;!?]{0,10}(?:不变|不改|不调|保持|保留|照旧|不动|原样|维持|别改|勿改)/.test(t))
+    return note('已记录，未改图。原行程和确认状态保持不变。');
+  if(/不要|不[能是用做]|取消|不动|反向|左右|横移|分别|单独|异步|不固定|还是|或者|[?？]|负|[-−]\d/.test(t))
+    return note('存在不同意图或超出示例范围，仅记录，未改图。');
+  // Consume only quantities with a local owner. Check the entire request before
+  // applying even a count or a drive keyword, so rejected edits stay atomic.
+  const countRule=/(?:挡板(?:数(?:量)?)?(?:改成|改为|设为|为)?(\d+|[一二两三四五六七八九十])(?=片|个|块|$|[,。])|(\d+|[一二两三四五六七八九十])(?:片|个|块)挡板)/g;
+  const count=[...t.matchAll(countRule)];
+  const travelRule=/(?:行程|升降(?:距离)?|(?:一起|同步|同时|联动)(?:上升|下降|上下移动|移动))(?:改成|改为|调整为|调整到|设为|设置为|改到|变为|为|是|到|[:=])?(\d+(?:\.\d+)?)(?:mm|毫米|公釐)(?=$|[,。;!、]|吧$)/;
+  const distance=travelRule.exec(t);
+  const rest=t.replace(countRule,'#').replace(travelRule,'#');
+  if(count.length>1||/\d\s+\d/.test(text.normalize('NFKC'))||/\d|mm|米|公釐|公分|cm|英寸|″|直径|半径|长度|宽度|厚度|壁厚|间距|螺距|孔径|尺寸/.test(rest))
+    return note('尺寸或用途不明确，仅记录，未改图。请单独写“行程改为 35 mm”。');
+  const m=s.mechanism?{...s.mechanism}:newMechanism(s);
+  const seen=new Set(m.known), updates=[];
+  const set=(field,value)=>{
+    if(value!==undefined)m[field]=value;
+    seen.add(field); updates.push(field);
+  };
+  if(count.length){
+    const raw=count[0][1]||count[0][2];
+    const n=Number(raw)||'零一二三四五六七八九十'.indexOf(raw.replace('两','二'));
+    if(!Number.isInteger(n)||n<1||n>8)return note('示例可画 1 到 8 片挡板，已保留原图。');
+    set('count',n);
+  }
+  if(distance){
+    const value=Number(distance[1]);
+    if(value<0.01||value>9999||Number(value.toFixed(2))!==value)return note('行程支持 0.01 到 9999 mm，最多两位小数，未改图。');
+    set('travel',value);
+  }
+  if(/固定.{0,4}方管|方管.{0,3}固定/.test(t))set('fixed');
+  if(/丝[杆杠]|螺杆/.test(t))set('drive');
+  if(/一起|同步|同时|联动/.test(t))set('group');
+  const motor=word=>new RegExp('(?:(?:'+word+').{0,4}电机|电机.{0,5}(?:'+word+'))').test(t);
+  const top=motor('上方|上面|顶部|上置'),bottom=motor('下方|下面|底部|下置');
+  if(top&&bottom)return note('电机位置冲突，未改图，请选择上方或下方。');
+  if(top||bottom)set('motor',top?'top':'bottom');
+  if(!updates.length&&s.mechanism)return note('本地规则未找到可修改的参数，已记录原话，未改图。');
+  m.known=[...seen];m.confirmed=false;next.mechanism=m;
+  return note((s.mechanism?'已更新':'已生成')+'示意草案。请核对已知与假设，其他描述仅保留在记录里。');
+}
+function measureInput(value){
+  const a=$('prompt');a.value=value;
+  a.style.height='auto';a.style.height=Math.min(90,a.scrollHeight)+'px';
+}
+function send(){
+  const text=$('prompt').value.trim();
+  if(!text)return;
+  let next;
+  const mark=state.marks[selected];
+  if(mark?.kind==='circle'){
+    next={...state,marks:state.marks.map(m=>m===mark?{...m,note:text}:m)};
+    record(next,'圈 '+mark.id+' · '+text,'圈选批注已更新，结构参数保持原值。');
+  }else next=interpret(state,text);
+  const msg=next.messages.at(-1);
+  const refit=!state.mechanism&&!!next.mechanism;
+  $('prompt').blur();measureInput('');
+  mode='move';commit(next,refit);
+  if(/未改图|仅记录|保留原图|已记入|批注/.test(msg.reply))$('tip').textContent=msg.reply;
+}
+function edit(){
+  const m=state.mechanism;
+  $('travel').value=m.travel;$('count').value=m.count;$('motor').value=m.motor;
+  $('error').textContent='';
+  $('params').showModal();
+}
+function update(){
+  const raw=$('travel').value.trim(), n=$('count').value.trim();
+  const travel=Number(raw),count=Number(n),motor=$('motor').value;
+  if(!/^\d{1,4}(?:\.\d{1,2})?$/.test(raw)||travel<0.01||!/^[1-8]$/.test(n)){
+    $('error').textContent='行程为 0.01 到 9999 mm，最多两位小数。挡板需为 1 到 8 片。';return;
+  }
+  const m={...state.mechanism,travel,count,motor,confirmed:false};
+  m.known=[...new Set([...m.known,'travel','count','motor'])];
+  const next={...state,mechanism:m};
+  record(next,'修改参数 · '+travel+' mm，'+count+' 片挡板，电机在'+(motor==='top'?'上方':'下方'),'已更新预览，等待再次确认。');
+  commit(next,true);
+}
+function accept(){
+  const next={...state,mechanism:{...state.mechanism,confirmed:true}};
+  record(next,'确认结构','已确认当前结构示意，参数调整后需再次确认。');
+  commit(next);
+}
+function dialogue(container){
+  const fragment=document.createDocumentFragment();
+  function line(value,cls){
+    const p=document.createElement('p');p.className=cls;p.textContent=value;fragment.append(p);
+  }
+  if(!state.messages.length)line('描述哪些部件固定，哪些要一起移动。也可以选一张图，圈出要说明的位置。','');
+  for(const msg of state.messages){line(msg.text,'me');line(msg.reply,'')}
+  container.replaceChildren(fragment);
+}
+function render(){
+  dialogue($('feed'));
+  $('history').scrollTop=$('history').scrollHeight;
+  $('records').textContent='记录 '+state.messages.length;
+  $('tip').textContent='';
+  const m=state.mechanism;
+  $('facts').hidden=$('edit').hidden=$('confirm').hidden=!m;
+  $('prefill').hidden=!!m;
+  if(m){
+    const parts=summary(m);
+    $('known').textContent=parts.known;
+    $('assume').textContent=parts.assumed;
+    $('assumeLabel').textContent=m.confirmed?'已采纳':'假设';
+    $('confirm').textContent=m.confirmed?'✓ 已确认':'确认草案';$('confirm').disabled=m.confirmed;
+    $('confirm').className=m.confirmed?'soft':'primary';
+  }
+  $('undo').disabled=!past.length;$('redo').disabled=!future.length;
+  select(selected);paint();
+}
+function select(key){
+  selected=key;$('remove').disabled=selected===null;
+  ['move','circle','pen'].forEach(t=>$(t).setAttribute('aria-pressed',mode===t));
+  const mark=state.marks[selected];
+  $('empty').hidden=!!(mode!=='move'||state.photo||state.mechanism||state.marks.length);
+  board.style.cursor=mode==='move'?'grab':'crosshair';
+  $('prompt').placeholder=mark?.kind==='circle'?'给圈 '+mark.id+' 写批注…':state.mechanism?'例如：行程改为 35 mm':'描述机构与动作…';
+  $('hint').textContent=mode==='pen'?'单指或笔手绘 · 双指平移缩放':mode==='circle'?'拖出一个圈，再输入局部批注':mark?.kind==='circle'?'正在批注圈 '+mark.id+' · 点空白返回结构':selected!==null?'拖动所选 · 点空白取消选择':'拖动画布平移 · 双指或滚轮缩放';
+}
+function setMode(tool){
+  clearGesture();mode=tool;
+  $('tip').textContent='';select(null);paint();
+}
+function remove(){
+  if(selected===null)return;
+  const next={...state};
+  if(typeof selected==='number')next.marks=state.marks.filter((_,i)=>i!==selected);
+  else next[selected]=null;
+  commit(next,true);
+}
+
+function box(item,extra=false){
+  if(item.kind==='pen'){
+    const xs=item.points.map(p=>p[0]),ys=item.points.map(p=>p[1]);
+    const x=Math.min(...xs),y=Math.min(...ys);
+    return {x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y};
+  }
+  const {x,y,w=W,h=H}=item;
+  if(item.kind==='circle'&&extra)return {x:x-5,y:y-28,w:Math.max(w,markWidth(item))+10,h:h+33};
+  return {x,y,w,h};
+}
+function bounds(s){
+  const boxes=[s.photo,s.mechanism,...s.marks].filter(Boolean).map(v=>box(v,true));
+  if(!boxes.length)return null;
+  const x=Math.min(...boxes.map(b=>b.x)),y=Math.min(...boxes.map(b=>b.y));
+  return {x,y,w:Math.max(...boxes.map(b=>b.x+b.w))-x,h:Math.max(...boxes.map(b=>b.y+b.h))-y};
+}
+function fit(){
+  const b=bounds(state)||{x:0,y:0,w:W,h:H};
+  const w=board.clientWidth,h=board.clientHeight;
+  const k=clamp(Math.min((w-26)/Math.max(80,b.w),(h-51)/Math.max(80,b.h)),0.001,2);
+  view={x:w/2-(b.x+b.w/2)*k,y:(h-23)/2-(b.y+b.h/2)*k,k};
+  paint();
+}
+function line(c,color,points,width=1.6){
+  c.beginPath();c.strokeStyle=color;c.lineWidth=width;
+  points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();
+}
+function polygon(c,color,points,stroke=ink){
+  c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
+  c.fillStyle=color;c.fill();c.strokeStyle=stroke;c.lineWidth=1.5;c.stroke();
+}
+function rect(c,x,y,w,h,r,fill,stroke){
+  c.beginPath();c.roundRect(x,y,w,h,r);
+  if(fill){c.fillStyle=fill;c.fill()}
+  if(stroke){c.strokeStyle=stroke;c.lineWidth=1.5;c.stroke()}
+}
+function text(c,value,x,y,size=15,color=ink,weight=600){
+  c.fillStyle=color;c.font=weight+' '+size+'px system-ui,"Microsoft YaHei",sans-serif';c.fillText(value,x,y);
+}
+function mechanism(c,m){
+  c.save();c.translate(m.x,m.y);
+  const top=m.motor==='top',dy=top?41:0;
+  // Fixed square hollow section and the drive stay separate from the moving carriage.
+  c.save();c.translate(0,dy);
+  const steel='#e1eaf1',dark='#a1b7c6',light='#f5fbff';
+  polygon(c,light,[[60,36],[78,25],[271,25],[253,36]]);
+  polygon(c,steel,[[60,36],[253,36],[253,64],[60,64]]);
+  polygon(c,dark,[[253,36],[271,25],[271,53],[253,64]]);
+  polygon(c,'#4d6c80',[[258,39],[267,33],[267,50],[258,56]]);
+  for(const x of [70,227]){
+    rect(c,x,32,16,36,3,'#f8fbff',ink);
+    for(const y of [38,62])rect(c,x+6,y-2,4,4,2,ink);
+  }
+  line(c,ink,[[4,19],[34,19],[62,43]]);
+  text(c,'固定方管',4,13,14);
+  const low=top?8:70,high=top?262:277;
+  rect(c,150,low,16,high-low,3,steel,ink);
+  for(let y=low+4;y<high-2;y+=6)line(c,'#46637a',[[151,y],[165,y-4]],1.25);
+  if(top)rect(c,146,35,24,30,4,dark,ink);
+  rect(c,137,69,42,11,3,dark,ink);
+  // Carriage, nut and repeated vanes.
+  rect(c,103,95,9,154,3,'#91c9bc',teal);
+  rect(c,208,95,9,154,3,'#91c9bc',teal);
+  const spacing=149/Math.max(1,m.count-1);
+  for(let i=0;i<m.count;i++){
+    const y=m.count===1?168:92+spacing*i;
+    polygon(c,'#c1ebdf',[[64,y],[76,y-6],[255,y-6],[243,y]],teal);
+    rect(c,64,y,179,11,1,'#83cbb8',teal);
+    polygon(c,'#53ad9e',[[243,y],[255,y-6],[255,y+5],[243,y+11]],teal);
+    rect(c,147,y-3,22,16,3,'#309285',teal);
+    for(const x of [105,210])rect(c,x,y+3,4,4,2,'#edfffa',teal);
+  }
+  const vaneY=m.count===1?174:98;
+  line(c,teal,[[4,vaneY+26],[40,vaneY+26],[68,vaneY]]);
+  text(c,'活动',4,vaneY+21,15,teal);
+  text(c,m.count+' 片挡板',4,vaneY+45,14,teal);
+  const marker=clamp(m.travel*1.7,30,144);
+  const ty=169-marker/2,by=169+marker/2;
+  line(c,teal,[[287,ty],[287,by]],2.5);
+  for(const [y,d] of [[ty,1],[by,-1]]){
+    polygon(c,teal,[[287,y],[281,y+d*10],[293,y+d*10]],teal);
+    c.save();c.setLineDash([4,3]);line(c,teal,[[261,y],[298,y]],1);c.restore();
+  }
+  text(c,'同步升降',301,158,15,teal);
+  text(c,m.travel+'',301,182,18,teal,750);
+  text(c,'mm',301,199,13,teal);
+  line(c,ink,[[165,top?257:266],[234,top?257:266],[260,top?260:278]]);
+  text(c,'丝杆',266,top?262:284);
+  const y=top?-38:277;
+  rect(c,134,y,48,48,7,steel,ink);
+  rect(c,129,top?y+40:y-2,58,9,3,dark,ink);
+  for(let x=141;x<182;x+=7)line(c,'#618197',[[x,y+11],[x,y+35]],2);
+  rect(c,144,top?y-2:y+47,28,4,2,dark,ink);
+  line(c,ink,[[87,y+24],[131,y+24]]);
+  text(c,'电机',48,y+29);
+  c.restore();
+  const label=m.confirmed?'已确认':'待确认';
+  rect(c,278,307,90,27,13,m.confirmed?'#dcf4eb':'#fcf0d8');
+  text(c,label+' · 示意',285,325,13,m.confirmed?teal:'#875819');
+  c.restore();
+}
+function markLabel(m){
+  const content=Array.from(m.note.replace(/\s+/g,' '));
+  return m.id+(content.length?'  '+content.slice(0,12).join('')+(content.length>12?'…':''):'');
+}
+function markWidth(m){
+  ctx.save();ctx.font='650 14px system-ui,"Microsoft YaHei",sans-serif';
+  const width=ctx.measureText(markLabel(m)).width+20;ctx.restore();return width;
+}
+function drawMark(c,m){
+  if(m.kind==='pen'){
+    const pts=m.points;
+    if(pts.length===1){rect(c,pts[0][0]-1.5,pts[0][1]-1.5,3,3,1.5,'#2361ac');return}
+    line(c,'#2361ac',pts,3);return;
+  }
+  c.beginPath();c.ellipse(m.x+m.w/2,m.y+m.h/2,m.w/2,m.h/2,0,0,Math.PI*2);
+  c.strokeStyle=amber;c.lineWidth=2.8;c.stroke();
+  rect(c,m.x,m.y-25,markWidth(m),23,8,amber);
+  text(c,markLabel(m),m.x+10,m.y-9,14,'white',650);
+}
+function scene(c,s,img){
+  c.lineJoin='round';c.lineCap='round';
+  const p=s.photo;
+  if(p&&img?.naturalWidth)c.drawImage(img,p.x,p.y,p.w,p.h);
+  if(s.mechanism)mechanism(c,s.mechanism);
+  s.marks.forEach(m=>drawMark(c,m));
+}
+function item(s,key){return typeof key==='number'?s.marks[key]:s[key]}
+function paint(){
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const w=Math.round(board.clientWidth*dpr),h=Math.round(board.clientHeight*dpr);
+  if(board.width!==w)board.width=w;
+  if(board.height!==h)board.height=h;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  const s=gesture?.preview||state;
+  ctx.save();ctx.translate(view.x,view.y);ctx.scale(view.k,view.k);
+  scene(ctx,s,image);
+  if(selected!==null&&item(s,selected)){
+    const b=box(item(s,selected));
+    const u=1/view.k;ctx.strokeStyle='#2461aa';ctx.lineWidth=1.4*u;ctx.setLineDash([4*u,4*u]);
+    ctx.strokeRect(b.x-5*u,b.y-5*u,b.w+10*u,b.h+10*u);
+  }
+  ctx.restore();
+}
+async function exportPNG(){
+  const s=state,img=image;
+  if(img)await img.decode();
+  const b=bounds(s)||{x:0,y:0,w:W,h:H};
+  const c=document.createElement('canvas'),g=c.getContext('2d');
+  const k=Math.min(3,1800/Math.max(1,b.w),1600/Math.max(1,b.h));
+  c.width=Math.max(1060,Math.ceil(b.w*k)+88);
+  const lines=[];
+  if(s.mechanism){
+    const parts=summary(s.mechanism);
+    lines.push('已知 · '+parts.known,(s.mechanism.confirmed?'已采纳 · ':'假设 · ')+parts.assumed);
+  }
+  for(const m of s.marks.filter(m=>m.kind==='circle'&&m.note)){
+    const chars=Array.from('圈 '+m.id+' · '+m.note.replace(/\s+/g,' '));
+    while(chars.length&&lines.length<60)lines.push(chars.splice(0,35).join(''));
+    if(lines.length>=60){lines.push('更多批注见结构化草稿。');break}
+  }
+  const lower=Math.ceil(b.h*k)+144;c.height=lower+lines.length*36+42;
+  g.fillStyle='#fffefa';g.fillRect(0,0,c.width,c.height);
+  text(g,'结构草稿   /   图上对话',44,56,30);text(g,'示意 · 非比例',c.width-228,55,24,teal);
+  g.save();g.translate((c.width-b.w*k)/2-b.x*k,104-b.y*k);g.scale(k,k);scene(g,s,img);g.restore();
+  lines.forEach((v,i)=>text(g,v,44,lower+36*i,25,ink,500));
+  return c.toDataURL('image/png');
+}
+function world(p,v=view){return [(p[0]-v.x)/v.k,(p[1]-v.y)/v.k]}
+function distance(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1])}
+function hit(x,y){
+  const r=10/view.k;
+  function inside(b){return x>=b.x-r&&y>=b.y-r&&x<=b.x+b.w+r&&y<=b.y+b.h+r}
+  for(let i=state.marks.length-1;i>=0;i--){
+    const m=state.marks[i];
+    if(!inside(box(m,true)))continue;
+    if(m.kind==='circle'){
+      if(y<m.y&&x>=m.x&&x<=m.x+markWidth(m))return i;
+      if(Math.hypot((x-m.x-m.w/2)/(m.w/2+r),(y-m.y-m.h/2)/(m.h/2+r))<=1)return i;
+    }else{
+      for(let j=0;j<m.points.length;j++){
+        const [a,b]=m.points[j],[u,v]=m.points[j+1]||m.points[j];
+        const dx=u-a,dy=v-b,t=clamp(((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1),0,1);
+        if(Math.hypot(x-a-dx*t,y-b-dy*t)<r)return i;
+      }
+    }
+  }
+  if(state.mechanism&&inside(box(state.mechanism)))return 'mechanism';
+  if(state.photo&&inside(state.photo))return 'photo';
+  return null;
+}
+function local(e){
+  const box=board.getBoundingClientRect();
+  return [e.clientX-box.left,e.clientY-box.top];
+}
+function pair(){
+  const [a,b]=pointers.values();
+  return {center:[(a[0]+b[0])/2,(a[1]+b[1])/2],length:Math.max(1,distance(a,b))};
+}
+function zoom(anchor,center,k){
+  k=clamp(k,0.04,12);view={x:center[0]-anchor[0]*k,y:center[1]-anchor[1]*k,k};paint();
+}
+function start(e){
+  if(e.button!==0)return;
+  e.preventDefault();board.setPointerCapture(e.pointerId);
+  const p=local(e);pointers.set(e.pointerId,p);
+  if(pointers.size>1){
+    const q=pair();
+    gesture={type:'pinch',anchor:world(q.center),k:view.k,length:q.length};
+    select(null);paint();return;
+  }
+  const a=world(p),key=mode==='move'?hit(...a):null;
+  select(key);
+  gesture={type:mode,key,a,p,initial:view,points:[a]};
+  paint();
+}
+function drag(e){
+  if(!gesture||!pointers.has(e.pointerId))return;
+  const p=local(e);pointers.set(e.pointerId,p);
+  const g=gesture;
+  if(g.type==='pinch'){
+    if(pointers.size>=2){
+      const q=pair();zoom(g.anchor,q.center,g.k*q.length/g.length);
+    }
+    return;
+  }
+  if(g.type==='move'&&g.key===null){
+    view={...g.initial,x:g.initial.x+p[0]-g.p[0],y:g.initial.y+p[1]-g.p[1]};paint();return;
+  }
+  const [x,y]=world(p),[a,b]=g.a,dx=x-a,dy=y-b;
+  if(g.type!=='pen'&&distance(p,g.p)<4){g.preview=null;paint();return}
+  const s={...state,marks:[...state.marks]};
+  if(g.type==='pen'){
+    if(g.points.length<MAX_POINTS&&distance(g.points.at(-1),[x,y])*view.k>1.4)g.points.push([x,y]);
+    s.marks.push({kind:'pen',points:g.points});
+  }else if(g.type==='circle'){
+    const id=1+Math.max(0,...s.marks.map(m=>m.id||0));
+    s.marks.push({kind:'circle',x:Math.min(x,a),y:Math.min(y,b),w:Math.max(8/view.k,Math.abs(dx)),h:Math.max(8/view.k,Math.abs(dy)),id,note:''});
+  }else{
+    const m={...item(state,g.key)};
+    if(m.kind==='pen')m.points=m.points.map(([u,v])=>[u+dx,v+dy]);
+    else{m.x+=dx;m.y+=dy}
+    if(typeof g.key==='number')s.marks[g.key]=m;
+    else s[g.key]=m;
+  }
+  g.preview=s;paint();
+}
+function finish(e){
+  if(!pointers.has(e.pointerId))return;
+  drag(e);pointers.delete(e.pointerId);
+  const g=gesture;
+  if(pointers.size)return;
+  gesture=null;
+  if(g?.type==='pen' && window.takeLine){
+    const ends=window.takeLine(g.p,local(e));
+    if(!ends){paint();return}
+    g.preview={...state,marks:[...state.marks,{kind:'pen',points:ends.map(p=>world(p))}]};
+  }
+  if(!g?.preview){paint();return}
+  commit(g.preview);
+  if(state!==g.preview)return;
+  if(g.type==='circle'){
+    mode='move';select(state.marks.length-1);
+  }else if(g.type==='move')select(g.key);
+  paint();
+}
+function abort(){
+  clearGesture();select(null);paint();
+}
+board.onpointerdown=start;
+board.onpointermove=drag;
+board.onpointerup=finish;
+board.onpointercancel=abort;
+board.onlostpointercapture=e=>{if(pointers.has(e.pointerId))abort()};
+// Keep Chrome's synthetic click after a stroke from suppressing the next toolbar tap.
+board.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+board.oncontextmenu=e=>e.preventDefault();
+board.addEventListener('wheel',e=>{
+  e.preventDefault();
+  if(!gesture){const p=local(e);zoom(world(p),p,view.k*Math.exp(-e.deltaY*0.0015))}
+},{passive:false});
+window.addEventListener('blur',()=>{if(gesture)abort()});
+new ResizeObserver(()=>{if(!gesture)fit()}).observe(board);
+
+async function attach(e){
+  const file=e.target.files[0];
+  e.target.value='';
+  if(!file)return;
+  const token=++epoch;
+  let bitmap;
+  try{
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>16*1024*1024)throw Error();
+    bitmap=await createImageBitmap(file);
+    if(epoch!==token)return;
+    const k=Math.min(1280/bitmap.width,1280/bitmap.height,1);
+    const c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(bitmap.width*k));c.height=Math.max(1,Math.round(bitmap.height*k));
+    const g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,c.width,c.height);
+    g.drawImage(bitmap,0,0,c.width,c.height);
+    let data=c.toDataURL('image/jpeg',0.82);
+    if(data.length>680000)data=c.toDataURL('image/jpeg',0.48);
+    if(data.length>680000)data=c.toDataURL('image/jpeg',0.25);
+    const scale=340/Math.max(c.width,c.height);
+    const x=state.photo?.x??(state.mechanism?state.mechanism.x-370:0),y=state.photo?.y??state.mechanism?.y??0;
+    const next={...state,photo:{x,y,w:c.width*scale,h:c.height*scale,data}};
+    checkPhoto(next.photo);
+    record(next,'添加本地参考图','未做图像识别。可圈选局部并写批注，或用手绘工具补充。');
+    mode='move';commit(next,true);
+    $('tip').textContent='已放入参考图。点上方虚线圈，再拖出一个圈。';
+  }catch{
+    if(epoch===token)$('tip').textContent='图片无法载入，请选用 16 MB 以内的 JPEG、PNG 或 WebP。';
+  }finally{bitmap?.close()}
+}
+$('file').onchange=$('camera').onchange=attach;
+$('photo').onclick=()=>$('attachments').showModal();
+$('take').onclick=()=>{$('attachments').close();$('camera').click()};
+$('pick').onclick=()=>{$('attachments').close();$('file').click()};
+$('prefill').onclick=()=>{setMode('move');measureInput(sample);$('prompt').focus()};
+$('prompt').oninput=e=>{const a=e.target;a.style.height='auto';a.style.height=Math.min(90,a.scrollHeight)+'px'};
+$('prompt').onkeydown=e=>{
+  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}
+};
+$('send').onclick=send;
+$('records').onclick=()=>{dialogue($('log'));$('messages').showModal();$('log').scrollTop=$('log').scrollHeight};
+$('confirm').onclick=()=>{
+  const m=state.mechanism;
+  $('receipt').textContent='方管固定。'+(m.motor==='top'?'上方':'下方')+'电机驱动丝杆，'+m.count+' 片挡板一起升降 '+m.travel+' mm。请一并确认这些假设：'+summary(m).assumed+'。';
+  $('review').showModal();
+};
+$('correct').onclick=()=>{$('review').close();edit()};
+$('edit').onclick=edit;$('save').onclick=update;$('accept').onclick=accept;
+document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+for(const t of ['move','circle','pen'])$(t).onclick=()=>setMode(t);
+$('undo').onclick=undo;$('redo').onclick=redo;$('remove').onclick=remove;
+$('fit').onclick=()=>{clearGesture();fit()};
+window.addEventListener('keydown',e=>{
+  if(e.target.matches('input,textarea,select')||document.querySelector('dialog[open]'))return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}
+  if(e.key==='Delete')remove();
+  if(e.key==='Escape')setMode('move');
+});
+window.canvasABC={getDraft:()=>clone(state),loadDraft,reset,example,undo,redo,exportPNG};
+fit();render();
+</script>
+</body>
+</html>

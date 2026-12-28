@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; worker-src blob:; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>CAE 工程台 | cae-lanes</title>
+<style>/*theme*/</style>
+</head><body>
+<main>
+<header><div><button id="homeButton">工程</button><small>cae-lanes　 /　CPS6</small><select aria-label="开孔板工程" id="project"></select><button id="new">＋ 开孔板</button></div><span id="state" role="status">等待参数</span>
+<button id="save" disabled>导出复核</button></header>
+<section class="left">
+<div class="design"><div class="head"><h2>确认受力边</h2><small id="rev"></small></div>
+<details id="sketch" hidden><summary>查看草图快照</summary><img alt="当前草图"></details>
+<svg id="scheme" viewBox="0 0 300 145" aria-label="点选左右拉伸端面"></svg>
+<p id="edge"></p></div>
+<div class="head"><h2>几何与载荷</h2><button id="reset">恢复原板</button></div>
+<p id="origin"></p>
+<form id="form">
+<div class="dim">
+<label>板长 · mm<input type="number" required min="20" max="1200" step="any" name="length"></label>
+<label>板宽 · mm<input type="number" required min="20" max="500" step="any" name="width"></label>
+<label>板厚 · mm<input type="number" required min=".1" max="25" step="any" name="thickness"></label>
+<label>孔径 · mm<input type="number" required min="1" max="250" step="any" name="diameter"></label>
+</div>
+<h3>各向同性 · 线弹性</h3>
+<div class="dim">
+<label>弹性模量 · MPa<input type="number" required min="1000" max="500000" step="any" name="young"></label>
+<label>泊松比<input type="number" required min="0" max=".48" step="any" name="poisson"></label>
+</div>
+<h3>载荷控制 · 左右端沿 X 向外</h3>
+<select id="control" aria-label="固定哪个量"><option value="traction">保持端面拉应力 · MPa</option><option value="force">保持整板单端合力 · N</option></select>
+<label id="byforce" hidden>单端合力 · N<input id="force" type="number" step="any" min=".00001"></label>
+<label id="bystress">端面均布拉应力 · MPa<input type="number" required min=".01" max="500" step="any" name="traction"></label>
+<p>示例材料与载荷请核对。单端 <b id="load"></b> · ¼ 板 <b id="half"></b> · <b id="nominal"></b>。上下边和孔壁自由。</p>
+<small id="meshHint"></small>
+<div class="run" id="actions"><button type="button" id="meshOpen">划分网格</button><button class="primary" id="solve">确认设计并计算</button><button type="button" id="stop" hidden>停止</button></div>
+</form>
+<div class="run" id="computer" hidden><button id="directFirst">只在工作站复算</button><button id="questFirst" hidden>确认并交给 Quest</button></div>
+<div class="samples"><button id="undo">撤回改动</button><button id="standard">试算参考长板</button><button id="thin">薄板对照</button></div>
+<p id="error" role="alert"></p><p id="dirty"></p>
+<p>离线 WebAssembly · 二维平面应力。仅计算右上 ¼，X = 0 约束 Ux，Y = 0 约束 Uy。其他区域由对称关系重建。</p>
+</section>
+<section class="center">
+<div class="tools"><select id="field" aria-label="显示场">
+<option>von Mises · MPa</option><option selected>轴向应力 S11 · MPa</option>
+<option>横向应力 S22 · MPa</option><option>剪应力 S12 · MPa</option>
+<option>位移幅值 · mm</option><option>位移 Ux · mm</option><option>位移 Uy · mm</option></select>
+<button id="wire" aria-pressed="false">网格</button><button id="focus">看孔边</button>
+<button id="fit">适配</button></div>
+<div id="scene"><canvas id="view" aria-label="对称重建的开孔板，点选节点"></canvas>
+<span id="badge">尺寸预览</span><div id="legend" hidden><b></b><i></i><b></b></div>
+</div>
+<div id="quick"></div><div class="pick"><button id="crown">孔顶</button><output id="probe"></output></div>
+<div class="motion"><button id="play">▷ 演示</button><label>静力放大 <input id="scale" type="range" value="0" min="0" max="500" step="1"></label><b id="mult">0×</b></div>
+<div class="levels"><div class="head"><h2>孔弧分段</h2><small id="stats"></small></div>
+<div id="steps"></div><input aria-label="网格等级" type="range" id="level" min="0" max="3" value="0" step="1"></div>
+</section>
+<section class="right">
+<div class="head"><h2>孔顶应力集中</h2><small id="unit">毛截面</small></div>
+<div class="metrics"><div><small>Kt · 毛</small><strong id="kt">—</strong></div>
+<div><small>S11 · MPa</small><strong id="stress">—</strong></div>
+<div><small>相邻变化</small><strong id="diff">—</strong></div></div>
+<svg id="chart" viewBox="0 0 308 120" aria-label="孔顶 Kt 随网格变化，点击选级"></svg>
+<p id="note">求解后，点曲线或拖动滑块切换网格。</p>
+<div id="gates"></div>
+<p id="theory"></p>
+<h3>CalculiX 独立复核</h3>
+<div id="compare" hidden>
+<div class="run"><button id="saved" hidden>读 Quest 结果</button><button id="ccx">工作站复算</button><button id="quest" hidden>Quest 派发</button></div>
+<p id="remote" role="status"></p>
+</div><p id="offline">独立文件只做本机计算。回到电脑画布，可用 CalculiX 复算。</p>
+<p id="explain"></p><div id="change"></div><button id="toChat">带着结果追问</button>
+<details><summary>数值口径与限制</summary>
+<p id="method"></p>
+<p>应力由每个单元 3 个积分点线性外推、相邻单元等权平均。以原始节点位移沿孔边求切向应变交叉核验。色标取本级节点范围，网格切换时会变化。</p>
+<p>毛截面 Kt = 孔顶 S11 / 端面拉应力。净截面 Kt = 毛截面 Kt × (1 − 孔径 / 板宽)。有限板宽经验解仅用于本例长宽比 ≥ 2 的范围。静力放大不表示振动或真实时间。</p>
+<p>仅作线弹性教学与复核，不能判定屈服、疲劳或设计安全。改变参数只更新分析副本，原模型和笔迹保持不变。</p></details>
+</section>
+<section id="talk" class="sheet" hidden><h1>工程对话</h1><p>本地规则只处理中心单孔板与轴向拉伸，无法识图。输入尺寸、载荷或修改要求，核对高亮后再应用。</p>
+<div id="messages"></div><div id="suggest" hidden><p></p><div class="run"><button id="apply" class="primary">查看高亮修改</button><button id="discard">放弃提议</button></div></div>
+<div class="compose"><textarea rows="2" id="say" maxlength="500" placeholder="例如，加厚到 2 mm，保持总力"></textarea>
+<div class="run"><button id="local" class="primary">本地解析</button><button id="ask" hidden>发给 Codex</button></div><p id="availability"></p></div></section>
+<section id="history" class="sheet" hidden><div class="head"><h1>任务与版本</h1><button id="resume">刷新进度</button></div><p id="progress"></p><div id="jobs"></div><h3>已计算的版本</h3><div id="records"></div></section>
+<p id="storage" hidden></p>
+<section class="sheet" id="projects" hidden>
+<div class="head"><h1>我的工程 <small class="beta">Beta</small></h1><button id="create" class="primary">＋ 新工程</button></div>
+<p class="projectIntro">从空白画布开始，绘制轮廓、设置边界、划分网格并计算。</p>
+<details class="projectFolder" id="plateFolder">
+<summary>模板与专项<span id="plateCount"></span></summary>
+<p>中心开孔板拉伸 · 四分之一对称模型</p>
+<div class="run"><button id="newPlate">新建开孔板</button><button id="sample">新建长板示例 · 300 × 100 mm</button></div>
+<div class="run" id="renamePlate"><input id="rename" maxlength="28" placeholder="工程名称"><button id="nameIt">重命名</button></div>
+<div id="list"></div>
+</details>
+<div class="head domainHead"><h2>二维工程</h2><small id="domainCount"></small></div>
+<div id="domainList"></div>
+</section>
+<nav id="bar"><button data-tab="design">设计</button><button data-tab="talk">对话</button><button data-tab="history">任务</button><button data-tab="view">结果</button></nav>
+</main>
+<dialog id="mesher" aria-labelledby="meshTitle">
+<div id="meshApp">
+<div class="head"><button id="meshBack" aria-label="返回设计">‹ 设计</button><h1 id="meshTitle">网格与加密</h1><small>平面应力</small></div>
+<div id="meshScroll">
+<div id="meshDisplay">
+<div id="meshStage"><canvas id="meshCanvas" aria-label="求解前的真实 CPS6 网格"></canvas><span id="meshTag"></span></div>
+<div class="meshLine"><span id="meshDims"></span><button id="meshFocus">看孔边</button></div>
+</div>
+<div id="meshOptions">
+<div id="meshFacts"><div>节点<b id="meshNodes"></b></div><div>单元<b id="meshCells"></b></div><div>X 轴首层 mm<b id="meshFirst"></b></div></div>
+<div class="head"><h2>孔弧分段 · ¼ 板</h2><button id="meshNext">加密一级</button></div>
+<div id="meshSteps" class="meshGroup"></div>
+<h2>孔边局部加密</h2>
+<div id="meshRings" class="meshGroup"></div>
+<p id="meshDiff"></p>
+<div id="meshQuality" role="status"></div>
+<p id="meshNote">预览不求解。仿真会计算全部四级，先显示所选等级，按末两次变化复核。</p>
+</div></div>
+<div id="meshFoot"><button id="meshKeep">应用网格</button><button id="meshSolve" class="primary">四级仿真</button></div>
+</div></dialog>
+<script>/*app*/</script></body></html>

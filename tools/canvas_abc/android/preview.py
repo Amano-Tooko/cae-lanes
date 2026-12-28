@@ -1,0 +1,73 @@
+"""Interactive preview on the existing, dedicated Windows AVD. No setup or device installation."""
+from pathlib import Path
+import argparse
+import os
+import socket
+import subprocess
+import time
+
+parser = argparse.ArgumentParser()
+parser.add_argument('lab', type=Path, help="Isolated SDK and CAE34 AVD directory")
+parser.add_argument('--smoke', action='store_true', help="Check startup in a hidden emulator, then shut it down")
+args = parser.parse_args()
+lab = args.lab.resolve()
+sdk, home = lab/'sdk', lab/'home'
+adb = sdk/'platform-tools/adb.exe'
+emu = sdk/'emulator/emulator.exe'
+if not all(p.is_file() for p in [adb, emu, home/'avd/CAE34.ini']):
+    raise SystemExit("Missing dedicated SDK or CAE34 AVD")
+for port in (15073, 5588, 5589):
+    with socket.socket() as s:
+        if s.connect_ex(('127.0.0.1', port)) == 0:
+            raise SystemExit("CAE34 ports in use. Close any previous preview before starting.")
+env = dict(os.environ)
+env.pop('ADB_SERVER_SOCKET', None)
+env.update({k: str(v) for k, v in dict(
+    ANDROID_HOME=sdk, ANDROID_SDK_ROOT=sdk, ANDROID_USER_HOME=home, ANDROID_EMULATOR_HOME=home,
+    ANDROID_AVD_HOME=home/'avd', ANDROID_SDK_HOME=home, HOME=home, USERPROFILE=home, APPDATA=home/'AppData',
+    LOCALAPPDATA=home/'Local', TMP=lab/'temp', TEMP=lab/'temp', ANDROID_ADB_SERVER_PORT=15073,
+    ANDROID_SERIAL='emulator-5588', ADB_MDNS_AUTO_CONNECT=0, ANDROID_EMULATOR_USE_SYSTEM_LIBS=1).items()})
+
+
+def cmd(*args):
+    return subprocess.check_output([adb, '-P', '15073', *args], env=env, timeout=12).decode().strip()
+
+
+def device(*args):
+    return cmd('-s', 'emulator-5588', *args)
+
+
+opts = '-avd CAE34 -no-metrics -no-snapshot -no-audio -no-boot-anim -gpu host -feature -Vulkan -cores 2 -accel on -ports 5588,5589 -no-sim'.split()
+if args.smoke:
+    opts.append('-no-window')
+cmd('--one-device', 'CAE-NO-USB', 'start-server')
+print('Starting isolated Android preview. Wait for CAE Studio, then close the emulator window to exit.', flush=True)
+with (lab/'preview.log').open('wb') as log:
+    process = subprocess.Popen([emu, *opts], cwd=lab, env=env, stdout=log, stderr=subprocess.STDOUT)
+    bound = False
+    try:
+        until = time.monotonic()+180
+        while process.poll() is None and time.monotonic() < until:
+            time.sleep(2)
+            if 'emulator-5588\tdevice' not in cmd('devices'):
+                continue
+            if not bound:
+                if device('emu', 'avd', 'name').splitlines()[0] != 'CAE34':
+                    raise SystemExit('Unexpected device')
+                bound = True
+            if device('shell', 'getprop', 'sys.boot_completed') != '1':
+                continue
+            result = device('shell', 'am', 'start', '-W', '-n', 'org.caelanes.pocket.beta/.Studio')
+            if 'Status: ok' not in result:
+                raise SystemExit('CAE Studio could not start')
+            print('CAE34 APP_STARTED', flush=True)
+            if not args.smoke:
+                process.wait()
+            break
+        else:
+            raise SystemExit('AVD boot failed or timed out. See preview.log.')
+    finally:
+        if process.poll() is None and bound:
+            device('emu', 'kill')
+            process.wait(timeout=30)
+        cmd('kill-server')

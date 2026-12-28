@@ -1,0 +1,32 @@
+<dialog id="solidLab" aria-label="三维建模">
+<div class="sl-head"><button id="sl-back">‹ 返回</button><b id="sl-title">三维建模</b><button id="sl-undo">撤回</button><button id="sl-redo">重做</button></div>
+<div class="sl-main">
+<div class="sl-frame">
+<canvas id="sl-view" aria-label="实体视窗"></canvas>
+<div id="cp-probe" hidden></div><div id="sv-probe" hidden></div>
+<div id="sv-legend" hidden><span id="sv-min"></span><i></i><span id="sv-max"></span></div>
+<span id="sl-note"></span>
+<svg id="sl-axes" style="display:none" viewBox="0 0 68 68" aria-label="全局坐标轴">
+<g color="#b63627"><line x1="34" y1="34"/><text>X</text></g>
+<g color="#057353"><line x1="34" y1="34"/><text>Y</text></g>
+<g color="#1455bc"><line x1="34" y1="34"/><text>Z</text></g>
+</svg>
+<div class="sl-camera"><button id="sl-fit">适配</button><button id="sl-top">俯视</button><button id="sl-front">正视</button><button id="sl-lines">边线</button></div>
+</div>
+<div class="sl-panel"><div id="sl-msg" role="status"></div>
+<div id="sl-details"></div><button id="sl-registered" hidden>匹配工作站分面 · 参考点加载</button><button id="sl-discard" hidden>放弃编辑</button>
+<div id="sl-history" hidden><button id="sl-edit">修改已有特征</button><span id="sl-caption"></span></div>
+<div class="sl-row"><select id="sl-kind" aria-label="实体特征"></select>
+<select id="sl-mode" aria-label="布尔操作"><option value="join">并集</option><option value="cut">切除</option><option value="common">交集</option></select></div>
+<div id="sl-fields"></div>
+<div id="sl-slider" hidden><label>拖动调整高度 · mm<input id="sl-height" type="range" min="0.1" max="150" step="0.1"></label></div>
+<p id="sl-hint"></p>
+<div class="sl-row sl-actions"><button id="sl-apply" class="primary">建立实体</button><button id="sl-hole">选面开孔</button></div>
+<div id="sl-tree"></div>
+<details><summary>范围与开源组件</summary><p>三维项目单独存档。二维轮廓以快照导入，修改实体不改原二维工程。闭合单实体可进行三维线弹性试算。曲面按三角片离散，STEP 仅转面网格，STL 按 mm 读写。请复核尺寸。导入结构不保留原始特征树。</p><button id="sl-about">显示开源许可</button><pre id="sl-license"></pre></details>
+</div>
+<!--study--></div>
+<div class="sl-foot"><button id="sl-sim" class="primary">三维仿真</button><button id="sl-new">＋ 新实体</button><button id="sl-import">导入模型</button><button id="sl-save">导出 STL</button></div>
+<div class="sl-foot" id="cp-foot" hidden><button id="cp-back">工况</button><button id="cp-run" class="primary">工作站求解</button><button id="cp-save">导出</button></div>
+<input type="file" hidden id="sl-file" accept=".step,.stp,.stl">
+</dialog>

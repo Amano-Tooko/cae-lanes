@@ -50,7 +50,7 @@ PROTOCOL = '2024-11-05'
 if __package__:
     from . import __version__ as _CAE_VERSION
 else:
-    _CAE_VERSION = "0.7.0"
+    _CAE_VERSION = "0.8.0"
 SERVER_INFO = {'name': 'cae-lanes', 'version': _CAE_VERSION}
 
 TOOLS = [{'name': 'cad_build',

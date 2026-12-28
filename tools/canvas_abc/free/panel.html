@@ -1,0 +1,63 @@
+<dialog id="free2" aria-label="自由二维工作台">
+<div class="fx-wrap">
+<div class="fx-title"><button id="fx-exit" title="返回专项工程">‹ 工程</button><b>自由二维</b><small id="fx-rev"></small><button id="fx-undo">撤回</button><button id="fx-redo">重做</button></div>
+<div class="fx-space">
+<div class="fx-visual">
+<div class="fx-actions"><select id="fx-projects" aria-label="独立工程列表"></select><button id="fx-new">＋ 空白</button><button id="fx-fit">适配</button></div>
+<div class="fx-stage"><canvas id="fx-board" aria-label="全域二维画布，单位毫米"></canvas><span id="fx-info"></span><div id="fx-legend" hidden><span></span><i></i><span></span></div></div>
+<div id="fx-tips" role="status"></div>
+</div>
+<div class="fx-inspector">
+<section id="fx-sketch">
+<div class="fx-group" id="fx-tools"><button data-tool="pick">选择</button><button data-tool="chain">折线</button><button data-tool="box">矩形</button><button data-tool="circle">圆板</button><button data-tool="hole">圆孔</button><button data-tool="ink">手绘</button></div>
+<div class="fx-group"><button id="fx-close">闭合轮廓</button><button id="fx-snap">捕捉 5 mm</button><button id="fx-delete">删除选中</button></div>
+<div id="fx-selection"></div>
+<div id="fx-dim"></div>
+<div class="fx-group"><button id="fx-apply" class="prime">应用尺寸</button><button id="fx-check">检查轮廓</button></div>
+<details id="fx-examples"><summary>新建教学算例</summary><div class="fx-group"><select id="fx-sample"><option value="strip">无孔板 · 10 MPa</option><option value="total">整端合力 · 800 N</option><option value="disp">端部位移 · 0.006 mm</option><option value="offset">双孔偏心 · 局部边段</option><option value="bracket">凹形 L 支架</option><option value="slope">斜边压力与滑移</option><option value="arc">圆弧压力与滑移</option></select><button id="fx-load">新建算例</button></div></details>
+<details id="fx-chat"><summary>文字修改 · 本地规则</summary><p>仅支持板厚、弹性模量、泊松比及指定孔径。多项用逗号隔开，未识别内容会阻止整条修改。</p><input id="fx-request" placeholder="板厚改为 4 mm，H0 孔径改为 10 mm"><button id="fx-parse">核对提议</button><div id="fx-patches"></div></details>
+<p>折线逐点放置，结束时点闭合。选中直边可输入弓高改为圆弧。尺寸须点应用，边界须点添加或更新。手绘只作底稿。外轮廓和各孔按实际位置计算。</p>
+</section>
+<section id="fx-bound" hidden>
+<div class="fx-group"><button id="fx-edges">选边 / 孔壁</button><button id="fx-points">选顶点</button><button id="fx-clear">取消选择</button></div>
+<div id="fx-targets"></div>
+<div class="fx-group"><select id="fx-kind" aria-label="条件类型"></select><select id="fx-basis" aria-label="方向坐标"><option value="xy">全局 X / Y</option><option value="nt">外法向 / 切向</option></select></div>
+<div class="fx-fields" id="fx-values"></div>
+<div id="fx-range" class="fx-fields"></div>
+<p id="fx-units"></p>
+<div class="fx-group"><button id="fx-put" class="prime">添加条件</button><button id="fx-audit">检查受力</button></div>
+<div id="fx-bcs"></div>
+</section>
+<section id="fx-grid" hidden>
+<div class="fx-fields" id="fx-material"></div>
+<div class="fx-group"><button id="fx-spot">圈选加密</button><button id="fx-unspot">移除加密</button><button id="fx-generate" class="prime">生成网格</button></div>
+<div class="fx-group" id="fx-levels"></div><div id="fx-counts"></div>
+<div class="fx-group"><button id="fx-run" class="prime">全域仿真 · 四级</button><button id="fx-stop" hidden>停止</button></div>
+<p>全域一次三角形 · 平面应力。四级按长边分段，圆弧用弦逼近。区域内目标步长减半。最多 4400 节点，超限时不会上传。</p>
+</section>
+<section id="fx-result" hidden>
+<div id="fx-empty">尚无当前版本的结果。请先检查轮廓和边界条件，再到网格页求解。</div>
+<div id="fx-output" hidden>
+<div class="fx-group"><select id="fx-field" aria-label="结果分量"><option>位移幅值 · mm</option><option>Ux · mm</option><option>Uy · mm</option><option>S11 · MPa</option><option>S22 · MPa</option><option>S12 · MPa</option><option>von Mises · MPa</option></select><button id="fx-wire">网格线</button><button id="fx-export">导出 JSON</button></div>
+<div class="fx-group" id="fx-steps"></div>
+<div class="fx-group"><button id="fx-motion">静力演示</button><input id="fx-scale" type="range" min="0" max="500" value="0" aria-label="位移放大倍数"><small id="fx-mult"></small></div>
+<div id="fx-probe"></div><div id="fx-report"></div>
+</div>
+<h2>计算记录</h2><div id="fx-history"></div>
+<p>位移着色取三节点均值，色标和测点按节点值。单元应力为三角形内常值，点力、约束端与尖角应力可能奇异。不可据峰值判定安全。静力演示没有时间含义。</p>
+</section>
+</div></div>
+<div class="fx-nav"><button data-page="sketch">01　建模</button><button data-page="bound">02　边界</button><button data-page="grid">03　网格</button><button data-page="result">04　结果</button></div>
+</div></dialog>
+<dialog id="fx-import" aria-label="DXF 轮廓复核">
+  <h2>DXF 轮廓复核</h2>
+  <p>仅从本机读取二维图形，生成独立工程。支持直线、多段线、圆弧及圆孔。</p>
+  <div class="dxf-options">
+    <label>原图单位<select id="fx-unit"><option value="">请指定</option><option value="4">毫米</option><option value="5">厘米</option><option value="6">米</option><option value="1">英寸</option><option value="2">英尺</option></select></label>
+    <label>合并端点<select id="fx-gap"><option value="0">精确连接</option><option value="0.01">≤ 0.01 mm</option><option value="0.05">≤ 0.05 mm</option></select></label>
+  </div>
+  <canvas id="fx-proof" width="660" height="310" aria-label="DXF 修复后预览"></canvas>
+  <p id="fx-diagnosis" role="status"></p>
+  <p>板厚 2 mm、E 200000 MPa、ν 0.3 为初始值。请在网格页核对材料，另行选边添加载荷与约束。</p>
+  <div class="dxf-options"><button id="fx-cancelDXF">取消</button><button id="fx-acceptDXF" disabled>确认新建工程</button></div>
+</dialog>

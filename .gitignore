@@ -35,3 +35,13 @@ examples/nastran_cantilever/result_summary.json
 **/volume.txt
 **/solve.log
 **/run.json
+
+# Local Android signing and distribution artifacts
+*.apk
+*.idsig
+*.aab
+*.jks
+*.keystore
+*.p12
+*.dpapi
+*.pass

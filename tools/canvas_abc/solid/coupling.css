@@ -1,0 +1,20 @@
+#cp-launch{display:flex;gap:8px;margin:8px 0}
+#cp-launch button{flex:1;min-height:46px;color:#075651;border-color:#aed0cd;font-size:14px}
+#cp-message{color:#904018;font-size:14px}
+#cp-panel{font-variant-numeric:tabular-nums;font-size:14px}
+#cp-panel h4{margin:12px 0 4px;padding-top:9px;border-top:1px solid #d4e3e5;font-size:14px}
+#cp-panel select{width:100%}
+#cp-state,#cp-groups,#cp-summary{white-space:pre-line;overflow-wrap:anywhere;padding:9px 11px;border-radius:8px;line-height:1.6;background:#eef5f8;color:#19465d;font-size:13px}
+#cp-state{background:#e0f3ec;color:#115650}
+#cp-state.warn{background:#fff0da;color:#864216}
+#solidLab #cp-fix{border-color:#4985ce;color:#164e94}
+#solidLab #cp-move{border-color:#c96c29;color:#983b10}
+#cp-fix[aria-pressed=true]{background:#e0efff!important}
+#cp-move[aria-pressed=true]{background:#ffead5!important}
+#solidLab .cp-check{min-height:42px;display:flex;align-items:center;gap:7px}
+#solidLab .cp-check input{width:19px;min-height:19px;accent-color:#106963}
+#solidLab #cp-field,#solidLab #cp-face{flex:2}
+#cp-scale{white-space:nowrap}
+#cp-probe{position:absolute;top:34px;left:10px;background:#ffffffed;padding:6px 9px;font-size:12px;color:#143851;border-left:3px solid #007873;pointer-events:none;max-width:88%}
+#solidLab #cp-foot button{font-size:14px}
+#solidLab #cp-foot .primary{flex:1.55}

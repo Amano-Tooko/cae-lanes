@@ -2,7 +2,7 @@
 
 <h1 align="center">cae-lanes</h1>
 <h3 align="center">Engineering simulation and numerical verification for AI agents.</h3>
-<p align="center">Build parametric models, generate meshes, run solvers and verify results.<br>Explore real finite element results directly in your browser.</p>
+<p align="center">Run and verify simulations with Python, Skills and MCP. Sketch, mesh and solve small static problems on your phone.</p>
 <p align="center"><a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/README.md">English</a> · <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/README.zh.md">简体中文</a></p>
 <p align="center">
   <a href="https://amano-tooko.github.io/cae-lanes/?case=beam&lang=en"><b>Live Demo</b></a> ·
@@ -23,6 +23,22 @@
   <a href="https://www.tensorblock.co/mcp/servers/github-amano-tooko-cae-lanes-5388c77c"><img src="https://mcp-index.tensorblock.co/v1/servers/github-amano-tooko-cae-lanes-5388c77c/badge.svg" alt="TensorBlock MCP Index"></a>
   <a href="https://github.com/Amano-Tooko/cae-lanes"><img src="https://img.shields.io/github/stars/Amano-Tooko/cae-lanes?style=social" alt="Stars"></a>
 </p>
+
+## CAE Pocket · Android Beta
+
+[**Try Pocket in your browser**](https://amano-tooko.github.io/cae-lanes/pocket/) · [Download Android Beta](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk) · [Tutorial & checks](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/pocket/README.en.md)
+
+Pocket has a Chinese interface and solves 2D and limited 3D statics locally. Multi-face coupling and geometric nonlinearity need a workstation. The viewer below replays precomputed CalculiX results.
+
+<p align="center">
+  <img height="306" alt="Plate S11" src="https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/docs/pocket/media/android-plate.png">
+  <img height="306" alt="3D axial displacement" src="https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/docs/pocket/media/android-bar.png">
+  <img height="306" alt="Static deformation" src="https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/docs/pocket/media/static-displacement.gif">
+</p>
+
+The first two panels show offline Android 14 emulator solves. The animation uses a transverse load on the same bar. Static displacements are magnified and mesh convergence is pending.
+
+> GitHub v0.8.0 includes a separate Android Beta. The install commands below use the existing PyPI and MCP Registry release 0.7.0.
 
 [![cae-lanes · CalculiX · WebGL](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/docs/viewer/media/readme.gif)](https://amano-tooko.github.io/cae-lanes/?case=beam&lang=en)
 
@@ -45,7 +61,7 @@ Drag to rotate, click a face to probe it, or move the mesh slider. Guided tour w
 <a id="responses"></a>
 ## Nine local response studies
 
-[Explore the interactive study guide](https://amano-tooko.github.io/cae-lanes/?guide=responses&lang=en) · [Generate results and launch the viewer](https://github.com/Amano-Tooko/cae-lanes/blob/v0.7.0/docs/viewer/responses.en.md)
+[Explore the interactive study guide](https://amano-tooko.github.io/cae-lanes/?guide=responses&lang=en) · [Generate results and launch the viewer](https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/viewer/responses.en.md)
 
 The beam and plate are ready to explore on Pages and in the base install. For the nine studies below, generate benchmark outputs with licensed local software. The package supplies templates and checks. Commercial results and licenses stay outside the distribution.
 

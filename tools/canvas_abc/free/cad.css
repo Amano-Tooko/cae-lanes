@@ -1,0 +1,51 @@
+#solidLab{background:#f3f7fa;margin:0;border:0;padding:0;height:100dvh;width:100vw;max-height:none;max-width:none;color:#193849}
+#solidLab[open]{display:flex;flex-direction:column}
+#solidLab :is(button,select){min-width:0;min-height:43px;font-size:14px;padding:5px 9px}
+#solidLab .primary{background:#076c68;color:white;border-color:#076c68}
+#solidLab .sl-head,.sl-foot,.sl-row,.sl-camera,#cadStart{display:flex;align-items:center;gap:7px}
+#solidLab .sl-head{background:#103f46;padding:7px 10px;color:white}
+#solidLab .sl-head button{background:transparent;color:white;border-color:#679295}
+#sl-title{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sl-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,32vw,460px)}
+.sl-panel{min-height:0;padding:12px;overflow:auto;overscroll-behavior:contain;background:white}
+.sl-frame{position:relative;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 50% 46%,#fcfdff,#e5eef3)}
+#sl-view{width:100%;height:100%;display:block;touch-action:none}
+#sl-note{position:absolute;top:10px;left:14px;color:#42627a;font-size:13px;pointer-events:none}
+.sl-camera{position:absolute;bottom:8px;left:50%;transform:translateX(-50%)}
+#solidLab .sl-camera button{background:#fffffff0;min-height:37px}
+.sl-foot{padding:7px 12px max(7px,env(safe-area-inset-bottom));background:white;border-top:1px solid #d9e3ea}
+.sl-foot button,.sl-row>*{flex:1}
+#sl-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#solidLab label{color:#405e73;display:block;font-size:13px}
+#solidLab input{min-width:0;width:100%;font-size:16px;min-height:40px;padding:4px 7px}
+#sl-msg{border-radius:8px;background:#e3f3ef;color:#125b57;padding:9px 12px;font-size:13px}
+#sl-msg.error{background:#fff0de;color:#9a3114}
+#sl-details{font-size:13px;margin-top:7px;color:#345473}
+.sl-row,#sl-slider{margin:11px 0}
+#solidLab p,#solidLab details{font-size:13px;color:#4c677a;margin:9px 0}
+#sl-tree button{display:block;text-align:left;width:100%;margin:5px 0;white-space:normal}
+#sl-license{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto}
+#cadStart{margin:14px 0}
+#cadStart button{flex:1;min-height:48px;border-color:#abd1ce;color:#08605e;background:#e4f4f1}
+#cadList article{display:flex;align-items:center;gap:12px}
+#cadList b{margin-right:auto;overflow-wrap:anywhere}
+#cadList small{display:block;font-weight:400;margin-top:3px}
+@media(max-width:760px) and (orientation:portrait){
+.sl-main{grid-template-columns:1fr;grid-template-rows:42% 58%}
+#solidLab .sl-head button{padding-inline:6px}
+}
+@media(max-height:520px){
+.sl-main{grid-template-columns:1fr 1fr}
+#solidLab .sl-head,.sl-foot{padding-block:3px}
+#solidLab :is(button,select){min-height:36px}
+}
+.sl-actions{position:sticky;bottom:-12px;background:white;padding:6px 0 8px;z-index:1;border-top:1px solid #e2ebef}
+#solidLab .sl-camera{white-space:nowrap}
+#solidLab .sl-head,.sl-foot{flex-shrink:0}
+#sl-tree button{color:#144c62}
+#sl-tree button::after{content:"  ›";color:#06776e}
+@media(max-height:400px){#solidLab .sl-actions{position:static}}
+@media(max-width:520px) and (max-height:520px){.sl-main{grid-template-columns:1fr;grid-template-rows:25% 75%}.sl-camera,#sl-note{display:none}}
+#sl-history:not([hidden]){margin-top:8px;display:flex;align-items:center;gap:9px;font-size:13px;color:#4b647e}
+#solidLab #sl-edit{background:#f0f8f7;border-color:#b5d5d4;color:#046660}
+#sl-tree{font-size:13px;color:#456581}

@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>自由白板 · 机械草图</title>
+<style>
+:root{font:14px system-ui,"Microsoft YaHei",sans-serif;color:#152d40;background:#fbfaf6;--ink:#152d40;--teal:#08766e;--line:#dddeda}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;display:flex;flex-direction:column;height:100vh;height:100dvh;overscroll-behavior:none;overflow:hidden;user-select:none}
+button,input{color:inherit;font:inherit}
+button{padding:0 8px;min-width:42px;min-height:42px;border:0;background:none;display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;border-radius:11px;touch-action:manipulation;white-space:nowrap}
+button:disabled{opacity:.28;cursor:default}
+button:focus-visible{outline:2px solid var(--teal)}
+@media(hover:hover){button:not(:disabled):hover{background-color:#e8efec}}
+button[aria-pressed=true],button[aria-pressed=true]:hover,#confirm,#confirm:hover{color:white;background:var(--teal)}
+button:active{transform:scale(.95)}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+header,footer,nav,aside,#props,#swatches,#weights{display:flex;align-items:center}
+header{padding:4px 10px;border-bottom:1px solid var(--line);gap:2px;background:#fffefa}
+#swatch{width:17px;height:17px;border-radius:50%;outline:2px solid white;box-shadow:0 0 0 3px #dde2e2}
+#palette{gap:10px;font-size:13px}
+#joinDots{font-size:13px;font-weight:600;background:#e2f2ee;color:#08685f}
+#joinDots[aria-pressed=true]{background:var(--teal);color:white}
+#joinDots svg{width:18px}
+#dotBar{display:flex;width:min(100%,580px);gap:5px;align-items:center;padding:3px 0;font-size:13px}
+#dotBar button{font-weight:550}
+#dotCount{margin:0 auto 0 6px;color:#385660;font-size:12px;font-variant-numeric:tabular-nums}
+#dotSnap{border:1px solid var(--line)}
+#dotSnap[aria-pressed=true]{background:#ddf2eb;color:#075c53;border-color:#b3d7cd}
+#dotDone{background:var(--teal);color:white}
+@media(max-width:404px){#joinDots svg{display:none}#palette{padding:0 4px 0 8px;gap:5px}}
+@media(max-width:355px){#palette #weight,#fit svg{display:none}#fit{min-width:60px!important}#dotBar{gap:2px}#dotBar button{padding-inline:5px}}
+#fit{margin-left:auto;min-width:86px;font-size:12px;font-variant-numeric:tabular-nums}
+main{position:relative;flex:1;min-height:0;overflow:hidden}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;outline:none;-webkit-touch-callout:none}
+#intro{position:absolute;top:48%;width:100%;transform:translateY(-50%);text-align:center;pointer-events:none;color:#536c76}
+#intro svg{width:92px;height:47px;color:var(--teal);stroke-width:2.6}
+#intro b{display:block;color:var(--ink);font-size:18px;font-weight:600;letter-spacing:.03em;margin:11px 0 7px}
+footer{background:#fffefa;border-top:1px solid var(--line);flex-direction:column;padding:0 6px max(6px,env(safe-area-inset-bottom))}
+#hint{font-size:12px;color:#526772;height:32px;line-height:32px;white-space:nowrap;text-align:center}
+nav{width:min(100%,580px);gap:3px}
+nav button{flex:1;padding:5px 0 4px;flex-direction:column;font-size:12px;gap:3px}
+#props{width:100%;max-width:540px;gap:2px;justify-content:center;margin:4px 0}
+#props button{font-size:13px;padding:0 8px}
+#edit{background:#deefeb;color:#065d56;font-weight:600}
+#remove{color:#ac4621}
+#label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:auto;font-size:13px;margin-left:6px;font-weight:600}
+aside,#notice{position:absolute;z-index:1;border-radius:15px;box-shadow:0 5px 24px #152d4017}
+aside{top:8px;left:10px;background:#fffefa;padding:7px;flex-direction:column;border:1px solid var(--line)}
+#swatches i{display:block;width:24px;height:24px;border:3px solid #fffefa;border-radius:50%}
+#swatches button[aria-pressed=true]{background:none}
+#swatches button[aria-pressed=true] i{outline:2px solid var(--teal)}
+#weights{gap:4px;margin-top:5px}
+#weights button{font-size:13px;padding:0 12px;gap:7px}
+#weights i{width:26px;border-radius:9px;background:currentColor}
+#notice{bottom:10px;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;background:var(--ink);color:white;padding:10px 14px;font-size:13px;pointer-events:none}
+dialog{border:1px solid var(--line);border-radius:18px;padding:18px;width:min(332px,95%);color:var(--ink);background:#fffefa;max-height:98%;margin:clamp(4px,12vh,120px) auto auto}
+dialog::backdrop{background:#152d4042}
+form label{font-size:16px;font-weight:600}
+form input{width:100%;font-size:18px;display:block;border-radius:9px;border:1px solid #9aa9ac;background:white;padding:10px;margin:10px 0 4px;outline-color:var(--teal)}
+form small{display:block;min-height:25px;color:#526772}
+form div{display:flex;justify-content:flex-end;gap:8px}
+form button{min-width:80px}
+@media(min-width:720px){nav button{flex-direction:row;gap:6px;min-height:46px;font-size:14px}footer{padding-bottom:10px}header{padding:5px 16px}}
+@media(max-height:420px){header{padding:0 4px}footer{padding-bottom:2px}nav button{flex-direction:row}#hint{height:22px;line-height:22px}#props{margin:1px}#intro svg{display:none}dialog{margin-top:4px;padding:10px}}
+@media(max-width:340px){nav{gap:0}nav button{min-width:36px}header{padding:2px}#props button{padding:0 4px}}
+</style>
+</head>
+<body>
+<header>
+  <button id="palette" aria-label="颜色与笔粗" aria-expanded="false"><i id="swatch"></i><span id="weight"></span>⌄</button>
+  <button id="joinDots" data-tool="dots" title="逐点画轮廓"><svg viewBox="0 0 24 24"><path d="M5 15 10 8m4 0 5 7"/><circle cx="4" cy="18" r="2.5"/><circle cx="12" cy="6" r="2.5"/><circle cx="20" cy="18" r="2.5"/></svg>连点线</button>
+  <button id="fit" title="查看全图" aria-label="查看全图"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/><circle cx="12" cy="12" r="3"/></svg><span id="zoom">100%</span></button>
+  <button id="undo" title="撤销" aria-label="撤销"><svg viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M4 10h11a5 5 0 0 1 0 10h-3"/></svg></button>
+  <button id="redo" title="重做" aria-label="重做"><svg viewBox="0 0 24 24"><path d="m15 4 6 6-6 6m5-6H9a5 5 0 0 0 0 10h3"/></svg></button>
+</header>
+<main>
+  <canvas aria-label="手绘画布" tabindex="0"></canvas>
+  <div id="intro"><svg viewBox="0 0 96 48"><path d="M6 31C24 7 38 6 35 15S6 44 27 36 68 7 57 22 53 39 74 22M76 10l8 5M72 32l13-13 5 5-13 13-8 2Z"/></svg><b>从第一笔开始</b><span>直接画线，或从底图开始标注</span></div>
+  <aside id="options" hidden><div id="swatches"></div><div id="weights"></div></aside>
+  <div id="notice" role="status" hidden></div>
+</main>
+<footer>
+  <div id="hint"></div>
+  <div id="dotBar" hidden>
+    <span id="dotCount" role="status"></span>
+    <button id="dotSnap" aria-pressed="true" title="吸附到纸面格点和已画的点">吸附开</button>
+    <button id="dotBreak">另起一笔</button><button id="dotDone">完成</button>
+  </div>
+  <div id="props" hidden>
+    <span id="label"></span><button id="edit">修改</button>
+    <button id="smaller" aria-label="缩小底图">－</button><button id="larger" aria-label="放大底图">＋</button>
+    <button id="remove">删除</button><button id="done">完成</button>
+  </div>
+  <nav aria-label="绘图工具">
+    <button data-tool="pen"><svg viewBox="0 0 24 24"><path d="m4 15 12-12q1-1 2 0l3 3q1 1 0 2L9 20l-6 1Zm9-9 5 5M4 15l5 5"/></svg>画笔</button>
+    <button data-tool="erase"><svg viewBox="0 0 24 24"><path d="M7 20 2 15 14 3l8 8-9 9H7Zm0 0h15M7 10l8 8"/></svg>橡皮</button>
+    <button data-tool="select"><svg viewBox="0 0 24 24"><path d="m4 3 16 10-7 1-3 7Z"/></svg>选择</button>
+    <button data-tool="arrow"><svg viewBox="0 0 24 24"><path d="M4 20 20 4M8 4h12v12"/></svg>箭头</button>
+    <button data-tool="dim"><svg viewBox="0 0 24 24"><path d="M2 5v14M22 5v14M5 12h14m-4-4 4 4-4 4M9 8l-4 4 4 4"/></svg>尺寸</button>
+    <button data-tool="text"><svg viewBox="0 0 24 24"><path d="M4 8V4h16v4M12 4v16M8 20h8"/></svg>文字</button>
+    <button id="image"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.6"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>底图</button>
+  </nav>
+  <input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+</footer>
+<dialog id="entry"><form id="editor">
+  <label for="value" id="prompt"></label><input id="value" required maxlength="90" autocomplete="off">
+  <small id="help"></small>
+  <div><button id="cancel" type="button">取消</button><button id="confirm">确定</button></div>
+</form></dialog>
+<script>
+'use strict';
+const $ = q => document.querySelector(q);
+const canvas = $('canvas'), ctx = canvas.getContext('2d');
+const colors = {'墨蓝':'#152d40','青绿':'#08766e','橙红':'#c24f25','靛蓝':'#4656a1','灰蓝':'#698396'};
+const hints = {
+  pen:'单指画线 · 双指移动、缩放 · 点百分比看全图',
+  erase:'滑过整笔擦除 · 底图请用选择工具删除',
+  select:'点选后拖动或编辑 · 拖空白处平移',
+  arrow:'拖一条线，松手处是箭头',
+  dim:'从起点拖到终点，再输入标注尺寸',
+  text:'点画布放置文字 · 用选择工具修改'
+};
+const names = {pen:'笔迹', dots:'连点线', arrow:'箭头', dim:'尺寸', text:'文字', image:'底图'};
+let tool = 'pen', color = colors.墨蓝, size = 3, selected = null;
+let items = [], past = [], future = [], view = {x:0,y:0,k:1};
+let w = 0, h = 0, dpr = 1, gesture = null, pinch = null, timer, revision = 0;
+const pointers = new Map(), images = new WeakMap();
+const length = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
+const mid = (a,b) => [(a[0]+b[0])/2,(a[1]+b[1])/2];
+const world = (p,v=view) => [(p[0]-v.x)/v.k,(p[1]-v.y)/v.k];
+const clamp = (n,lo,hi) => Math.max(lo,Math.min(hi,n));
+const label = obj => obj.type==='dim' ? obj.value+' mm' : obj.value;
+function announce(message) {
+  clearTimeout(timer);
+  $('#notice').textContent = message;
+  $('#notice').hidden = false;
+  timer = setTimeout(()=>$('#notice').hidden=true,2600);
+}
+function textMetrics(obj) {
+  const font = '600 '+obj.font+'px system-ui, "Microsoft YaHei", sans-serif';
+  ctx.font = font;
+  const width = ctx.measureText(label(obj)).width;
+  const dx=width/2+5, dy=obj.font*.72;
+  let [x,y] = obj.type==='dim' ? mid(...obj.points) : obj.points[0];
+  if (obj.type==='dim') {
+    // A short dimension line still needs two visible arrowheads.
+    const [a,b]=obj.points;
+    const angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    const c=Math.cos(angle), s=Math.sin(angle);
+    if (length(a,b)<2*(Math.abs(c)*dx+Math.abs(s)*dy+obj.size*2+8)) {
+      const offset=(Math.abs(s)*dx+Math.abs(c)*dy+obj.size+6)*(c<0?-1:1);
+      x+=s*offset; y-=c*offset;
+    }
+  }
+  return {font,x,y,dx,dy};
+}
+function bounds(obj) {
+  if (obj.type==='image') return [obj.x,obj.y,obj.x+obj.w,obj.y+obj.h];
+  let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
+  if (obj.font) {
+    const {x,y,dx,dy} = textMetrics(obj);
+    x1=x-dx; y1=y-dy; x2=x+dx; y2=y+dy;
+  }
+  const r = obj.type==='pen' ? obj.size/2 : obj.size*2;
+  for (const [x,y] of obj.points) {
+    x1=Math.min(x1,x-r); x2=Math.max(x2,x+r);
+    y1=Math.min(y1,y-r); y2=Math.max(y2,y+r);
+  }
+  return [x1,y1,x2,y2];
+}
+function extent(list) {
+  let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;
+  for (const obj of list) {
+    const [x,y,a,c] = bounds(obj);
+    l=Math.min(l,x); t=Math.min(t,y); r=Math.max(r,a); b=Math.max(b,c);
+  }
+  return {l,t,width:r-l,height:b-t};
+}
+function fit() {
+  if (items.length) {
+    const {l,t,width,height} = extent(items);
+    const k=Math.max(.001,Math.min((w-44)/width,(h-44)/height,1.65));
+    view={k,x:w/2-(l+width/2)*k,y:h/2-(t+height/2)*k};
+  } else view={k:1,x:0,y:0};
+  paint();
+}
+function resize() {
+  const {width,height} = canvas.getBoundingClientRect();
+  if (!width || !height) return;
+  if (w) { view.x+=(width-w)/2; view.y+=(height-h)/2; }
+  else { w=width; h=height; fit(); }
+  const rotated = width!==w && !$('#entry').open;
+  w=width; h=height; dpr=Math.min(3,window.devicePixelRatio || 1);
+  canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr);
+  if (rotated) { abortGesture(); fit(); } else paint();
+}
+function bitmap(obj) {
+  if (!images.has(obj)) {
+    const img = new Image();
+    img.onload = paint;
+    img.onerror = ()=>announce('底图无法解码，请重新选择');
+    img.src = obj.src;
+    images.set(obj,img);
+  }
+  return images.get(obj);
+}
+function draw(c,obj,zoom=1) {
+  if (obj.type==='image') {
+    const img=bitmap(obj);
+    if (img.complete && img.naturalWidth) c.drawImage(img,obj.x,obj.y,obj.w,obj.h);
+    return;
+  }
+  c.lineCap=c.lineJoin='round';
+  c.lineWidth=obj.size;
+  c.strokeStyle=c.fillStyle=obj.color;
+  const [first,last]=obj.points;
+  if (obj.type==='pen' || obj.type==='dots') {
+    c.beginPath(); c.moveTo(...first);
+    if (obj.points.length===1) { c.arc(...first,obj.size/2,0,Math.PI*2); c.fill(); }
+    else { for (const p of obj.points) c.lineTo(...p); c.stroke(); }
+  }
+  if (obj.type==='dots') {
+    const r=Math.max(obj.size*.85,3.5/zoom);
+    c.beginPath();
+    for (const [x,y] of obj.points) { c.moveTo(x+r,y); c.arc(x,y,r,0,2*Math.PI); }
+    c.fill();
+  }
+  if (obj.type==='arrow' || obj.type==='dim') {
+    c.beginPath(); c.moveTo(...first); c.lineTo(...last);
+    function head([x,y],[ex,ey]) {
+      const a=Math.atan2(ey-y,ex-x), s=Math.min(length(first,last)*.35,obj.size*2+8);
+      for (const d of [-.49,.49]) {
+        c.moveTo(x,y); c.lineTo(x+s*Math.cos(a+d),y+s*Math.sin(a+d));
+      }
+    }
+    head(last,first);
+    if (obj.type==='dim') head(first,last);
+    c.stroke();
+  }
+  if (obj.font) {
+    const {x,y,dx,dy,font}=textMetrics(obj);
+    c.font=font; c.textAlign='center'; c.textBaseline='middle';
+    if (obj.type==='dim') {
+      c.fillStyle='#fff5e6'; c.beginPath();
+      c.roundRect(x-dx,y-dy,dx*2,dy*2,6); c.fill(); c.fillStyle=obj.color;
+    }
+    c.fillText(label(obj),x,y);
+  }
+}
+// This dot paper is measured in sketch coordinates. It has no mm scale.
+// Use the same grid for painting and picking, including after a pinch.
+function gridUnit() {
+  let u=22;
+  while (u*view.k<15) u*=2;
+  while (u*view.k>30) u/=2;
+  return u;
+}
+let snapDots=true, chain=new WeakSet();
+function currentChain() {
+  const last=items.at(-1);
+  return tool==='dots' && chain.has(last) ? last : null;
+}
+function closed(o) {
+  return o && o.points.length>3 && length(o.points[0],o.points.at(-1))===0;
+}
+function dotAt(p,from) {
+  if (!snapDots) return p;
+  let nearest=null, radius=10/view.k;
+  for (const o of items) if (o.type==='dots') for (const v of o.points) {
+    const d=length(v,p);
+    if (d<radius) { nearest=v; radius=d; }
+  }
+  if (nearest) return nearest;
+  const u=gridUnit();
+  const q=p.map(x=>Math.round(x/u)*u);
+  // A nearly vertical/horizontal tap should not jump one column/row
+  // just because the two taps straddle a grid-cell boundary.
+  if (from) for (const i of [0,1]) {
+    if (Math.abs(p[i]-from[i])<=Math.min(14/view.k,Math.abs(p[1-i]-from[1-i])*.18)) q[i]=from[i];
+  }
+  return q;
+}
+function previewDots(g,p) {
+  const active=currentChain(), prior=closed(active)?null:active;
+  const path=prior ? prior.points.slice() : [dotAt(g.start)];
+  if (prior || length(p,g.origin)>=10) {
+    const q=dotAt(world(p),path.at(-1));
+    if (length(q,path.at(-1))*view.k>=2) path.push(q);
+  }
+  g.obj=prior ? {...prior,points:path} : {type:'dots',size,color,points:path};
+  g.changed=!prior || path.length!==prior.points.length;
+  g.list[items.length-(prior?1:0)]=g.obj;
+}
+function paint() {
+  const list=gesture?.list || items;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  const step=gridUnit()*view.k, snapping=tool==='dots' && snapDots;
+  const radius=snapping?1.35:.94;
+  ctx.fillStyle=snapping?'#aec6c2':'#d2dbd9'; ctx.beginPath();
+  for (let x=view.x%step;x<w;x+=step) for (let y=view.y%step;y<h;y+=step) {
+    ctx.moveTo(x+radius,y); ctx.arc(x,y,radius,0,Math.PI*2);
+  }
+  ctx.fill();
+  ctx.translate(view.x,view.y); ctx.scale(view.k,view.k);
+  for (const obj of list) draw(ctx,obj,view.k);
+  const active=gesture?.mode==='dots' ? gesture.obj : currentChain();
+  if (active && !closed(active)) {
+    const p=active.points.at(-1);
+    ctx.beginPath(); ctx.arc(...p,8/view.k,0,2*Math.PI);
+    ctx.fillStyle=colors.青绿; ctx.fill();
+    ctx.lineWidth=2/view.k; ctx.strokeStyle='#fff'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(...p,2.5/view.k,0,2*Math.PI);
+    ctx.fillStyle='#fff'; ctx.fill();
+  }
+  if (selected!==null && list[selected] && gesture?.mode!=='erase') {
+    const [x,y,a,b]=bounds(list[selected]);
+    const u=1/view.k;
+    ctx.save(); ctx.strokeStyle=colors.青绿; ctx.lineWidth=1.5*u;
+    ctx.setLineDash([5*u,4*u]);
+    ctx.strokeRect(x-5*u,y-5*u,a-x+10*u,b-y+10*u); ctx.restore();
+  }
+  $('#intro').hidden=!!list.length || tool!=='pen' || !!pinch;
+  $('#zoom').textContent=Math.round(view.k*100)+'%';
+}
+function controls() {
+  const o=items[selected], bg=o?.type==='image';
+  $('#undo').disabled=!past.length; $('#redo').disabled=!future.length;
+  $('#props').hidden=!o;
+  $('#label').textContent=o?.font ? label(o) : names[o?.type] || '';
+  $('#edit').hidden=!o?.font;
+  $('#edit').textContent=o?.type==='dim' ? '改尺寸' : '改文字';
+  $('#smaller').hidden=$('#larger').hidden=!bg;
+  $('#hint').hidden=!!o || tool==='dots'; $('#hint').textContent=hints[tool]||'';
+  $('#dotBar').hidden=tool!=='dots';
+  if (tool==='dots') {
+    const active=currentChain(), n=active?.points.length;
+    $('#dotCount').textContent=!active?'点一下起点':closed(active)?'已闭合 · '+(n-1)+' 点':
+      n+' 点 · '+(n>=3 && snapDots?'点首点闭合':'继续点');
+    $('#dotBreak').disabled=!active || !!closed(active);
+    $('#dotSnap').setAttribute('aria-pressed',String(snapDots));
+    $('#dotSnap').textContent=snapDots?'吸附开':'吸附关';
+  }
+  $('#swatch').style.background=color; $('#weight').textContent=({1:'细',3:'中',6:'粗'})[size]+'笔';
+  for (const b of document.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed',b.dataset.tool===tool);
+  for (const b of document.querySelectorAll('[data-color]')) b.setAttribute('aria-pressed',b.dataset.color===color);
+  for (const b of document.querySelectorAll('[data-size]')) b.setAttribute('aria-pressed',+b.dataset.size===size);
+  canvas.style.cursor=tool==='select'?'grab':tool==='text'?'text':'crosshair';
+}
+function refresh() { controls(); paint(); }
+function notify() {
+  revision++;
+  refresh();
+  window.dispatchEvent(new Event('abc-change'));
+}
+function commit(next,index=null) {
+  try { validate(next); }
+  catch(e) { announce('内容超出白板限制，本次操作未保存'); refresh(); return; }
+  past.push(items);
+  if (past.length>80) past.shift();
+  future=[]; items=next; selected=index;
+  notify();
+}
+function stopEditing() {
+  abortGesture();
+  $('#entry').close(); pending=null;
+  showOptions(false);
+}
+function undo() {
+  stopEditing();
+  if (!past.length) return;
+  future.push(items); items=past.pop(); selected=null; notify();
+}
+function redo() {
+  stopEditing();
+  if (!future.length) return;
+  past.push(items); items=future.pop(); selected=null; notify();
+}
+function changeSelected(o) {
+  const next=items.slice(); next[selected]=o;
+  commit(next,selected);
+}
+function translate(o,dx,dy) {
+  if (o.type==='image') {
+    const next={...o,x:o.x+dx,y:o.y+dy};
+    images.set(next,bitmap(o));
+    return next;
+  }
+  return {...o,points:o.points.map(([x,y])=>[x+dx,y+dy])};
+}
+function distance(p,a,b) {
+  const dx=b[0]-a[0],dy=b[1]-a[1],d=dx*dx+dy*dy;
+  const t=d ? clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/d,0,1) : 0;
+  return length(p,[a[0]+dx*t,a[1]+dy*t]);
+}
+function hit(list,p,erase=false) {
+  const tol=(erase?12:9)/view.k;
+  let best=-1, nearest=Infinity;
+  for (let i=list.length-1;i>=0;i--) {
+    const obj=list[i];
+    if (obj.type==='image') {
+      if (!erase && best===-1 && p[0]>=obj.x && p[0]<=obj.x+obj.w && p[1]>=obj.y && p[1]<=obj.y+obj.h) return i;
+      continue;
+    }
+    if (obj.font) {
+      const {x,y,dx,dy}=textMetrics(obj);
+      if (Math.abs(p[0]-x)<=dx+tol*.4 && Math.abs(p[1]-y)<=dy+tol*.4) return i;
+      if (obj.type==='text') continue;
+    }
+    let d=length(p,obj.points[0]);
+    for (let j=1;j<obj.points.length;j++) d=Math.min(d,distance(p,obj.points[j-1],obj.points[j]));
+    if (d<nearest && d<=tol+obj.size/2) { best=i; nearest=d; }
+  }
+  return best;
+}
+function showOptions(open) {
+  $('#options').hidden=!open;
+  $('#palette').setAttribute('aria-expanded',open);
+}
+function choose(t) {
+  abortGesture();
+  chain=new WeakSet();
+  tool=t; selected=null;
+  showOptions(false); refresh();
+}
+function swatch(id,attr,value,title) {
+  const b=document.createElement('button');
+  b.dataset[attr]=value; b.title=title; b.setAttribute('aria-label',title);
+  const dot=document.createElement('i'); b.append(dot);
+  if (attr==='color') dot.style.background=value;
+  else { dot.style.height=value+'px'; b.append(title); }
+  b.onclick=()=>{
+    if (attr==='color') color=value; else size=value;
+    if (items[selected] && items[selected].type!=='image') changeSelected({...items[selected],[attr]:value});
+    else if (['select','erase'].includes(tool)) choose('pen');
+    refresh();
+  };
+  $(id).append(b);
+}
+for (const [name,ink] of Object.entries(colors)) swatch('#swatches','color',ink,name);
+for (const [i,title] of ['细','中','粗'].entries()) swatch('#weights','size',[1,3,6][i],title);
+for (const b of document.querySelectorAll('[data-tool]')) b.onclick=()=>
+  choose(tool==='dots' && b.id==='joinDots'?'pen':b.dataset.tool);
+$('#dotDone').onclick=()=>choose('pen');
+$('#dotBreak').onclick=()=>choose('dots');
+$('#dotSnap').onclick=()=>{ snapDots=!snapDots; refresh(); };
+$('#palette').onclick=()=>showOptions($('#options').hidden);
+$('#undo').onclick=undo; $('#redo').onclick=redo;
+$('#fit').onclick=()=>{ abortGesture(); fit(); };
+$('#done').onclick=()=>choose('select');
+$('#remove').onclick=()=>{ if (selected!==null) commit(items.filter((_,i)=>i!==selected)); };
+for (const [id,f] of [['#smaller',.8],['#larger',1.25]]) $(id).onclick=()=>{
+  const obj=items[selected];
+  changeSelected({...obj,x:obj.x+obj.w*(1-f)/2,y:obj.y+obj.h*(1-f)/2,w:obj.w*f,h:obj.h*f});
+};
+let pending=null;
+const value=$('#value');
+function input(obj,index=null) {
+  const dim=obj.type==='dim';
+  pending={obj,index};
+  $('#prompt').textContent=dim?'标注尺寸（mm）':'标注文字';
+  $('#help').textContent=dim?'只改标注数值，草图不按比例缩放。':'最多 90 个字符';
+  value.inputMode=dim?'decimal':'text';
+  value.value=obj.value;
+  value.placeholder=dim?'例如 50':'例如 固定方管';
+  $('#entry').showModal(); value.focus(); value.select();
+}
+$('#edit').onclick=()=>input(items[selected],selected);
+$('#cancel').onclick=()=>{ pending=null; $('#entry').close(); };
+$('#entry').oncancel=()=>{ pending=null; };
+function validDimension(v) {
+  return /^\d{1,6}(\.\d{1,3})?$/.test(v) && +v>0;
+}
+$('#editor').onsubmit=e=>{
+  e.preventDefault();
+  if (!pending) return;
+  const {obj,index}=pending;
+  const v=value.value.trim();
+  if (!v || (obj.type==='dim' && !validDimension(v))) {
+    $('#help').textContent=obj.type==='dim'?'请输入正数，整数至多 6 位、小数至多 3 位。':'请输入文字。';
+    value.focus(); return;
+  }
+  $('#entry').close(); pending=null;
+  const next=items.slice(), at=index??items.length;
+  next[at]={...obj,value:v};
+  tool='select';
+  commit(next,at);
+  const [x,y,a,b]=bounds(next[at]);
+  if (x*view.k+view.x<0 || y*view.k+view.y<0 || a*view.k+view.x>w || b*view.k+view.y>h) fit();
+};
+function abortGesture() {
+  if (gesture) { view=gesture.view; selected=gesture.selected; }
+  pointers.clear(); pinch=null; gesture=null;
+  refresh();
+}
+function local(e) {
+  const box=canvas.getBoundingClientRect();
+  return [e.clientX-box.left,e.clientY-box.top];
+}
+function zoom(center,k,anchor) {
+  k=clamp(k,.05,12);
+  view={k,x:center[0]-anchor[0]*k,y:center[1]-anchor[1]*k};
+}
+function startPinch() {
+  if (gesture) { view=gesture.view; selected=gesture.selected; gesture=null; }
+  const [a,b]=pointers.values();
+  pinch={k:view.k,span:Math.max(1,length(a,b)),anchor:world(mid(a,b))};
+  refresh();
+}
+function segment(p) {
+  const g=gesture, q=world(p,g.view), drag=length(g.origin,p);
+  if (drag>=3) g.moved=true;
+  if (g.mode==='pan') {
+    view={...g.view,x:g.view.x+p[0]-g.origin[0],y:g.view.y+p[1]-g.origin[1]};
+  } else if (g.mode==='move') {
+    if (g.moved) g.list[g.index]=translate(items[g.index],q[0]-g.start[0],q[1]-g.start[1]);
+  } else if (g.mode==='erase') {
+    const n=clamp(Math.ceil(length(g.prev,q)*view.k/7),1,160);
+    for (let j=1;j<=n;j++) {
+      const point=g.prev.map((v,i)=>v+(q[i]-v)*j/n);
+      const at=hit(g.list,point,true);
+      if (at!==-1) g.list.splice(at,1);
+    }
+    g.prev=q;
+  } else if (g.mode==='dots') {
+    previewDots(g,p);
+  } else if (g.mode==='pen') {
+    if (length(g.obj.points.at(-1),q)*view.k>.8 && g.obj.points.length<8000) g.obj.points.push(q);
+  } else if (g.mode==='dim' || g.mode==='arrow') {
+    g.obj.points[1]=q;
+  }
+}
+canvas.oncontextmenu=e=>e.preventDefault();
+// Suppress the compatibility fling after a pen stroke. Without this Chrome
+// can consume the following tap on the toolbar as a request to stop scrolling.
+canvas.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+canvas.onpointerdown=e=>{
+  if (e.button!==0) return;
+  e.preventDefault();
+  canvas.focus({preventScroll:true});
+  canvas.setPointerCapture(e.pointerId);
+  const origin=local(e);
+  pointers.set(e.pointerId,origin);
+  if (pointers.size>=2) { startPinch(); return; }
+  showOptions(false);
+  const start=world(origin);
+  const g=gesture={mode:tool,origin,view,selected,start,prev:start,list:items.slice()};
+  if (tool==='select') {
+    g.index=hit(items,start);
+    selected=g.index===-1?null:g.index;
+    g.mode=selected===null?'pan':'move';
+  } else if (tool!=='erase' && tool!=='dots') {
+    g.obj={type:tool,points:[start],size,color};
+    if (tool==='arrow' || tool==='dim') g.obj.points.push(start);
+    if (tool==='dim' || tool==='text') {
+      g.obj.font=clamp(Math.round((tool==='dim'?16:18)/view.k),3,144);
+      g.obj.value='';
+    }
+    if (tool!=='text') g.list.push(g.obj);
+  }
+  segment(origin); paint();
+};
+canvas.onpointermove=e=>{
+  if (!pointers.has(e.pointerId)) return;
+  const p=local(e);
+  pointers.set(e.pointerId,p);
+  if (pinch && pointers.size>=2) {
+    const [a,b]=pointers.values();
+    zoom(mid(a,b),pinch.k*length(a,b)/pinch.span,pinch.anchor);
+  } else if (gesture) segment(p);
+  paint();
+};
+canvas.onpointerup=e=>{
+  if (!pointers.delete(e.pointerId)) return;
+  if (pinch) {
+    if (pointers.size>=2) startPinch();
+    if (!pointers.size) pinch=null;
+    refresh(); return;
+  }
+  if (!gesture) return;
+  segment(local(e));
+  const g=gesture; gesture=null;
+  if (g.mode==='dots') {
+    if (!g.changed) { refresh(); return; }
+    // Every tap, including the first one, is an undoable revision.
+    // Keep only this stroke's revisions eligible for continuation after undo.
+    chain.add(g.obj);
+    commit(g.list);
+    return;
+  }
+  if (g.mode==='pen' || (g.mode==='erase' && g.list.length!==items.length)) commit(g.list);
+  else if (g.mode==='move' && g.moved) commit(g.list,g.index);
+  else if (g.mode==='text') { input(g.obj); refresh(); }
+  else if (g.mode==='dim' || g.mode==='arrow') {
+    if (length(...g.obj.points)*view.k<10) { announce('请拖出一条线'); refresh(); }
+    else if (g.mode==='dim') { input(g.obj); refresh(); }
+    else commit(g.list);
+  } else refresh();
+};
+canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+  if (pointers.has(e.pointerId)) abortGesture();
+};
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  if (gesture || pinch) return;
+  const p=local(e);
+  zoom(p,view.k*Math.exp(-clamp(e.deltaY,-300,300)*.0015),world(p)); paint();
+},{passive:false});
+window.addEventListener('blur',abortGesture);
+document.addEventListener('keydown',e=>{
+  if ($('#entry').open || e.isComposing) return;
+  if ((e.ctrlKey || e.metaKey) && ['y','z'].includes(e.key.toLowerCase())) {
+    e.preventDefault();
+    if (e.shiftKey || e.key.toLowerCase()==='y') redo(); else undo();
+  }
+  if (e.key==='Escape') choose(tool);
+  if (e.key==='Delete' && selected!==null) $('#remove').click();
+});
+$('#image').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{
+  const file=e.target.files[0], current=revision;
+  e.target.value='';
+  if (!file) return;
+  if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size>16*1024*1024) {
+    announce('请选择 16 MB 以内的 JPG、PNG 或 WebP 图片'); return;
+  }
+  let source;
+  try {
+    source=await createImageBitmap(file);
+    if (revision!==current) return;
+    const c=document.createElement('canvas');
+    const max=Math.max(source.width,source.height);
+    let scale=Math.min(1,1280/max), src;
+    do {
+      c.width=Math.max(1,Math.round(source.width*scale));
+      c.height=Math.max(1,Math.round(source.height*scale));
+      c.getContext('2d').drawImage(source,0,0,c.width,c.height);
+      src=c.toDataURL('image/png');
+      scale*=.8;
+    } while (src.length>900000);
+    const k=Math.min((w-40)/c.width,(h-40)/c.height)/view.k, [x,y]=world([w/2,h/2]);
+    const obj={type:'image',src,x:x-c.width*k/2,y:y-c.height*k/2,w:c.width*k,h:c.height*k};
+    choose('select');
+    commit([obj,...items.filter(o=>o.type!=='image')],0);
+    announce('拖动底图定位，选画笔开始批注');
+  } catch { announce('无法读取图片，请换一张试试'); }
+  finally { source?.close(); }
+};
+function requireValid(ok) {
+  if (!ok) throw new Error('自由白板草稿的格式或内容无效');
+}
+function fields(o,keys) {
+  requireValid(o && typeof o==='object' && !Array.isArray(o) &&
+    Object.keys(o).length===keys.length && keys.every(k=>Object.hasOwn(o,k)));
+}
+let lastPng='';
+function validatePng(s) {
+  if (s && s===lastPng) return;
+  requireValid(typeof s==='string' && s.length<=900000 && /^data:image\/png;base64,[\w+/]+={0,2}$/.test(s));
+  const bytes=Uint8Array.from(atob(s.slice(22)),c=>c.charCodeAt(0));
+  const data=new DataView(bytes.buffer);
+  requireValid(data.byteLength>44 && data.getUint32(0)===0x89504e47 && data.getUint32(4)===0x0d0a1a0a);
+  let offset=8, pixels=false, end=false;
+  while (offset+12<=bytes.length && !end) {
+    const n=data.getUint32(offset), id=data.getUint32(offset+4);
+    requireValid(offset+n+12<=bytes.length);
+    if (offset===8) {
+      requireValid(n===13 && id===0x49484452);
+      for (const i of [16,20]) requireValid(data.getUint32(i)>0 && data.getUint32(i)<=1280);
+    } else if (id===0x49444154 && n>0) pixels=true;
+    else if (id===0x49454e44 && n===0) end=true;
+    else requireValid(id!==0x49484452 && id!==0x6163544c);
+    let crc=-1;
+    for (let i=offset+4;i<offset+8+n;i++) {
+      crc^=bytes[i];
+      for (let j=0;j<8;j++) crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+    }
+    requireValid(data.getUint32(offset+n+8)===(~crc>>>0));
+    offset+=n+12;
+  }
+  requireValid(offset===bytes.length && pixels && end);
+  lastPng=s;
+}
+function validate(list) {
+  const finite=n=>Number.isFinite(n) && Math.abs(n)<=50000;
+  requireValid(Array.isArray(list) && list.length<=1500);
+  let vertices=0;
+  for (let i=0;i<list.length;i++) {
+    const o=list[i];
+    requireValid(o && typeof o.type==='string' && Object.hasOwn(names,o.type));
+    if (o.type==='image') {
+      fields(o,['type','src','x','y','w','h']);
+      requireValid(i===0 && [o.x,o.y,o.w,o.h].every(finite) && o.w>0 && o.h>0);
+      validatePng(o.src);
+      continue;
+    }
+    const keys=['type','size','color','points'];
+    if (o.type==='dim' || o.type==='text') {
+      keys.push('font','value');
+      requireValid(Number.isInteger(o.font) && o.font>=3 && o.font<=144 &&
+        typeof o.value==='string' && o.value.trim() && o.value.length<=90 &&
+        (o.type==='text' || validDimension(o.value)));
+    }
+    fields(o,keys);
+    requireValid(Object.values(colors).includes(o.color) && [1,3,6].includes(o.size));
+    requireValid(Array.isArray(o.points) && (o.type==='pen' || o.type==='dots' ? o.points.length>0 && o.points.length<=8000 :
+      o.points.length===(o.type==='text'?1:2)));
+    vertices+=o.points.length; requireValid(vertices<=40000);
+    for (const p of o.points) requireValid(Array.isArray(p) && p.length===2 && finite(p[0]) && finite(p[1]));
+  }
+}
+function loadDraft(obj) {
+  fields(obj,['version','items']);
+  requireValid(obj.version===1);
+  validate(obj.items);
+  const next=structuredClone(obj.items);
+  stopEditing();
+  $('#notice').hidden=true;
+  chain=new WeakSet();
+  items=next; past=[]; future=[]; selected=null; tool=items.length?'select':'pen';
+  notify(); fit();
+}
+function reset() { loadDraft({version:1,items:[]}); }
+function example() {
+  const list=[], ink=colors.墨蓝, teal=colors.青绿, rust=colors.橙红, gray=colors.灰蓝;
+  const line=(points,color=ink,size=3)=>list.push({type:'pen',points,color,size});
+  const box=(x,y,w,h,c=ink)=>line([[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]],c);
+  const text=(x,y,value,color=ink,font=16)=>list.push({type:'text',value,points:[[x,y]],color,font,size:3});
+  // Front-view sketch. Each stroke and annotation is independently editable.
+  box(113,5,96,222); box(113,5,96,11);
+  line([[121,18],[121,223]],gray,1);
+  line([[201,18],[201,223]],gray,1);
+  line([[96,227],[221,227]]);
+  for (let x=104;x<225;x+=11) line([[x,228],[x-7,235]],gray,1);
+  line([[42,23],[90,23],[110,10]],gray,1); text(42,9,'固定方管');
+  box(147,110,28,105,teal);
+  for (let y=113;y<210;y+=9) line([[148,y+6],[174,y]],teal,1);
+  for (let i=0;i<4;i++) {
+    const y=44+i*39;
+    box(83,y,156,12,teal);
+    line([[88,y+6],[234,y+6]],teal,6);
+  }
+  line([[135,40],[135,173]],teal); line([[187,40],[187,173]],teal);
+  text(37,79,'四片',teal,17); text(37,101,'挡板',teal,17); text(37,127,'一起动',teal,15);
+  line([[64,93],[79,89]],teal,1);
+  line([[56,203],[91,203],[144,197]],gray,1); text(34,202,'丝杆',ink,15);
+  box(150,215,22,34,ink); box(119,249,84,11); box(128,260,66,57);
+  for (let x=139;x<188;x+=9) line([[x,266],[x,309]],gray,1);
+  line([[51,294],[89,294],[124,288]],gray,1); text(31,278,'电机');
+  line([[247,34],[321,34]],rust,1); line([[247,193],[321,193]],rust,1);
+  text(286,13,'同步升降',rust); text(286,213,'行程',rust,15);
+  list.push({type:'dim',value:'50',points:[[286,34],[286,193]],font:19,color:rust,size:3});
+  loadDraft({version:1,items:list});
+}
+async function exportPNG() {
+  const list=items;
+  if (list[0]?.type==='image') await bitmap(list[0]).decode();
+  const {l,t,width,height}=list.length?extent(list):{l:0,t:0,width:720,height:480};
+  const k=Math.min(3,3072/(Math.max(width,height)+48));
+  const c=document.createElement('canvas');
+  c.width=Math.ceil((width+48)*k); c.height=Math.ceil((height+48)*k);
+  const g=c.getContext('2d');
+  g.fillStyle='#fffefa'; g.fillRect(0,0,c.width,c.height);
+  g.scale(k,k); g.translate(24-l,24-t);
+  for (const obj of list) draw(g,obj);
+  return c.toDataURL('image/png');
+}
+window.canvasABC={getDraft:()=>structuredClone({version:1,items}),loadDraft,reset,example,undo,redo,exportPNG};
+new ResizeObserver(resize).observe(canvas);
+resize(); refresh();
+</script>
+</body>
+</html>

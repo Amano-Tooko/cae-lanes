@@ -1,8 +1,5 @@
 name: Publish verified viewer
 on:
-  push:
-    branches: [main]
-    paths: ['viewer_demo/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions: {}
 concurrency:
@@ -24,9 +21,20 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -s tests -p test_viewer.py
+      - name: Assemble the two public entry points
+        run: |
+          set -euo pipefail
+          python3 -m pip install --target build/abc/wasmtool ziglang==0.13.0
+          npm cache add --ignore-scripts https://registry.npmjs.org/three/-/three-0.180.0.tgz
+          python3 -B tools/canvas_abc/prepare_three.py
+          python3 -B tools/canvas_abc/fem/compile.py
+          python3 -B tools/canvas_abc/build.py
+          python3 -B tools/canvas_abc/free/cad.py --fetch
+          python3 -B tools/canvas_abc/pages.py
+          python3 -B tools/canvas_abc/check_release.py
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: viewer_demo
+          path: build/pages
       - id: deploy
         uses: actions/deploy-pages@v5

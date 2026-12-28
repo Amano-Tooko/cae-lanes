@@ -1,0 +1,30 @@
+<style>
+#trial{margin:14px 0 20px;padding:clamp(15px,3vw,24px);color:#d8eeee;background:#103f46;border-radius:14px}
+#trial h2{font-size:clamp(19px,4vw,24px);line-height:1.3;margin:0;color:white}
+#trial p{margin:8px 0 16px;color:#cfdfdf;font-size:14px;line-height:1.6}
+#trial .paths{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#trial button{display:block;text-align:left;padding:13px;white-space:normal;color:#13363e;background:#eff9f8;border:0;border-radius:8px;min-height:88px;font-size:16px;font-weight:650}
+#trial button:first-child{background:#b4f1dd}
+#trial button:focus-visible,#trial a:focus-visible{outline:3px solid #ffce7a;outline-offset:3px}
+#trial button:hover{box-shadow:inset 0 0 0 2px #25baa7}
+#trial span{display:block;margin-top:6px;color:#345862;line-height:1.5;font-size:13px;font-weight:400}
+#trial footer{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:9px}
+#trial a{display:inline-flex;align-items:center;color:#d9f9f5;font-size:14px;min-height:40px;text-underline-offset:4px}
+#trial small{color:#b8cdcf;font-size:12px;line-height:1.55;display:block}
+#sv-example,#cp-open,#ccx,#sv-engine option:not([value=wasm]){display:none!important}
+@media(max-width:470px){#trial .paths{grid-template-columns:1fr}#trial button{min-height:64px;padding:11px 13px}#trial span{margin-top:2px}}
+</style>
+<div id="trial">
+<h2>在浏览器里做一次静力仿真</h2>
+<p>选择一个算例，核对尺寸和载荷再计算。网格和结果由当前设备生成，工程保存在浏览器中。</p>
+<div class="paths">
+<button id="trial-bar">三维轴拉　→<span>点「三级求解」，查看位移和静力变形。理论端位移 0.003 mm。</span></button>
+<button id="trial-plate">二维开孔板　→<span>点「划分网格」，逐级加密孔边，比较孔顶应力。</span></button>
+</div>
+<footer>
+<a href="https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk">Android Beta ↓</a>
+<a href="https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/pocket/README.md" target="_blank" rel="noopener noreferrer">教程</a>
+<a href="../">预计算回放</a>
+</footer>
+<small>仅限公开算例。此页不连接工作站。三维需要 WebGL 2，计算需要 WebAssembly。结果仅供教学和复核。</small>
+</div>

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<title>机械画布 · cae-lanes</title>
+<style>/*__STYLES__*/</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" stroke="none" fill="#0a756c"/><path d="M23 12V9l-7-4-9 5v11l9 5 7-4v-4M7 10l9 5 7-4m-7 4v11" stroke="white" stroke-width="2" fill="none"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M3 18V5h7l2 3h9v3M3 19h16l3-8H6z"/></symbol>
+<symbol id="house" viewBox="0 0 24 24"><path d="M2 11 12 3l10 8M5 10v11h5v-7h4v7h5V10"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="task" viewBox="0 0 24 24"><path d="M8 5H4v16h16V5h-4m-8-2h8v5H8zM8 14l3 3 5-6"/></symbol>
+<symbol id="dots" viewBox="0 0 24 24"><path stroke-width="3.5" d="M5 12h.1M12 12h.1M19 12h.1"/></symbol>
+<symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></symbol>
+<pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><path stroke="#728e9c" opacity=".22" fill="none" d="M0 16V0h16"/></pattern>
+<pattern id="paper" width="14" height="14" patternUnits="userSpaceOnUse"><circle stroke="none" fill="#648782" opacity=".35" cx="7" cy="7" r=".9"/></pattern>
+<symbol id="art-a" viewBox="0 0 300 156">
+ <rect width="300" height="156" fill="url(#paper)"/>
+ <g transform="translate(12 -1) rotate(-6 130 80)" stroke-linecap="round" stroke-linejoin="round" stroke="#18394a" stroke-width="2.6" fill="#fff">
+ <path d="M64 53Q119 32 169 20l38 19-105 35z" fill="#e8faf6"/>
+ <path d="M64 53l38 21q1 20 0 51L65 104zM102 74l105-35 2 49q-60 19-107 37z"/>
+ <path d="M73 68l21 11v31L73 99z" fill="#9acfc4"/>
+ <path d="M129 76q12-9 10 8t-11 8q-6-5 1-16M175 61q11-10 10 7t-11 8q-5-5 1-15" fill="#d4ede6"/>
+ <path d="M42 113q32 15 78 26m-13-9 13 9-16 3M82 33q-42 3-46 40m-6-11 6 11 8-12" fill="none" stroke="#0a8476"/>
+ </g>
+ <g transform="translate(231 91) rotate(36)" fill="white" stroke="#16384a" stroke-width="2.3" stroke-linejoin="round"><path d="M-7-34h14v58L0 38l-7-14Z" fill="#f9c77d"/><path d="M-7 24H7L0 38zm0-57v-9q7-4 14 0v9z"/><path d="M0-32v55"/></g>
+</symbol>
+<symbol id="art-b" viewBox="0 0 300 156">
+ <rect width="300" height="156" fill="url(#grid)"/>
+ <g stroke="#214355" stroke-width="2" fill="#f9fdfd" stroke-linejoin="round">
+ <path fill="#dfecf7" d="M62 112V76H90V48h64v28h29v36Z"/>
+ <circle cx="122" cy="80" r="18"/><path d="M197 60h40v52h-40Z M205 68h24v36h-24z" fill-rule="evenodd"/>
+ <path d="M122 34v99m-75-53h146" stroke="#42789b" stroke-width="1.3" stroke-dasharray="12 4 2 4"/>
+ <path stroke="#13776d" stroke-width="1.5" fill="none" d="M62 118v16m121-16v16m-121-6h47m27 0h47M69 124l-7 4 7 4m107-8 7 4-7 4M90 43V23m64 20V23M90 28h21m22 0h21M96 25l-6 3 6 3m52-6 6 3-6 3"/>
+ <g fill="#0b736f" stroke="none" font-family="monospace" text-anchor="middle" font-weight="600" font-size="14"><text x="122" y="33">40</text><text x="122" y="133">80</text></g>
+ <path stroke="#08766e" d="M58 108h8v8h-8zm121 0h8v8h-8z"/>
+ </g>
+</symbol>
+<symbol id="art-c" viewBox="0 0 300 156">
+ <rect width="300" height="156" fill="url(#paper)"/>
+ <g stroke="#254455" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round">
+ <g transform="rotate(-7 127 73)"><rect x="57" y="24" width="124" height="102" rx="7" fill="#fff"/>
+ <path d="M70 37h98v76H70z" fill="#f5eddc" stroke="none"/>
+ <path d="M89 62l58-11 9 32-57 12z" fill="#fff"/><circle cx="105" cy="76" r="6" fill="#f5eddc"/>
+ <ellipse cx="105" cy="76" rx="19" ry="18" stroke-dasharray="6 5" fill="none" stroke="#bf681b"/></g>
+ <path d="M146 74h87a8 8 0 0 1 8 8v30a8 8 0 0 1-8 8h-53l-17 12v-12h-17a8 8 0 0 1-8-8V82a8 8 0 0 1 8-8Z" fill="#147c73"/>
+ <path d="M155 91h63m-63 13h39" stroke="#fff" stroke-width="3"/>
+ <path stroke="#bf681b" d="M204 40l7-13m5 23 13-6"/>
+ </g>
+</symbol></defs></svg>
+<main id="home">
+ <header><div class="brand"><svg><use href="#logo"/></svg>cae-lanes<span>机械画布</span></div>
+ <button class="outline" data-action="import"><svg><use href="#folder"/></svg>导入草稿</button></header>
+ <div class="wrap">
+ <div class="title"><div><h1>从哪里开始画？</h1><p>同一道题，三种画法。草稿分别保存在本机。</p></div><small id="privacy"><svg><use href="#lock"/></svg>仅保存在本机</small></div>
+ <div class="choices">
+ <button data-go="a"><svg class="art" viewBox="0 0 300 156"><use href="#art-a"/></svg><span class="info"><b><i>A</i>自由白板</b><span class="desc">随手画或连点勾轮廓，贴上照片，补箭头和尺寸。</span><span class="go"><span>打开空白画布</span><svg><use href="#arrow"/></svg></span></span></button>
+ <button data-go="b"><svg class="art" viewBox="0 0 300 156"><use href="#art-b"/></svg><span class="info"><b><i>B</i>二维制图</b><span class="desc">拖入零件，画几何图形，吸附对齐并改尺寸。</span><span class="go"><span>打开空白画布</span><svg><use href="#arrow"/></svg></span></span></button>
+ <button data-go="c"><svg class="art" viewBox="0 0 300 156"><use href="#art-c"/></svg><span class="info"><b><i>C</i>对话与图片</b><span class="desc">用文字描述，在图片上圈重点。仅用本地规则，不识图。</span><span class="go"><span>打开空白画布</span><svg><use href="#arrow"/></svg></span></span></button>
+ </div>
+ <section class="exercise"><h2><svg><use href="#task"/></svg>一起试画</h2><div><p id="brief">固定一根方管，在下方用电机和丝杆带动四片挡板一起升降。标明哪些固定、哪些活动，画出运动方向。先设行程 <strong>50 mm</strong>，再改成 <strong>35 mm</strong>。</p><p>进入画布可查看示例。单指画或选，双指缩放和平移。</p></div></section>
+ <footer><span id="memo">概念草图 · 不用于加工或求解</span><button data-action="hand">如何交给电脑或 AI <svg><use href="#arrow"/></svg></button></footer>
+ </div>
+</main>
+<section id="studio" hidden>
+ <nav>
+  <button id="back" title="返回比较页" aria-label="返回比较页"><svg><use href="#house"/></svg><span>比较页</span></button>
+  <div class="tabs"><button data-go="a" aria-label="A 自由白板">A<span>自由白板</span></button><button data-go="b" aria-label="B 二维制图">B<span>二维制图</span></button><button data-go="c" aria-label="C 对话与图片">C<span>对话与图片</span></button></div>
+  <span id="status" role="status"></span>
+  <button data-action="example">示例</button>
+  <button id="files" class="accent"><svg><use href="#save"/></svg>文件</button>
+ </nav>
+ <div id="area"></div>
+</section>
+<dialog id="sheet" aria-labelledby="caption"><div class="heading"><h2 id="caption"></h2><button aria-label="关闭" id="dismiss"><svg><use href="#close"/></svg></button></div>
+<div id="content"></div><p role="alert" id="issue"></p></dialog>
+<input id="pick" type="file" accept=".json,application/json" hidden>
+<div id="notice" hidden role="status"></div>
+<script>const pages = /*__EDITORS__*/{}
+/*__SCRIPT__*/</script></body></html>

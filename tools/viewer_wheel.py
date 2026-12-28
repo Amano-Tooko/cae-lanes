@@ -1,7 +1,7 @@
 """Build the release wheel in an isolated staging tree. No upload."""
 
 from pathlib import Path
-import os, sys, subprocess, shutil, zipfile, tempfile, json, time
+import os, sys, subprocess, shutil, zipfile, tempfile, re
 from urllib.request import urlopen
 from playwright.sync_api import sync_playwright
 
@@ -52,7 +52,8 @@ def main():
             ".",
             cwd=src,
         )
-        version = json.loads((src / "server.json").read_text())["version"]
+        # The registry manifest can lag a GitHub-only source release.
+        version = re.search(r'^__version__ = "([^"]+)"', (src / "cae_lanes/__init__.py").read_text("utf8"), re.M)[1]
         wheel, = out.glob(f"cae_lanes-{version}-*.whl")
         with zipfile.ZipFile(wheel) as z:
             assert (

@@ -1,0 +1,36 @@
+<div id="sl-study" class="sl-panel" hidden>
+<div id="sv-status" role="status">选择两个不相邻的平面</div>
+<div class="sv-row"><button id="sv-edit">载荷与网格</button><button id="sv-view">求解结果</button><button id="sv-export">导出 JSON</button></div>
+<section id="sv-setup">
+<div class="sv-row"><button id="sv-fix">① 点固定面</button><select id="sv-rest" aria-label="固定面"></select></div>
+<div class="sv-row"><button id="sv-load">② 点受力面</button><select id="sv-end" aria-label="受力面"></select></div>
+<p id="sv-areas"></p>
+<div class="sv-row">
+<label>Fx · N<input id="sv-x" value="1000"></label>
+<label>Fy · N<input id="sv-y" value="0"></label>
+<label>Fz · N<input id="sv-z" value="0"></label></div>
+<div class="sv-row">
+<label>E · MPa<input id="sv-young" inputmode="decimal" value="200000"></label>
+<label>泊松比<input id="sv-poisson" inputmode="decimal" value="0.3"></label></div>
+<div class="sv-row"><select id="sv-engine" aria-label="求解位置"><option value="wasm">本机 · 离线 WASM</option><option value="ccx">电脑 · Gmsh + CalculiX</option><option value="both">双算 · 本机与电脑</option></select></div>
+<div id="sv-more">
+<label><input type="checkbox" id="sv-dense"> 工作站全局细化 · 8 / 12 / 18</label>
+<label><input type="checkbox" id="sv-refine"> 工作站受力面局部加密</label>
+<p>等级越高，目标单元越小。全局网格尺寸按最长边 ÷ 等级估算。未收敛时可启用全局细化重算。</p></div>
+<p id="sv-route"></p>
+<div class="sv-row"><button id="sv-resume" hidden>找回原任务</button></div>
+<p>固定面锁定三个方向，合力沿全局坐标按受力面面积均布。蓝色固定、橙色受力。只选单个连通平面，曲面按小平片处理。相邻面或分离实体不能提交。</p>
+<p>各向同性小变形线弹性。四节点四面体，尺寸 mm。离线限规则长方体和小型 Z 向直拉伸体，最多 1750 节点。工作站使用当前实体的三角边界重建体网格，最多 12000 节点。单次计算三级网格。</p>
+</section>
+<section id="sv-results" hidden>
+<div class="sv-row"><select id="sv-source" aria-label="查看解"></select><select id="sv-field" aria-label="查看结果分量">
+<option>位移幅值</option><option>Ux</option><option>Uy</option><option>Uz</option><option>von Mises</option><option>S11</option><option>S22</option><option>S33</option><option>S12</option><option>S13</option><option>S23</option></select></div>
+<div class="sv-row" id="sv-levels"><button>粗 · 5</button><button>中 · 8</button><button>细 · 12</button></div>
+<div class="sv-row"><button id="sv-wire">网格</button><button id="sv-cut">Z 半剖</button><button id="sv-play">静力演示</button></div>
+<label id="sv-amp">静力变形 ×0</label><input type="range" id="sv-scale" min="0" max="500" value="0">
+<div id="sv-query">点选单元查看积分点与最近节点。</div>
+<div id="sv-summary"></div>
+<p>应力为各四面体单积分点值。位移为节点值，外表面色彩插值。半剖沿未变形模型 Z 中面切开，切点位移按单元线性插值，查询显示所属单元及其最近真实节点。收敛仅考察相同加载面平均位移向量和应变能，连续两次变化均须 ≤2%。局部峰值、固定边和薄壁弯曲需另行复核。</p>
+</section>
+<div id="sv-go" class="sv-row"><button id="sv-run" class="primary">③ 三级求解</button><button id="sv-stop" hidden>停止等待</button></div>
+</div>

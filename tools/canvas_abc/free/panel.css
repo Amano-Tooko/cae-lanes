@@ -1,0 +1,91 @@
+#freeEntry{display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px 12px;min-height:44px;background:#e4f3ef;border:1px solid #9dcfc4;color:#07594e;margin-bottom:13px;border-radius:10px;font-size:14px}
+#freeEntry small{color:#22665f}
+#free2{border:0;margin:0;padding:0;max-width:none;max-height:none;width:100vw;height:100dvh;color:#1a3447;--a:#08766b;background:#edf3f5;overflow:hidden}
+#free2 .fx-wrap{height:100%;display:flex;flex-direction:column;line-height:1.48}
+#free2 :is(button,select,input){border-radius:9px;min-height:42px;padding:5px 9px;font-size:14px;min-width:0;max-width:100%;margin:0}
+#free2 input{font-weight:500;font-size:16px;min-height:40px}
+#free2 button:hover{background:#eff6f5}
+#free2 button[aria-pressed=true]{color:#08645d;border-color:#238f7b;background:#daf0ea;font-weight:650}
+#free2 .prime,#free2 .prime:hover{background:var(--a);color:white;border-color:var(--a)}
+#free2 .fx-title,#free2 .fx-actions,#free2 .fx-group,#free2 .fx-nav{display:flex;align-items:center;gap:6px}
+#free2 .fx-title{padding:7px 11px;background:#0b4044;color:white;gap:9px}
+#free2 .fx-title b{font-size:17px}
+#free2 .fx-title small{color:#b4d8d6;margin-right:auto}
+#free2 .fx-title button{color:#f7fffe;background:transparent;border-color:#679295}
+.fx-space{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,32vw,475px);gap:1px;flex:1;min-height:0;background:#d3e0e8}
+.fx-visual{display:flex;flex-direction:column;background:#f0f6f8;min-height:0}
+.fx-actions{padding:6px 12px;background:white}
+#fx-projects{flex:1}
+.fx-stage{position:relative;flex:1;min-height:0}
+#fx-board{position:absolute;width:100%;height:100%;top:0;left:0;touch-action:none}
+#fx-info,#fx-legend{position:absolute;pointer-events:none;background:#ffffffed;font-size:12px;padding:3px 9px;border-radius:7px;color:#305068}
+#fx-info{top:6px;left:8px}
+#fx-legend{bottom:7px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;white-space:nowrap}
+#fx-legend i{width:min(24vw,170px);height:8px;background:linear-gradient(90deg,#263983,#1981c3,#21b2aa,#dce968,#fc9334,#ba2543)}
+#fx-tips,#fx-probe,#fx-selection,#fx-targets,#fx-counts,#fx-report{padding:9px 12px;font-size:13px;background:#e4f3f0;color:#07584e;white-space:pre-line;overflow-wrap:anywhere}
+#fx-tips{max-height:94px;overflow:auto}
+#free2 .bad{background:#fff0df;color:#8e3512}
+.fx-inspector{overflow:auto;min-height:0;overscroll-behavior:contain;background:white;padding:14px}
+.fx-group{margin:9px 0;flex-wrap:wrap}
+.fx-group>*{flex:1}
+#free2 .fx-group select{flex:auto}
+#fx-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:0}
+.fx-fields,#fx-dim{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}
+#free2 details{border-top:1px solid #d4e1eb;padding:12px 1px}
+#free2 summary{font-size:14px;cursor:pointer;font-weight:600;color:#27506c}
+#free2 p{font-size:13px}
+#free2 article{margin:8px 0;padding:9px;font-size:13px}
+#free2 h2{margin:12px 0 6px}
+#free2 #fx-probe{background:#e8eef7;color:#274460}
+#free2 .fx-nav{padding:6px 9px max(6px,env(safe-area-inset-bottom));justify-content:center;background:#fff;border-top:1px solid #dbe7ec}
+#free2 .fx-nav button{flex:1;max-width:210px;border:none;min-height:46px}
+#free2 #fx-scale{flex:2}
+#free2 #fx-mult{flex:0 1 auto}
+@media(max-width:760px) and (orientation:portrait){
+.fx-space{grid-template-columns:1fr;grid-template-rows:minmax(210px,43dvh) 1fr}
+.fx-inspector{padding:10px 12px 40px}
+#free2 .fx-title{gap:5px}
+#free2 .fx-title button,#free2 .fx-nav button{font-size:13px;padding-inline:5px}
+#free2 .fx-title b{font-size:15px}
+#free2 #fx-tips{padding:6px 12px;font-size:12px}
+.fx-actions{padding:4px 10px}
+#free2 .fx-actions>*{min-height:38px}
+}
+@media(max-height:510px){
+.fx-space{grid-template-columns:1fr 1fr}
+#free2 :is(.fx-title,.fx-nav,.fx-actions){padding-block:3px}
+#free2 :is(.fx-title,.fx-nav,.fx-actions)>button{min-height:35px}
+#free2 .fx-actions select{min-height:35px}
+#fx-tips{max-height:45px;font-size:11px}
+}
+@media(max-width:390px){#free2 .fx-group button{padding-inline:5px;font-size:13px}}
+#free2 [hidden]{display:none!important}
+#free2 section{padding:0;border:0;box-shadow:none;background:transparent;margin:0;display:block;overflow:visible}
+#free2 .fx-inspector label{display:block;font-size:13px;color:#425c70}
+#free2 .fx-inspector input{width:100%}
+#free2 #fx-patches input{width:19px;vertical-align:middle;margin-right:7px}
+#free2 article{white-space:pre-line;display:block;border:1px solid #d8e1e7;border-radius:9px}
+#free2 article button{margin:4px}
+#free2 #fx-board{display:block;max-height:none;border:0;background:none;border-radius:0}
+#free2 #fx-request{margin-bottom:10px}
+#free2 .fx-group>*{width:auto}
+#free2 .fx-group select{max-width:100%}
+#free2 #fx-field{flex:1 1 0}
+#free2 #fx-export{flex:0 0 96px}
+#free2 #fx-wire{flex:0 0 69px}
+#free2 .fx-signed{position:relative}
+#free2 .fx-signed input{padding-right:42px}
+#free2 .fx-signed button{position:absolute;right:1px;bottom:1px;width:38px;min-height:38px;height:38px;background:#eff6f5;border:0;color:#07584e;font-size:18px}
+#free2 .fx-signed button:active{background:#b9e0d6}
+#openDXF{width:100%;margin:8px 0 0;background:#076c68;color:#fff;border-color:#076c68;min-height:46px}
+#fx-import{box-sizing:border-box;width:min(440px,94vw);max-height:94dvh;padding:16px;border:1px solid #c8dadd;color:#163a45;border-radius:16px;overscroll-behavior:contain}
+#fx-import::backdrop{background:#09293488}
+#fx-import h2{margin:0;font-size:18px}
+#fx-import p{white-space:pre-line;font-size:14px;color:#445f71}
+#fx-import .dxf-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:14px}
+#fx-import :is(select,button){display:block;width:100%;min-width:0;min-height:44px;font-size:15px}
+#fx-acceptDXF{color:white;background:#076c68}
+#fx-proof{width:100%;height:auto;display:block;background:#edf6fa;margin:10px auto;border-radius:9px}
+#fx-import #fx-diagnosis{color:#07665a;overflow-wrap:anywhere}
+#fx-import #fx-diagnosis.bad{color:#9a4017}
+#fx-import .dxf-options:last-child{position:sticky;bottom:0;background:white;padding:4px 0}
