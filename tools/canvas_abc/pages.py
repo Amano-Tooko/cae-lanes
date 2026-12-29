@@ -1,12 +1,13 @@
-"""Assemble only the public viewer and the network-free Pocket entry for Pages."""
+"""Assemble the viewer and Pocket. Statistics are absent unless explicitly requested."""
 import argparse
 from pathlib import Path
 import shutil
 from build import ROOT, OUT, SOURCE
 from fem.bundle import build
 from free.cad import attach
+from pocket_metrics import instrument, public_id
 
-def stage(dest):
+def stage(dest, umami_id=None):
     static=ROOT/'viewer_demo'
     assets={'index.html','style.css','app.js','render.js','catalog.js','icon.svg','linear0.js','nl0.js'}
     assets.update('beam%d.js'%i for i in range(5))
@@ -25,6 +26,8 @@ def stage(dest):
     document.getElementById("trial-plate").onclick=()=>document.getElementById("sample").click()
     </script></body>''',1)
     assert html.count('id="trial-bar"')==1 and "default-src 'none'" in html and 'connect-src' not in html
+    if umami_id is not None:
+        html=instrument(html,umami_id)
     dest.mkdir(parents=True,exist_ok=False)
     for name in sorted(assets):
         if (static/name).is_symlink():raise ValueError(name)
@@ -36,4 +39,6 @@ def stage(dest):
 if __name__=='__main__':
     cli=argparse.ArgumentParser()
     cli.add_argument('--out',type=Path,default=OUT.parent/'pages')
-    stage(cli.parse_args().out)
+    cli.add_argument('--umami-id',type=public_id,help='Pages only: public Umami Cloud website UUID')
+    args=cli.parse_args()
+    stage(args.out,args.umami_id)

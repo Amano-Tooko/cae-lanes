@@ -23,6 +23,8 @@ Open `build/pages/pocket/index.html` directly or serve `build/pages` on loopback
 
 See [dependency notices](../../DEPENDENCIES.md). Do not distribute a development build made with `--local-step`. Direct STEP decoding has separate dependency and redistribution requirements. Register STEP on a local workstation instead.
 
+The default build contains no Pocket telemetry. [Optional Pages metrics and offline tests / 网页访问统计与离线回归](METRICS.md).
+
 ## Android Beta
 
 Use JDK 17 (JAVA_HOME), Android SDK Platform 34 (ANDROID_HOME) and Build Tools 34.0.0 (override the directory name via BUILD_TOOLS if needed). For independent testing, create your own one-key PKCS12 store **outside the checkout**. Example in PowerShell, with the path set in advance and the password entered at the prompt.

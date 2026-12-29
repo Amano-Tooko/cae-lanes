@@ -43,7 +43,7 @@ def unpack(html):
     return decoded
 
 
-def check_site(site):
+def check_site(site, metrics_base=None, umami_id=None):
     viewer = ROOT / "viewer_demo"
     expected = {p.name for p in viewer.iterdir()} | {"pocket/index.html"}
     actual = {p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file()}
@@ -57,6 +57,16 @@ def check_site(site):
         doc = (ROOT / readme).read_text("utf8")
         require(APK_URL in doc and URL in doc, "Missing entry in " + readme)
     print("Site", len(actual), "files, trial", len(trial), "bytes")
+    if metrics_base is not None or umami_id is not None:
+        from pocket_metrics import instrument
+        require(metrics_base is not None and umami_id is not None,
+                "Supply both a vanilla Pages build and the public Umami website ID")
+        original = (metrics_base / "pocket/index.html").read_bytes()
+        require(instrument(original.decode("utf8"), umami_id).encode() == trial,
+                "Unexpected changes to the instrumented Pocket page")
+        inspect(trial, "instrumented Pocket page")
+        require(not re.search(rb"<script[^>]+\bsrc\s*=", trial, re.I), "External script")
+        trial = original
     return unpack(trial)
 
 
@@ -89,8 +99,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--site", type=Path, default=ROOT / "build/pages")
     parser.add_argument("--apk", type=Path)
+    parser.add_argument("--metrics-base", type=Path, help="Unmodified offline Pages build for comparison")
+    parser.add_argument("--umami-id", help="Expected public Umami Cloud website UUID")
     args = parser.parse_args()
-    parts = check_site(args.site)
+    parts = check_site(args.site, args.metrics_base, args.umami_id)
     if args.apk:
         check_apk(args.apk, parts)
     print("POCKET_BUNDLE_OK")
