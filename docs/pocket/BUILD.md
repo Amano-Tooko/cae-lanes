@@ -1,6 +1,6 @@
 # Build and verify CAE Pocket / 构建与验签
 
-Use a single checkout for all preview components. For the original release, use the v0.8.0 tag and its own build instructions. The Python wheel does not contain the app. Run commands from a clean repository root. Use a fresh output directory. The first setup downloads the named public build inputs. No commercial solver is required.
+Use the same v0.8.1 checkout for the app, website and workstation. For the original release, use the v0.8.0 tag and its own build instructions. The Python wheel does not contain the app. Run commands from a clean repository root. Use a fresh output directory. The first setup downloads the named public build inputs. No commercial solver is required.
 
 从源码根目录运行。首次显式准备 Zig、Three.js 和 Manifold，工具会校验两份前端归档。计算和绘图资源随应用打包，不依赖运行时 CDN。构建或打包不会自动连接设备。签名文件和密码仅由打包人保管。
 
@@ -93,4 +93,14 @@ python -B tools/canvas_abc/free/device.py
 python -B tools/canvas_abc/free/compare.py build/abc/free/avd-offset.json build/offset --solve
 ```
 
-Testing on an emulator or a browser viewport cannot establish compatibility on every physical device.
+### In-place update test / 正式包覆盖升级
+
+Use a separate Windows Android lab with `sdk/`, `home/avd/CAE34.ini`, `home/avd/CAE34.avd/config.ini` and `temp/` under the lab directory. Close other lab previews first. The test creates a temporary CAEUpgrade34 data directory from the CAE34 hardware profile. It requires the [original v0.8.0 Beta](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk) and the matching signed v0.8.1 APK at `build/abc/android/CAE-Pocket-beta.apk`. A self-signed build cannot replace that package. Set the variables below to the lab directory and the original APK.
+
+```powershell
+python -B tools/canvas_abc/android/preview.py $env:CAE_ANDROID_LAB --upgrade-from $env:CAE_PREVIOUS_APK --station
+```
+
+Omit `--station` for an entirely offline upgrade check. The test installs the old APK, saves a bar and a refined plate in airplane mode, stops the app and installs the update with `-r`. It checks both installed hashes, UID, first installation time, saved fields, language changes, restart and recalculation. The optional station step disables airplane mode on the disposable emulator, pairs via a manual code and checks a three-mesh Gmsh + CalculiX run. Review screenshots in `build/upgrade-qa/` privately.
+
+测试只操作临时模拟器，不使用日常手机。覆盖安装需要原签名。缺少配套工作站时去掉 `--station`，仍可核验离线存档、语言和计算。模拟器通过不能代表所有实体设备。

@@ -55,6 +55,7 @@ function phoneBoot(){
   header.insertAdjacentHTML('afterbegin','<button id="workspace" aria-label="切换工程"><svg viewBox="0 0 24 24"><path d="M12 2 2 7.5 12 13l10-5.5zM2 12l10 5.5L22 12M2 16.5 12 22l10-5.5"/></svg><span><b id="phoneTitle"></b><small id="phoneHint"></small></span></button>')
   $('projects').querySelector('.projectIntro').insertAdjacentHTML('afterend',`
     <details class="projectFolder" id="station"><summary>工作站连接 <span id="linkState">本机模式</span></summary>
+    <p>请使用 v0.8.1 工作站。旧版 v0.8.0 不支持扫码配对。</p>
     <p id="localInfo"></p>
     <div class="run"><button id="scanPC">扫码配对</button><button id="imagePC">从图片识别</button></div>
     <label for="code">电脑上的端口和一次性码</label>

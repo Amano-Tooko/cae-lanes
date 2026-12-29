@@ -1,26 +1,24 @@
-# cae-lanes v0.8.0 · CAE Pocket Beta and Nastran workflows
+# cae-lanes v0.8.1 · CAE Pocket in English and Chinese / 中英双语工程台
 
-[Browser trial](https://amano-tooko.github.io/cae-lanes/pocket/) · [APK](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk) · [SHA-256](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk.sha256) · [Guide](https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/pocket/README.en.md) · [中文教程](https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/pocket/README.md)
+[Try it online](https://caepocket.cn/?lang=en) · [网页试算](https://caepocket.cn/?lang=zh) · [Android Beta](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.1/CAE-Pocket-beta.apk) · [SHA-256](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.1/CAE-Pocket-beta.apk.sha256) · [Guide](https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.1/docs/pocket/README.en.md) · [中文教程](https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.1/docs/pocket/README.md)
 
-- Sketch or import DXF, select boundaries, refine a mesh and solve plane stress or small 3D solids offline. Probe real fields and export results. The app and trial use a Simplified Chinese UI.
-- Pair an optional loopback workstation for Gmsh + CalculiX. Registered STEP models support multiple fixed and coupled faces, reference-point displacement and geometric nonlinearity. Direct client import is limited to STL for 3D.
-- The [original viewer](https://amano-tooko.github.io/cae-lanes/) keeps its precomputed open benchmarks. The source now exposes 33 MCP tools. This GitHub release leaves PyPI and the MCP Registry at 0.7.0.
+- **Start modeling** opens a blank sketch. **Try a simulation** opens an editable plate. **My projects** keeps your local work separate. Switch languages without changing dimensions, loads or results.
+- Save a full offline copy or export a private backup. Projects stay in the app or at their original browser address. Local editing commands still use Chinese rules.
+- For larger jobs, pair Android with your **v0.8.1 workstation** over private forwarding. Use a one-time code or QR image if you prefer to skip camera access. The browser computes locally. The two-hole replay remains unconverged and diagnostic.
 
-**手机端本地试算**　从草图或 DXF 开始，选边、加载、加密、求解，在同一工程查询位移和应力。支持二维平面应力与受限三维小变形静力。安卓应用可离线运行，网页版可直接试算。
+**已有 v0.8.0 正式 Beta 的用户请先导出重要结果，直接覆盖安装，无需卸载或清除数据。** 工程台支持中英文切换。首页可从空白建模，也可直接修改开孔板并求解。「我的工程」保留本机存档。独立站按需加载，支持下载离线版。换域名或换设备不会自动迁移数据。
 
-**可选工作站**　STL 可在本地导入。STEP 通过工作站登记，使用 Gmsh 和 CalculiX 完成多面耦合、参考点位移与几何非线性试算。原有预计算查看器和 Python 工具保留。
-
-**Nastran · Python / MCP**　Thanks to [@FU-789456123](https://github.com/FU-789456123) for [PR #3](https://github.com/Amano-Tooko/cae-lanes/pull/3). Create and inspect BDF decks, convert static models to transient or modal cases, and export available results. The new tools run on the computer. Solver execution requires a licensed MSC Nastran installation.
-
-**静力、瞬态与模态**　电脑端新增四个 MCP 工具，支持 BDF 生成、检查和工况转换。复测涵盖 SOL 101 → SOL 400 → SOL 103 的输入文件转换和模拟求解器退出判定。未在本轮运行商业求解器，手机端暂未接入 Nastran。
-
-**Checks / 实测**　Android 14 emulator, airplane mode. A 60 mm bar under 2000 N reproduced 0.003 mm elongation and 10 MPa axial stress. The asymmetric two-hole example stayed diagnostic despite agreement with CalculiX within the selected comparison tolerances. 模拟器验证不代表真机兼容性。独立对照、数值检查、网格收敛分别判断。未验证局部峰值或结构安全。
+**工作站需要配套升级。** 扫码、读取二维码图片或输入一次性码时，请用同版工作站和已有私有转发。网页在本机计算。偏心双孔板为预计算回放，网格未收敛，仅供诊断。原有 [CalculiX 查看器](https://amano-tooko.github.io/cae-lanes/)与 [Pocket 项目站](https://amano-tooko.github.io/cae-lanes/pocket/)保留。
 
 | Android Beta | Value |
 | --- | --- |
-| Package | `org.caelanes.pocket.beta` · `0.8.0-beta.1` (10) |
-| Asset | `CAE-Pocket-beta.apk` · 812056 bytes |
-| SHA-256 | `0a7e3ee99382da754f54000e9de742fcd328cbdc0aa8556a0bc24203287fe1c0` |
+| Package | `org.caelanes.pocket.beta` · `0.8.1-beta.1` (13) |
+| Asset | `CAE-Pocket-beta.apk` · 1,123,352 bytes |
+| SHA-256 | `5f1dfeadbf031386e5a84b1c4e00951aced13149081351634bb2df3190e29f0a` |
 | Signing certificate SHA-256 | `1a4e3a60d880c74d48483cf45ae7a7f5cbd9078d4dce61230d240f2e0a92184e` |
 
-API 26+ with a current WebView. Separate from earlier lab packages. Keep old drafts until exported. 与旧实验包独立安装，草稿互不共享。 [Build, verify and reproduce / 构建与复核](https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/pocket/BUILD.md)
+**Update in place** over the official v0.8.0 Beta after exporting important results. Keep application data. API 26+ and a current WebView are required. For legacy pairing keep the [v0.8.0 app and guide](https://github.com/Amano-Tooko/cae-lanes/releases/tag/v0.8.0) with its original workstation.
+
+**Verification / 验证** · Android 14 emulator, official v0.8.0 → v0.8.1. The saved axial bar recovered 0.003 mm and the refined plate recovered 31.528 MPa at the hole crown. 模拟器飞行模式复测了存档、切换语言、重启和重算。恢复网络后，应用通过一次性码连接隔离工作站，三档 CalculiX 轴拉均得到 0.003 mm，随后解除配对。未测实体手机。数值检查与收敛判据保持不变。 [Build and verify / 构建与验签](https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.1/docs/pocket/BUILD.md)
+
+This release covers GitHub source and Android Beta. PyPI and the MCP Registry are unchanged.

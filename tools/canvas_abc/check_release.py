@@ -9,7 +9,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 URL = "https://amano-tooko.github.io/cae-lanes/pocket/"
-APK_URL = "https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk"
+APK_URL = "https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.1/CAE-Pocket-beta.apk"
 PARTS = {"core", "three", "orbit", "man", "manBin", "local3", "band3", "worker", "licenses"}
 ASSETS = {"LICENSE", "OrbitControls.js", "a.html", "b.html", "index.html", "solid.js",
           "three.core.min.js", "three.module.min.js"}
@@ -52,7 +52,9 @@ def check_site(site, metrics_base=None, umami_id=None):
         require((site / f.name).read_bytes() == f.read_bytes(), "Replay mismatch " + f.name)
     require(URL in (site / "index.html").read_text("utf8"), "Missing Pocket link")
     trial = (site / "pocket/index.html").read_bytes()
-    require(APK_URL.encode() in trial and b'href="../"' in trial, "Check public links")
+    for link in (APK_URL, APK_URL + ".sha256", "../",
+                 "https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/pocket/README.md"):
+        require(f'href="{link}"'.encode() in trial, "Missing Pocket link " + link)
     for readme in ("README.md", "README.zh.md"):
         doc = (ROOT / readme).read_text("utf8")
         require(APK_URL in doc and URL in doc, "Missing entry in " + readme)

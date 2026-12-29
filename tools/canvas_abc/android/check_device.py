@@ -81,7 +81,11 @@ if shell("sha256sum",installed).split()[0]!=hashlib.sha256(apk.read_bytes()).hex
     raise RuntimeError("Installed APK does not match output")
 shell("am","force-stop",PACKAGE)
 start()
-locate("＋ 新工程")
+try:
+    locate("＋ 新工程")
+except RuntimeError:
+    tap("切换为中文")
+    locate("＋ 新工程")
 if args.station:
     from check_station import exercise
     exercise(shell, locate, tap, capture, run, start, PACKAGE, args.recover)

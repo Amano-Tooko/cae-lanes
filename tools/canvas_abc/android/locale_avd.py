@@ -1,4 +1,4 @@
-"""Exercise only an isolated test package on the read-only CAE34 overlay."""
+"""Shared controls for disposable emulator QA and a locale test on the CAE34 overlay."""
 from pathlib import Path
 import re
 import subprocess
@@ -9,7 +9,7 @@ OUT = Path(__file__).resolve().parents[3]/'build/locale-avd'
 PACKAGE = 'org.caelanes.pocket.nextqa'
 
 
-def check(adb, env):
+def controls(adb, env, package, out, name):
     def run(*args):
         return subprocess.check_output([adb, '-P','15073','-s','emulator-5588',*args], env=env, timeout=45)
 
@@ -17,16 +17,16 @@ def check(adb, env):
         return run('shell',*args).decode().strip()
 
     def start():
-        status = shell('am','start','-W','-n',PACKAGE+'/org.caelanes.pocket.beta.Studio')
+        status = shell('am','start','-W','-n',package+'/org.caelanes.pocket.beta.Studio')
         assert 'Status: ok' in status, status
         time.sleep(2)
 
     def shot(name):
         img = run('exec-out','screencap','-p')
         assert img.startswith(b'\x89PNG')
-        (OUT/(name+'.png')).write_bytes(img)
+        (out/(name+'.png')).write_bytes(img)
 
-    def find(*texts, tap=False):
+    def find(*texts, tap=False, coords=False):
         labels = []
         for _ in range(4):
             time.sleep(.55)
@@ -35,7 +35,7 @@ def check(adb, env):
                 continue
             labels = []
             for n in ET.fromstring(raw.split(b'</hierarchy>')[0]+b'</hierarchy>').iter('node'):
-                if n.get('package') != PACKAGE:
+                if n.get('package') != package:
                     continue
                 label = n.get('text') or n.get('content-desc','')
                 if not label:
@@ -44,6 +44,8 @@ def check(adb, env):
                 if any(t == label or t.endswith('*') and t[:-1] in label for t in texts):
                     l,t,r,b = map(int,re.findall(r'\d+',n.get('bounds')))
                     if l<r and t<b:
+                        if coords:
+                            return str((l+r)//2),str((t+b)//2)
                         if tap:
                             shell('input','tap',str((l+r)//2),str((t+b)//2))
                         print('AVD',label[:90],flush=True)
@@ -54,9 +56,14 @@ def check(adb, env):
     def tap(*texts):
         return find(*texts,tap=True)
 
-    assert run('emu','avd','name').decode().splitlines()[0]=='CAE34'
+    assert run('emu','avd','name').decode().splitlines()[0]==name
     assert shell('getprop','ro.kernel.qemu')=='1'
-    OUT.mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
+    return run, shell, start, shot, find, tap
+
+
+def check(adb, env):
+    run, shell, start, shot, find, tap = controls(adb,env,PACKAGE,OUT,'CAE34')
     apk=OUT.parent/'abc/android-test/test-only.apk'
     assert b'Success' in run('install',apk)
     print(shell('getprop','ro.build.version.release'),shell('cmd','connectivity','airplane-mode'),flush=True)

@@ -1,10 +1,10 @@
 # CAE Pocket · Android Beta
 
-[English](README.en.md) · [浏览器直接试算](https://amano-tooko.github.io/cae-lanes/pocket/) · [下载 APK](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk) · [签名与构建](BUILD.md) · [版本说明](RELEASE.md)
+[English](README.en.md) · [浏览器直接试算](https://amano-tooko.github.io/cae-lanes/pocket/) · [下载 APK](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.1/CAE-Pocket-beta.apk) · [签名与构建](BUILD.md) · [版本说明](RELEASE.md)
 
-本地候选版支持中文和英文。网页可用 `?lang=en` 或 `?lang=zh` 直达，也可在页眉切换并记住偏好。Android 跟随设备语言，应用内可切换。工程名和输入保留原文，本地文字指令仍按中文规则解析。公开下载的 v0.8.0 APK 仍为中文界面。
+v0.8.1 支持中文和英文。网页可用 `?lang=en` 或 `?lang=zh` 直达，也可在页眉切换并记住偏好。Android 跟随设备语言，应用内可切换。工程名和输入保留原文，本地文字指令仍按中文规则解析。旧版 v0.8.0 APK 保持中文界面。
 
-独立站候选首页按需加载工程台。「我的工程」可打开工程列表和下载完整离线版。进入工作台后可导出本机备份，备份中可能包含个人工程和图片，请自行保管。切换域名、浏览器或使用下载的文件不会自动迁移工程。详见[升级保护与验证](NEXT-01.md)。
+[独立站首页](https://caepocket.cn/)按需加载工程台。「我的工程」可打开工程列表和下载完整离线版。进入工作台后可导出本机备份，备份中可能包含个人工程和图片，请自行保管。切换域名、浏览器或使用下载的文件不会自动迁移工程。详见[升级保护与验证](NEXT-01.md)。
 
 手机可以独立完成画轮廓、选边、划网格、加密、静力求解和点选查询。手机与网页使用同一套本地计算内核。网页没有工作站配对。原来的[三维查看器](https://amano-tooko.github.io/cae-lanes/)回放预计算的开源算例。
 
@@ -15,9 +15,11 @@
 | 三维建模 / STL / 转三维 | 局部设备计算小型长方体和沿 Z 直拉伸体，旋转、剖切、查单元 | 线弹性，单固定面和单受力面，最多 1,750 节点。可显示的表面未必可求解 |
 | 配对工作站 | Gmsh + CalculiX 体网格，普通三维三级求解或登记 STEP 的多面耦合、参考点位移和几何非线性 | 需要单独启动电脑。登记工况一次一张网格，单次成功不能证明收敛 |
 
-## 这份源码的双模式预览
+## 升级与开始使用
 
-[独立站候选与验收](SITE-CN.md)保留了原项目站的试算和回放入口。上方 APK 链接指向已发布的 v0.8.0，与新版扫码和短码配对不兼容。请按[旧版说明](https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/pocket/README.md)使用 v0.8.0 工作站。新版配对仅供同一提交构建的客户端和工作站测试，未提供公开安装包。
+已安装正式 v0.8.0 Beta 的用户请先导出重要结果，完成手头的计算，直接打开[同签名更新包](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.1/CAE-Pocket-beta.apk)，按系统提示更新。**不要卸载或清除数据**。更新后从「我的工程」查看原有模型和结果。若提示签名冲突，请先核对[包名、证书与摘要](RELEASE.md)。不同签名的测试包无法直接覆盖。
+
+扫码和一次性码配对需要 v0.8.1 应用与同版本工作站。更新电脑端后重新配对。保留 [v0.8.0 安装包](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk)与[旧版连接教程](https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/pocket/README.md)供仍使用原版的用户查阅。不能依赖覆盖降级恢复数据。
 
 - 打开本地构建的 `build/pages/pocket/index.html`。点「立即开始建模」从空白二维画布绘制自己的轮廓，或点「体验仿真算例」打开可编辑的中心开孔板。试着修改端面拉应力，再点「划分网格 → 48 → 四级仿真」。对比时选同一档网格。
 - 「下载 Android」指向已发布的 Beta 安装包。「我的工程」可打开和重命名当前浏览器保存的工程，页面与安装包各自保存草稿。
@@ -26,7 +28,7 @@
 
 ## 先试一分钟
 
-1. 浏览器打开上方试算页，点「三维轴拉」。Android 用户核对[摘要与证书](RELEASE.md)，按系统提示安装「CAE 工程台 Beta」，点「三维轴拉校验」。包名 `org.caelanes.pocket.beta`，与旧实验包各自保存，不能自动迁移草稿。最低 API 26，建议保持 Android System WebView 更新。三维需要 WebGL 2、WebAssembly 和 DecompressionStream。
+1. 浏览器打开上方试算页，点「三维轴拉」。Android 用户核对[摘要与证书](RELEASE.md)，按系统提示安装「CAE Pocket」，点「三维轴拉校验」。包名 `org.caelanes.pocket.beta`，与旧实验包各自保存，不能自动迁移草稿。最低 API 26，建议保持 Android System WebView 更新。三维需要 WebGL 2、WebAssembly 和 DecompressionStream。
 2. 点「三级求解」。60 × 20 × 10 mm 直杆，E = 200000 MPa，ν = 0，左端固定，右端轴向 2000 N。核对端位移 0.003 mm、轴向应力 10 MPa、应变能 3 N·mm。点单元查看积分点应力与最近节点位移。按「静力演示」只缩放已有位移。
 3. 回到工程，选「二维开孔板」或「模板与专项 → 新建长板示例」。在 300 × 100 × 1 mm、孔径 20 mm 的长板上点「划分网格」，逐级查看，选择孔边加密并求解。图中是加密后的 48 段结果。保持整端合力 1000 N，将厚度从 1 改到 2 mm，名义应力从 10 降至 5 MPa，孔顶应力应约减半。保持端面拉应力 10 MPa 则合力翻倍，孔顶应力应基本不变。
 4. 试画自己的板，参阅[自由二维操作与约束](../../tools/canvas_abc/free/README.md)及[三维载荷、网格与提取口径](../../tools/canvas_abc/solid/README.md)。提交改动后需要重新求解。重要结果请导出，摘要不能还原整个工程。浏览器与应用分开存储，清除数据或卸载会清空草稿。
@@ -37,7 +39,9 @@
 
 ## 选用电脑工作站
 
-按[构建说明](BUILD.md)准备源码、前端和开源求解环境。以下 PowerShell 命令从仓库根目录运行，每次为算例选择新的输出目录。
+按[构建说明](BUILD.md)准备 v0.8.1 源码、前端和开源求解环境。普通三维轴拉在电脑运行 `python -B tools/canvas_abc/station.py --phone-port 14828` 即可。按[配对说明](DUAL.md)建立私有转发，相机权限只用于扫码，也可选择二维码图片或手输一次性码。
+
+要登记多面耦合 STEP 算例，请改用以下 PowerShell 命令从仓库根目录运行，每次为算例选择新的输出目录。
 
 ```powershell
 python -B tools/canvas_abc/solid/bar.py build/bar --verify

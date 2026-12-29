@@ -43,7 +43,6 @@
   "求解并保留原始文件": "solves and keeps the raw files",
   "手机取回结果": "Your phone retrieves results",
   "只用浏览器也能完成上面的本机试算": "The examples above also run in a browser",
-  "新版配对仅供源码测试": "New pairing is for development builds",
   "需要同一版本的": "Use matching",
   "客户端和工作站": "client and workstation builds",
   "公开下载的": "Released",
@@ -1791,7 +1790,6 @@
   "300 × 100 × 1 mm，中心孔直径 20 mm。修改厚度或拉应力，给孔边加密，再运行四级仿真。对照相邻网格的孔顶应力变化。": "Edit the thickness or traction on a 300 × 100 × 1 mm plate with a 20 mm hole. Refine the mesh around the hole and compare crown stresses across four meshes.",
   "60 × 20 × 10 mm，轴向拉力 2,000 N。点「三级求解」，用理论端位移 0.003 mm 核对结果。旋转、剖切或播放静力变形演示。": "Apply 2,000 N along a 60 × 20 × 10 mm bar. Select “Solve 3 levels” and compare tip displacement with the analytical 0.003 mm. Rotate, cut or animate the scaled static displacement.",
   "电脑生成网格、求解并保留原始文件，手机取回结果。只用浏览器也能完成上面的本机试算。": "Your computer meshes the part, runs the solver and keeps the raw files. Your phone retrieves the results. Both examples above also run in the browser.",
-  "新版配对仅供源码测试，需要同一版本的 Android 客户端和工作站。公开下载的 v0.8.0 Beta 与新协议不兼容，请配套使用 v0.8.0 工作站。": "New pairing requires matching Android and workstation development builds. The public v0.8.0 Beta cannot use this protocol. Use the v0.8.0 workstation with that APK.",
   "仅转发电脑的回环端口 14828 到手机同一端口。打开配套 Android 测试版的「工作站连接」，扫码或输入电脑显示的一次性码。": "Forward the loopback port 14828 to the same port on the phone through a private tunnel. In the matching Android test build, open the workstation panel and scan the QR code or enter the one-time code.",
   "选择可用的 Gmsh + CalculiX，提交三维轴拉。断线后回到同一工程，找回原任务。": "Choose Gmsh + CalculiX when available. Submit the bar analysis. If disconnected, resume the same job in this project.",
   "手绘或导入 DXF 轮廓，设置材料、约束和载荷。本机三维限小型模型和线弹性。文字修改使用本地规则。AI 辅助需另行配置电脑端通道并主动提交。": "Sketch or import a DXF profile, then assign material, constraints and loads. Local 3D is limited to small linear elastic models. Text edits use local Chinese rules. AI requires a configured desktop channel and explicit submission.",
@@ -1813,5 +1811,14 @@
   "加载工作台后可恢复本机草稿。": "Open the studio to manage drafts stored in this browser.",
   "正在准备": "Preparing",
   "正在载入工作台": "Loading studio",
-  "备份未完成": "Backup pending"
+  "备份未完成": "Backup pending",
+  "扫码或输入一次性码需要 Android v0.8.1 Beta 和 v0.8.1 工作站。旧版 v0.8.0 与新协议不兼容，请按旧版教程连接。": "Use Android v0.8.1 Beta with the v0.8.1 workstation for QR or manual pairing. The v0.8.0 app cannot use this protocol. See the legacy guide for v0.8.0.",
+  "请使用 v0.8.1 工作站。旧版 v0.8.0 不支持扫码配对。": "Use the v0.8.1 workstation. The v0.8.0 workstation does not support QR pairing.",
+  "请配套使用 v0.8.1 工作站。": "Use the v0.8.1 workstation.",
+  "旧版 v0.8.0 不支持新版配对。": "The v0.8.0 app uses legacy pairing.",
+  "请配套使用 v0.8.1 工作站。旧版 v0.8.0 不支持新版配对。": "Use the v0.8.1 workstation. The v0.8.0 app uses legacy pairing.",
+  "三维几何 · 1 个项目": "3D geometry · 1 project",
+  "· 1 个已存工程": "· 1 saved project",
+  "1 个 · 本机保存": "1 item · Saved locally",
+  "这里会保存你的二维工程。点右上角「＋ 新工程」开始绘制。": "Your 2D projects appear here. Select “+ New project” to start drawing."
 }

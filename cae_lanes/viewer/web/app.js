@@ -61,7 +61,7 @@ function load(k) {
   entry.promise = new Promise((resolve, reject) => {
     Object.assign(entry, { resolve, reject });
     script.onerror = () => reject(Error(k));
-    script.src = k + ".js?v=0.8.0";
+    script.src = k + ".js?v=0.8.1";
   }).finally(() => {
     script.remove();
     pending.delete(k);
@@ -1376,7 +1376,7 @@ function responseGuide() {
     '</p><div id="studyOptions">' + rows.map(([id, title], i) =>
       '<button type="button" aria-controls="studyInfo" data-index="' + i + '"><small>' + id + '</small>' + t(title) + '</button>'
     ).join("") + '</div><div id="studyInfo" aria-live="polite"></div>' +
-    '<a target="_blank" rel="noopener noreferrer" href="https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/viewer/' +
+    '<a target="_blank" rel="noopener noreferrer" href="https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.1/docs/viewer/' +
     (en ? 'responses.en.md' : 'responses.md') + '">' + t("安装与复现步骤 ↗|Setup and reproduction guide ↗") + '</a></div>'
   );
   const choices = Array.from($("studyOptions").children);

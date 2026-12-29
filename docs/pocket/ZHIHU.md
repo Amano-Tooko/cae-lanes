@@ -16,7 +16,7 @@
 - 三维轴拉可以查看网格、剖切、点选并导出结果。云图显示位移幅值，查询标签还会列出所选单元的 Mises 应力。变形演示放大静力位移。
 - 双孔板可回放 12、20、32、48 四档，显示单元常值 Mises。原有 CalculiX 悬臂梁和开孔板也可单独回放。
 - [此前的同网格对照](DUAL.md)中，参考长板相对 CalculiX 的孔顶 S11 差异约 0.213%。换成指定的 5 mm 厚方板，差异约 1.421% 且复核未通过。不能据此承诺任意结构的误差或安全性。
-- 网页在浏览器本机求解。公开 APK v0.8.0 Beta 只用配套旧版工作站。新的一次性码配对仅供配套源码构建测试，网页不带工作站连接、商软求解或在线 AI 服务。
+- 网页在浏览器本机求解。Android v0.8.1 Beta 的一次性码配对需要匹配版本的工作站和已有私有转发。v0.8.0 仍使用旧版工作站。网页不带工作站连接、商软求解或在线 AI 服务。
 
 ## 供编辑选图
 
@@ -30,6 +30,6 @@
 | `bore-detail-393.png` | 放大孔边，查看网格和 S11 分布 |
 | `bar-393.png` | 直杆位移场、剖切与单元查询 |
 | `two-hole-diagnostic.png` | 四级预计算，保留未收敛提示 |
-| `workstation-guide.png` | 源码配对说明，公开 APK 不能使用新版协议 |
+| `workstation-guide.png` | 早期配对说明，v0.8.0 APK 不能使用新版协议 |
 
-候选站验收通过前，已公开的试用地址仍是 [GitHub Pages 工程台](https://amano-tooko.github.io/cae-lanes/pocket/)。新站截图只展示本地候选。欢迎在 [项目仓库](https://github.com/Amano-Tooko/cae-lanes) 反馈公开可复现的算例、设备和浏览器版本，避免上传私有模型。
+原有试用地址为 [GitHub Pages 工程台](https://amano-tooko.github.io/cae-lanes/pocket/)。新站截图只展示本地候选。欢迎在 [项目仓库](https://github.com/Amano-Tooko/cae-lanes) 反馈公开可复现的算例、设备和浏览器版本，避免上传私有模型。

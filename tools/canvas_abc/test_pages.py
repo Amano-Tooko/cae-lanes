@@ -30,7 +30,7 @@ def exercise(browser,site,width,height,movie):
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
     p.screenshot(path=OUT/f'start-{width}.png')
     expect(sel('#trial a[href="../"]')).to_have_count(1)
-    expect(sel('#trial a[href$="/v0.8.0/CAE-Pocket-beta.apk"]')).to_have_count(1)
+    expect(sel('#trial a[href$="/v0.8.1/CAE-Pocket-beta.apk"]')).to_have_count(1)
     assert not sel('#cad-occBin').count() and not sel('#cp-open').is_visible()
     tap('#trial-bar')
     expect(sel('#sv-status')).to_contain_text('理论')
