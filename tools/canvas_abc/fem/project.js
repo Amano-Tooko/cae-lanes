@@ -81,7 +81,7 @@ function openProjects(){
   }
   const last=book.projects.find(r=>r.id===book.active)||book.projects[0]
   // Browsing the catalogue must not create a plate, run a solver or mutate a stored model.
-  if(parent===window&&(window.Device?.readDomain||last.view?.tab==='projects')){
+  if(parent===window&&($('projects').dataset.landing||window.Device?.readDomain||last.view?.tab==='projects')){
     showTab('projects');return
   }
   switchProject(last)

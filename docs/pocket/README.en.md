@@ -6,7 +6,7 @@ Pocket has a Simplified Chinese UI. Run a problem in a browser tab or install th
 
 ## Local dual-mode preview
 
-The links above still point to v0.8.0. Build the app, site and workstation from the same checkout for QR pairing. Keep the released app with its matching v0.8.0 workstation. A test signing key cannot update the public APK.
+The [standalone site candidate](SITE-CN.md) retains the existing trial and viewer. The public APK above is v0.8.0 and cannot use the new QR or short-code pairing protocol. Build the app, site and workstation from the same checkout for QR pairing. Keep the released app with its matching v0.8.0 workstation. A test signing key cannot update the public APK.
 
 Open `build/pages/pocket/index.html`. Choose 立即在线仿真 for an editable plate, change the traction, then choose 划分网格 → 48 → 四级仿真. Use the same mesh when comparing results. The axial bar runs locally. Append `#replay` or `?case=two-hole` for the diagnostic two-hole field generated at build time. See [pairing and verification](DUAL.md) for the optional workstation.
 

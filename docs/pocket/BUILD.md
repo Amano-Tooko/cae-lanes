@@ -23,6 +23,8 @@ Open `build/pages/pocket/index.html` directly or serve `build/pages` on loopback
 
 See [dependency notices](../../DEPENDENCIES.md). Do not distribute a development build made with `--local-step`. Direct STEP decoding has separate dependency and redistribution requirements. Register STEP on a local workstation instead.
 
+For a Pocket-first domain use `python -B tools/canvas_abc/site_cn.py --archive build/caepocket-cn.zip` after preparing the shared assets. The [deployment guide](SITE-CN.md) covers separate hosting, compatibility URLs, offline checks and rollback. Keep the current project Pages workflow pointed at `build/pages`.
+
 The default build contains no Pocket telemetry. [Optional Pages metrics and offline tests / 网页访问统计与离线回归](METRICS.md).
 
 ## Android Beta

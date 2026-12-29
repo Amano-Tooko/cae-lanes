@@ -22,7 +22,10 @@ def stage(dest, umami_id=None):
     anchor='<div class="head"><h1>我的工程'
     html=html.replace(anchor,guide+'<div id="my-studies" class="head"><h1>我的工程',1)
     html=html.replace('<title>CAE 工程台 | cae-lanes</title>',
-                      '<title>CAE Pocket · 浏览器试算</title><meta name="referrer" content="no-referrer">')
+                      '''<title>CAE Pocket · 手机有限元仿真</title>
+<meta name="description" content="在浏览器中建模、划分网格，离线求解二维开孔板和三维直杆，查看位移和应力云图。">
+<meta name="theme-color" content="#006f60">
+<meta name="referrer" content="no-referrer">''')
     replay=subprocess.check_output(['node',str(SOURCE/'pocket_replay.cjs')]).decode('ascii')
     app=(SOURCE/'pocket.js').read_text('utf8').replace('__OFFSET_FIELDS__', replay)
     html=html.replace('</body>','<script>'+app+'</script></body>',1)

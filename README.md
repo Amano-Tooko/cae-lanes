@@ -27,11 +27,13 @@
 
 ## CAE Pocket · Android Beta
 
-Solve a 3D bar or a 2D plate with a hole in your browser. The two-hole tensile study uses a separate workstation and its model is not bundled with the trial.
+Edit a load, generate a mesh and solve a 2D plate or a small 3D bar in your browser. The new landing page also replays a synthetic two-hole study across four meshes. It did not converge and is for diagnosis only.
 
 [**Try Pocket in your browser**](https://amano-tooko.github.io/cae-lanes/pocket/) · [Download Android Beta](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk) · [Tutorial & checks](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/pocket/README.en.md)
 
-Pocket has a Chinese interface and solves 2D and limited 3D statics locally. Multi-face coupling and geometric nonlinearity need a workstation. The viewer below replays precomputed CalculiX results.
+The UI is in Chinese. Use the public **Android v0.8.0 Beta** with the [v0.8.0 workstation](https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/pocket/README.en.md). New QR and short-code pairing require matching builds from source. The web trial does not connect to a workstation. Multi-face coupling and geometric nonlinearity require registered workstation cases.
+
+[Local and paired modes](docs/pocket/DUAL.md) · [Standalone caepocket.cn candidate and deployment checks](docs/pocket/SITE-CN.md)
 
 <p align="center">
   <img height="306" alt="Plate S11" src="https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/docs/pocket/media/android-plate.png">

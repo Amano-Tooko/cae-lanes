@@ -74,9 +74,6 @@
   }
   new ResizeObserver(draw).observe(canvas)
   draw()
-  const dest=new URLSearchParams(location.search).get('case')
-  if(dest==='two-hole'||['#two-hole','#replay','#workstation','#my-studies'].includes(location.hash)){
-    const id=dest==='two-hole'||location.hash==='#two-hole'?'replay':location.hash.slice(1)
-    requestAnimationFrame(()=>el(id).scrollIntoView())
-  }
+  const id = el('projects').dataset.landing
+  if(id) requestAnimationFrame(()=>el(id).scrollIntoView())
 })()

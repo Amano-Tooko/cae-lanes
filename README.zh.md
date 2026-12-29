@@ -27,11 +27,13 @@
 
 ## CAE Pocket · Android Beta
 
-网页可在本机求解三维直杆和二维开孔板。双孔板拉伸演示使用自配工作站，网页未附该模型。
+在浏览器里改载荷、划网格，直接试算二维开孔板或小型三维直杆。新版首页的偏心双孔板使用公开的合成几何，提供四级网格预计算回放，尚未收敛，仅供诊断。
 
 [**打开手机工程台**](https://amano-tooko.github.io/cae-lanes/pocket/) · [Android Beta 下载](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk) · [上手与复核](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/pocket/README.md)
 
-工程台在本地计算二维和受限三维静力。多面耦合与几何非线性需要工作站。下方查看器回放预先算好的 CalculiX 结果。
+公开下载的 **Android v0.8.0 Beta** 请配套使用 [v0.8.0 工作站](https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/pocket/README.md)。新版扫码与短码配对需要从同一份源码构建客户端和工作站。网页版不连接工作站。多面耦合与几何非线性限工作站登记工况。
+
+[双模式试用说明](docs/pocket/DUAL.md) · [caepocket.cn 独立站候选、路径与验收](docs/pocket/SITE-CN.md)
 
 <p align="center">
   <img height="306" alt="开孔板 S11" src="https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/docs/pocket/media/android-plate.png">

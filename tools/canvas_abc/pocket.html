@@ -25,9 +25,12 @@ body[data-tab=projects] main>header{display:none}
 #trial .copy p{font-size:clamp(16px,1.43vw,20px);line-height:1.65}
 #trial .actions{gap:9px;flex-wrap:wrap;margin:26px 0 12px}
 #trial small{font-size:13px;color:#536d76;line-height:1.7}
+#trial .compat{display:block;margin-top:6px;line-height:1.65}
+#trial .compat a,#trial #workstation a{color:#006658;text-decoration:underline;text-underline-offset:3px}
+#trial .compat b{font-weight:650;color:#264e59}
 #trial .viewer{background:radial-gradient(ellipse at 62% 30%,#194452,#102b36 78%);border-radius:18px;color:#e6f7fa;padding:19px 22px 15px;box-shadow:0 18px 34px -18px #0c465357;min-width:0}
 #trial .caption{justify-content:space-between;font-size:14px;gap:8px}
-#trial .caption span{color:#86e5ce;font-size:12px}
+#trial .caption span{color:#ffd99e;font-size:12px}
 #trial #fieldReplay{display:block;width:100%;aspect-ratio:1.92;height:auto;cursor:crosshair;touch-action:pan-y;background:linear-gradient(#c5e9f50c 1px,transparent 1px),linear-gradient(90deg,#c5e9f50c 1px,transparent 1px);background-size:24px 24px;margin:12px 0 8px}
 #trial .legend{font-size:12px;gap:9px;white-space:nowrap}
 #trial .legend i{height:7px;flex:1;border-radius:3px}
@@ -83,6 +86,15 @@ body[data-tab=projects] main>header{display:none}
 }
 </style>
 <div id="trial">
+<script>
+  // Explicit catalogue links take precedence over auto-opening a saved study.
+  // Do this before the application boot so no solver starts in the background.
+  const trialTarget = new URLSearchParams(location.search).get('case') === 'two-hole' ||
+    location.hash === '#two-hole' ? 'replay' : location.hash.slice(1)
+  if (['replay','workstation','my-studies'].includes(trialTarget)) {
+    document.getElementById('projects').dataset.landing = trialTarget
+  }
+</script>
 <div class="mast">
 <strong><svg width="33" height="34" viewBox="0 0 34 34" aria-hidden="true"><path fill="#006f60" d="M17 0 33 9v16l-16 9L1 25V9Z"/><path stroke="#b2f4da" fill="none" stroke-width="1.4" d="m1 9 16 8L33 9M17 17v17M1 9l16 25L33 9M1 25 17 0l16 25"/></svg>CAE Pocket</strong>
 <a class="secondary" href="#workstation">工作站</a><a class="secondary" href="https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/pocket/README.md" rel="noreferrer" target="_blank">使用文档</a>
@@ -98,15 +110,16 @@ body[data-tab=projects] main>header{display:none}
 <a class="launch" href="https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk">下载 Android</a>
 <a class="launch" href="#workstation">连接工作站</a>
 </div>
-<small>免安装、免注册。改载荷后点「划分网格」。</small>
+<small>网页免安装、免注册。改载荷后点「划分网格」。</small>
+<small class="compat"><b>Android v0.8.0 Beta</b> 不支持新版扫码或短码配对。<br><a href="https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/pocket/README.md" target="_blank" rel="noopener noreferrer">旧版连接教程</a>　<a href="https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk.sha256" rel="noreferrer">校验下载文件</a></small>
 </div>
 <div class="viewer" id="replay">
-<div class="caption"><b>偏心双孔板 · 预计算回放</b><span>平面应力</span></div>
+<div class="caption"><b>偏心双孔板 · 预计算回放</b><span>未收敛 · 仅诊断</span></div>
 <canvas id="fieldReplay" aria-label="合成双孔板有限元云图，点击三角形查看单元等效应力"></canvas>
 <div class="legend">Mises · MPa <span id="rangeLow"></span><i></i><span id="rangeHigh"></span></div>
 <output id="readSample" aria-live="polite"></output>
 <div class="switches" id="trial-levels"><button id="trial-wire" aria-pressed="true">网格线</button></div>
-<small>切换网格等级或点选单元。网格未收敛，仅供诊断。</small>
+<small>平面应力模型，切换网格等级或点选单元。网格未收敛，仅供诊断。</small>
 </div>
 </div>
 <div class="choices">
@@ -114,15 +127,15 @@ body[data-tab=projects] main>header{display:none}
 <div><div class="tag">02　/　本机三维</div><h2>用一根杆验证位移</h2><p>60 × 20 × 10 mm，轴向拉力 2,000 N。点「三级求解」，用理论端位移 0.003 mm 核对结果。旋转、剖切或播放静力变形演示。</p><button id="trial-bar">试算三维轴拉　→</button></div>
 </div>
 <div class="split" id="workstation">
-<div><div class="tag">03　/　ANDROID + PC</div><h2>把计算交给自己的电脑</h2><p>电脑生成网格、求解并保留原始文件，手机取回结果。只用浏览器也能完成上面的本机试算。</p><small>扫码配对需要配套的本地测试版和工作站。上方下载的是已发布的 v0.8.0 Beta，采用旧版连接方式。</small></div>
+<div><div class="tag">03　/　ANDROID + PC</div><h2>把计算交给自己的电脑</h2><p>电脑生成网格、求解并保留原始文件，手机取回结果。只用浏览器也能完成上面的本机试算。</p><small>新版配对仅供源码测试，需要同一版本的 Android 客户端和工作站。公开下载的 v0.8.0 Beta 与新协议不兼容，请配套使用 v0.8.0 工作站。</small></div>
 <ol>
 <li><h3>在电脑上启动</h3><p>在已准备好依赖和构建产物的源码目录运行</p><code>python tools/canvas_abc/station.py --phone-port 14828</code></li>
-<li><h3>通过私有隧道配对</h3><p>仅转发手机端口。打开 Android 工程页的「工作站连接」，扫码或输入电脑显示的一次性码。</p></li>
+<li><h3>通过私有隧道配对</h3><p>仅转发电脑的回环端口 14828 到手机同一端口。打开配套 Android 测试版的「工作站连接」，扫码或输入电脑显示的一次性码。</p></li>
 <li><h3>在原工程取回结果</h3><p>选择可用的 Gmsh + CalculiX，提交三维轴拉。断线后回到同一工程，找回原任务。</p></li>
 </ol>
 </div>
 <div class="split">
-<div><h3>从轮廓到云图</h3><p>手绘或导入 DXF 轮廓，设置材料、约束和载荷。本机三维限小型模型和线弹性。文字修改使用本地规则，AI 辅助需要另行配置电脑端通道并主动提交。</p></div>
+<div><h3>从轮廓到云图</h3><p>手绘或导入 DXF 轮廓，设置材料、约束和载荷。本机三维限小型模型和线弹性。文字修改使用本地规则。AI 辅助需另行配置电脑端通道并主动提交。</p></div>
 <div><h3>读懂计算边界</h3><p>本页双孔板是公开合成模型，右边局部受拉，最近两次位移变化约 3.63% 和 1.56%，未连续满足 2% 判据。商业求解器仅有部分桌面接口，需另行授权，手机无法派发。</p></div>
 </div>
 <div class="verification">
@@ -135,5 +148,5 @@ body[data-tab=projects] main>header{display:none}
 <a href="../">预计算回放</a>
 <a href="#replay">双孔板回放</a>
 </footer>
-<small>仅限公开算例。此页不连接工作站。三维需要 WebGL 2，计算需要 WebAssembly。结果仅供教学和复核。</small>
+<small>仅限公开算例。此页不连接工作站。草稿保存在当前浏览器和站点，换域名后请回原网址查看。三维需要 WebGL 2，计算需要 WebAssembly。结果仅供教学和复核。</small>
 </div></div>
