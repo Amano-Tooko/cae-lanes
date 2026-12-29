@@ -34,7 +34,7 @@ python -B tools/canvas_abc/test_pages.py
 - 浏览器仅向固定的 Umami Cloud 收集路径发送页面标识、规范化路径、公开站点 UUID、可选的来源分类和固定事件名。不附带原始来源链接、自由输入、工程、文件、参数、结果、账号、访客 ID 或 Cookie。与任何外部 HTTPS 请求一样，收集端会处理网络 IP 和浏览器请求头。参见 [Umami 指标说明](https://docs.umami.is/docs/metric-definitions)。
 - 不等待服务器响应，不接受跳转，不重试，不缓存离线事件。请求最多并发 6 个，2.5 秒超时。拦截、限流、快速离开和网络不通均可能少计。首次来源缺失或共享链接被转发也会影响归因。
 
-## 将来启用及回退
+## 上线与回退
 
 1. 在自己管理的 Umami Cloud 中登记 amano-tooko.github.io，只用公开的 Website ID。此实现使用 [Umami 官方接收接口](https://docs.umami.is/docs/api/sending-stats)，不支持用 URL 参数指定接收端。启用前确认隐私说明与站点实际使用范围。
 2. 创建一个新的空输出路径。以下命令假设已有默认的 `build/pages`。在 PowerShell 中先将公开 UUID 赋给变量 `$siteId`，不用提供账号密码或 API 密钥。
@@ -45,5 +45,5 @@ python -B tools/canvas_abc/check_release.py --site build/pages-counted --metrics
 python -B tools/canvas_abc/test_pages.py --site build/pages-counted
 ```
 
-3. 只有经过另外审核并部署指定构建才会生效。保持域名和路径不变。发布后用测试访问确认 Umami 面板收到一次访问、对应渠道和操作，核对移动网络下是否可达。历史流量无法补录。
-4. 回退时重新部署不带参数的默认构建。用户不用删除数据或重新安装。已打开的页面会沿用原版本，下一次加载后才切换。
+3. 在 GitHub Actions 手动运行 `Publish verified viewer`，选择 `main`，在 `pocket_website_id` 输入公开的 Website ID。工作流先校验离线版，再逐字节核对统计版，仅部署通过检查的站点。保持域名和路径不变。上线后在 Umami 后台核对一次真实访问。历史流量无法补录。
+4. 回退时重新运行该工作流，留空 `pocket_website_id`。用户不用删除数据或重新安装。已打开的页面会沿用原版本，下一次加载后才切换。

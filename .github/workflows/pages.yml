@@ -1,6 +1,11 @@
 name: Publish verified viewer
 on:
   workflow_dispatch:
+    inputs:
+      pocket_website_id:
+        description: 'Pocket only: public Umami website UUID. Leave empty to disable metrics. Never enter a key.'
+        required: false
+        type: string
 permissions: {}
 concurrency:
   group: pages
@@ -22,6 +27,8 @@ jobs:
           persist-credentials: false
       - run: python3 -m unittest discover -s tests -p test_viewer.py
       - name: Assemble the two public entry points
+        env:
+          POCKET_WEBSITE_ID: ${{ inputs.pocket_website_id }}
         run: |
           set -euo pipefail
           python3 -m pip install --target build/abc/wasmtool ziglang==0.13.0
@@ -32,6 +39,11 @@ jobs:
           python3 -B tools/canvas_abc/free/cad.py --fetch
           python3 -B tools/canvas_abc/pages.py
           python3 -B tools/canvas_abc/check_release.py
+          if [[ -n "$POCKET_WEBSITE_ID" ]]; then
+            mv build/pages build/pages-offline
+            python3 -B tools/canvas_abc/pages.py --umami-id "$POCKET_WEBSITE_ID"
+            python3 -B tools/canvas_abc/check_release.py --metrics-base build/pages-offline --umami-id "$POCKET_WEBSITE_ID"
+          fi
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
