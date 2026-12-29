@@ -3,6 +3,7 @@
 ;(() => {
   const rows = __OFFSET_FIELDS__
   const el = id => document.getElementById(id)
+  el('trial-create').onclick = () => el('create').click()
   el('trial-bar').onclick = () => el('sv-example').click()
   el('trial-again').onclick = el('trial-plate').onclick = () => el('sample').click()
 
@@ -74,6 +75,10 @@
   }
   new ResizeObserver(draw).observe(canvas)
   draw()
+  // Surface saved work before the import tools, without duplicating any project controls.
+  const intro = el('projects').querySelector('.projectIntro')
+  intro.textContent = '在这里继续编辑或重命名已保存的工程。草稿保存在当前浏览器中。'
+  intro.after(el('projects').querySelector('.domainHead'), el('domainList'), el('cadFolder'), el('plateFolder'))
   const id = el('projects').dataset.landing
   if(id) requestAnimationFrame(()=>el(id).scrollIntoView())
 })()

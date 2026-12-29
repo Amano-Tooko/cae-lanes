@@ -5,7 +5,7 @@ body[data-tab=projects] main>header{display:none}
 #trial{color:#102e39;--green:#006f60;--edge:#c6d8d8;margin-bottom:42px}
 #trial a{color:inherit;text-decoration:none}
 #trial a:hover{text-decoration:underline;text-underline-offset:5px}
-#trial .mast,#trial .mast a,#trial .launch,#trial .actions,#trial .mast strong,#trial footer,#trial .caption,#trial .legend,#trial .switches{display:flex;align-items:center}
+#trial .mast,#trial .mast a,#trial .mast strong,#trial footer,#trial .caption,#trial .legend,#trial .switches{display:flex;align-items:center}
 #trial .mast{gap:clamp(12px,2vw,27px);height:74px;border-bottom:1px solid var(--edge)}
 #trial .mast strong{margin-right:auto;gap:9px;font:750 22px system-ui;letter-spacing:-.6px;white-space:nowrap}
 #trial .mast a{height:44px;color:#244d57;font-weight:600}
@@ -13,8 +13,8 @@ body[data-tab=projects] main>header{display:none}
 #trial button,#trial .launch{border:1px solid var(--edge);background:transparent;color:#134b50;font-size:15px;line-height:1.35;font-weight:600;border-radius:9px;padding:12px 15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;cursor:pointer;white-space:normal}
 #trial :focus-visible{outline:3px solid #ef9f44;outline-offset:3px}
 #trial .launch:hover,#trial button:hover{border-color:#199483;background:#e3f3f1;text-decoration:none}
-#trial #trial-plate{background:var(--green);color:white;border-color:transparent}
-#trial #trial-plate:hover{background:#005348}
+#trial #trial-create{background:var(--green);color:white;border-color:transparent}
+#trial #trial-create:hover{background:#005348}
 #trial .hero{display:grid;grid-template-columns:1fr 1.2fr;align-items:center;gap:4vw;padding:clamp(44px,6vw,88px) 0}
 #trial .tag{font:650 12px/1.5 system-ui;letter-spacing:.11em;color:var(--green);display:flex;gap:9px;align-items:center}
 #trial .tag:before{content:'';height:2px;width:24px;background:currentColor}
@@ -23,7 +23,12 @@ body[data-tab=projects] main>header{display:none}
 #trial p{font-size:15px;color:#42616b;line-height:1.82;margin:10px 0 17px}
 #trial .copy p span{display:inline-block}
 #trial .copy p{font-size:clamp(16px,1.43vw,20px);line-height:1.65}
-#trial .actions{gap:9px;flex-wrap:wrap;margin:26px 0 12px}
+#trial .copy p a{color:var(--green);text-decoration:underline;text-underline-offset:4px;text-decoration-color:#88bcb4}
+#trial .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:26px 0 12px}
+#trial .actions>*{padding:12px 4px;white-space:nowrap}
+#trial .actions svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#projects #my-studies{scroll-margin-top:16px}
+#projects #my-studies #create{background:white;color:#006f60;border-color:#b7d2cd}
 #trial small{font-size:13px;color:#536d76;line-height:1.7}
 #trial .compat{display:block;margin-top:6px;line-height:1.65}
 #trial .compat a,#trial #workstation a{color:#006658;text-decoration:underline;text-underline-offset:3px}
@@ -59,10 +64,12 @@ body[data-tab=projects] main>header{display:none}
 #trial footer a{display:inline-flex;align-items:center;min-height:44px;color:#bcf5e9}
 #trial .notes small{color:#c9dfdf}
 #sv-example,#cp-open,#ccx,#sv-engine option:not([value=wasm]){display:none!important}
+@media(max-width:1080px){
+#trial .actions>*{flex-direction:column;gap:5px;font-size:14px;padding:10px 2px}
+}
 @media(max-width:980px){
 #trial .hero{gap:22px;grid-template-columns:1fr 1.05fr}
 #trial .actions{gap:6px}
-#trial .actions>*{padding:10px 9px;font-size:14px}
 #trial .viewer{padding:16px}
 }
 @media(max-width:760px){
@@ -74,8 +81,8 @@ body[data-tab=projects] main>header{display:none}
 #trial h1{margin:10px 0 12px;font-size:clamp(36px,10vw,51px)}
 #trial .copy p span{display:block}
 #trial .copy p{font-size:16px;line-height:1.6;margin-bottom:10px}
-#trial .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:15px 0 8px}
-#trial #trial-plate{grid-column:1/-1;font-size:16px}
+#trial .actions{margin:15px 0 8px}
+#trial .actions>*{font-size:clamp(13px,3.8vw,15px)}
 #trial .viewer{padding:14px;border-radius:13px}
 #trial small{font-size:12px}
 #trial .caption{font-size:13px}
@@ -104,13 +111,13 @@ body[data-tab=projects] main>header{display:none}
 <div class="copy">
 <div class="tag">移动工程台　/　静力分析</div>
 <h1>把有限元仿真<br><em>装进口袋。</em></h1>
-<p>轻量模型手机直接算，<span>复杂工程连接自己的工作站。</span></p>
+<p>轻量模型手机直接算，<span>复杂工程连接<a href="#workstation">自己的工作站</a>。</span></p>
 <div class="actions">
-<button id="trial-plate">立即在线仿真　→</button>
-<a class="launch" href="https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk">下载 Android</a>
-<a class="launch" href="#workstation">连接工作站</a>
+<button id="trial-create"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4M13 21h8"/></svg>立即开始建模</button>
+<button id="trial-plate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4 20 12 6 20Z"/></svg>体验仿真算例</button>
+<a class="launch" href="https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>下载 Android</a>
 </div>
-<small>网页免安装、免注册。改载荷后点「划分网格」。</small>
+<small>免安装、免注册。从空白画布开始，或试算预设开孔板。</small>
 <small class="compat"><b>Android v0.8.0 Beta</b> 不支持新版扫码或短码配对。<br><a href="https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/pocket/README.md" target="_blank" rel="noopener noreferrer">旧版连接教程</a>　<a href="https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk.sha256" rel="noreferrer">校验下载文件</a></small>
 </div>
 <div class="viewer" id="replay">

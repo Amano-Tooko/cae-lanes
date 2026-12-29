@@ -119,7 +119,13 @@ def pocket(browser,w,h):
     resp = p.goto(DOMAIN)
     assert resp.status==200 and p.evaluate('window.isSecureContext && location.origin==="https://caepocket.cn"')
     assert resp.security_details()['protocol'].startswith('TLS')
-    expect(s('#trial-plate')).to_be_in_viewport()
+    entries = s('#trial .actions').locator('button, a')
+    expect(entries).to_have_text(['立即开始建模','体验仿真算例','下载 Android'])
+    for entry in entries.all():
+        expect(entry).to_be_in_viewport()
+    assert entries.evaluate_all('''buttons => buttons.every(b =>
+        b.offsetTop === buttons[0].offsetTop && b.clientWidth >= b.scrollWidth &&
+        b.clientHeight >= 44)''')
     expect(s('#trial a[href$=".apk"]')).to_have_attribute('href',APK_URL)
     expect(s('#trial a[href$=".sha256"]')).to_have_attribute('href',APK_URL+'.sha256')
     expect(s('.compat')).to_contain_text('不支持新版')
@@ -127,7 +133,39 @@ def pocket(browser,w,h):
     expect(s('#readSample')).to_contain_text('731 三角形')
     assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
     shot('home')
-    touch('.actions a[href="#workstation"]')
+    # An empty workspace and the demonstration use separate project stores.
+    ctx.set_offline(True)
+    touch('#trial-create')
+    expect(s('#fx-selection')).to_contain_text('0 顶点 / 0 孔')
+    expect(s('#fx-board')).to_be_visible()
+    assert p.evaluate("localStorage.getItem('cae/plate/v1/offline')") is None
+    touch('#fx-tools [data-tool=box]')
+    touch('#fx-apply')
+    expect(s('#fx-selection')).to_contain_text('4 顶点 / 0 孔')
+    shot('model')
+    touch('#fx-exit')
+    touch('.mast a[href="#my-studies"]')
+    expect(s('#my-studies')).to_be_in_viewport()
+    card=s('#domainList article').first
+    touch('#domainList article summary')
+    card.locator('input').fill('自绘矩形')
+    touch('#domainList article details button')
+    expect(card.locator('b')).to_have_text('自绘矩形')
+    expect(card.locator('.openDomain')).to_be_in_viewport()
+    shot('studies')
+    ctx.set_offline(False)
+    p.reload()
+    expect(s('#my-studies')).to_be_in_viewport()
+    touch('#domainList .openDomain')
+    expect(s('#fx-selection')).to_contain_text('4 顶点 / 0 孔')
+    touch('#fx-exit')
+    touch('#trial-create')
+    expect(s('#fx-selection')).to_contain_text('0 顶点 / 0 孔')
+    touch('#fx-exit')
+    expect(s('#domainList article')).to_have_count(2)
+    drawing=p.evaluate("localStorage.getItem('cae.domain.v1')")
+    assert drawing and '自绘矩形' in drawing
+    touch('.copy a[href="#workstation"]')
     expect(s('#workstation')).to_be_in_viewport()
     expect(s('#workstation')).to_contain_text('不兼容')
     if w==1440:
@@ -145,6 +183,9 @@ def pocket(browser,w,h):
     expect(s('#replay')).to_be_in_viewport()
     ctx.set_offline(True)
     touch('#trial-plate')
+    for name,value in [('length','300'),('width','100'),('thickness','1'),('diameter','20')]:
+        expect(s(f'input[name="{name}"]')).to_have_value(value)
+    expect(s('#free2')).not_to_be_visible()
     field=s('input[name="traction"]')
     expect(field).to_have_value('10')
     stresses=[]
@@ -179,6 +220,9 @@ def pocket(browser,w,h):
     expect(s('#save')).to_be_enabled(timeout=30000)
     expect(s('#stress')).to_have_text(str(stresses[1]))
     touch('#homeButton')
+    assert p.evaluate("localStorage.getItem('cae.domain.v1')")==drawing
+    expect(s('#domainList article')).to_have_count(2)
+    print('HOMEPAGE_OK',w,'blank, edit, rename, restore, separate plate, APK',flush=True)
     ctx.set_offline(True)
     touch('#trial-bar')
     touch('#sv-run')

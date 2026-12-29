@@ -102,7 +102,7 @@ def trial(browser, site, w, h):
     expect(s('#readSample')).to_contain_text('单元 #')
     p.screenshot(path=OUT/f'replay-{w}.png')
     p.goto(url)
-    s('.actions a[href="#workstation"]').tap()
+    s('.copy a[href="#workstation"]').tap()
     expect(s('#workstation')).to_be_in_viewport()
     p.screenshot(path=OUT/f'connect-{w}.png')
     s('#trial-plate').tap()
