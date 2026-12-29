@@ -1,6 +1,7 @@
 <div id="sl-study" class="sl-panel" hidden>
 <div id="sv-status" role="status">选择两个不相邻的平面</div>
 <div class="sv-row"><button id="sv-edit">载荷与网格</button><button id="sv-view">求解结果</button><button id="sv-export">导出 JSON</button></div>
+<button id="sv-resume" class="primary" hidden>找回原任务</button>
 <section id="sv-setup">
 <div class="sv-row"><button id="sv-fix">① 点固定面</button><select id="sv-rest" aria-label="固定面"></select></div>
 <div class="sv-row"><button id="sv-load">② 点受力面</button><select id="sv-end" aria-label="受力面"></select></div>
@@ -18,7 +19,6 @@
 <label><input type="checkbox" id="sv-refine"> 工作站受力面局部加密</label>
 <p>等级越高，目标单元越小。全局网格尺寸按最长边 ÷ 等级估算。未收敛时可启用全局细化重算。</p></div>
 <p id="sv-route"></p>
-<div class="sv-row"><button id="sv-resume" hidden>找回原任务</button></div>
 <p>固定面锁定三个方向，合力沿全局坐标按受力面面积均布。蓝色固定、橙色受力。只选单个连通平面，曲面按小平片处理。相邻面或分离实体不能提交。</p>
 <p>各向同性小变形线弹性。四节点四面体，尺寸 mm。离线限规则长方体和小型 Z 向直拉伸体，最多 1750 节点。工作站使用当前实体的三角边界重建体网格，最多 12000 节点。单次计算三级网格。</p>
 </section>

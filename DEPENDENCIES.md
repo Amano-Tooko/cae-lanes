@@ -23,6 +23,8 @@ The mobile assets are built separately from the Python wheel. Both public bundle
 | [Three.js r180](https://github.com/mrdoob/three.js/blob/r180/LICENSE) | MIT, including OrbitControls. The import path is rewritten to reference the bundled module. |
 | [Manifold 4.0.0](https://github.com/elalish/manifold/blob/v4.0.0/LICENSE) | Apache-2.0. The npm JS and WebAssembly payloads are compressed for local loading. |
 
+The Android pairing preview compiles [ZXing Core 3.5.3](https://github.com/zxing/zxing/blob/zxing-3.5.3/LICENSE) (Apache-2.0) into the APK for local QR decoding. The license is appended to `assets/LICENSE`. The workstation can use separately installed [python-qrcode](https://github.com/lincolnloop/python-qrcode/blob/main/LICENSE) (BSD) for QR generation. The QA-only Python decoder zxing-cpp and Pillow are not shipped.
+
 Zig, npm, JDK and Android SDK tools are build inputs. The optional workstation uses separately installed Gmsh, CalculiX, NumPy and SciPy. No corresponding solver binaries are included in the APK or Pages. The optional development-only occt-import-js reader is excluded from both public builds. Review [Open CASCADE licensing](https://dev.opencascade.org/resources/licensing) including the exception, corresponding source and relinking requirements before considering a distribution with it.
 
 公开版内置前端许可文本。STL 可直接导入，STEP 走本地工作站登记。开发用的直接 STEP 读取组件不进入分发包。

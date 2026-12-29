@@ -107,7 +107,7 @@ function switchProject(next){
   ready=true
   $('progress').textContent='V'+project.version+' · 待计算'
   messages();jobs()
-  $('computer').hidden=!binding
+  $('computer').hidden=!binding||binding.options.ccx===false
   $('questFirst').hidden=!binding?.options.quest
   $('ask').hidden=!binding?.options.ai
   $('availability').textContent=binding?.options.ai?'仅发送文字、参数及结果摘要到已接收的本机 Codex 通道。':'当前未连接 Codex。可使用本地规则或在设计页手改。'

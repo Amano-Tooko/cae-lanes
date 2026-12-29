@@ -13,6 +13,8 @@ PACKAGE = "org.caelanes.pocket.beta"
 cli = argparse.ArgumentParser()
 cli.add_argument("serial", help="Explicit emulator-NNNN serial on a dedicated ADB server")
 cli.add_argument("--avd", required=True)
+cli.add_argument("--recover", action="store_true", help="With --station, kill the client during a job and re-pair using a QR image")
+cli.add_argument("--station", action="store_true", help="Test the private emulator-to-host gateway instead")
 cli.add_argument("--solid",action="store_true",help="Also run the three-grid bar before the plate")
 cli.add_argument("--refine", action="store_true", help="Preview, refine the hole and solve all four levels")
 args = cli.parse_args()
@@ -80,6 +82,10 @@ if shell("sha256sum",installed).split()[0]!=hashlib.sha256(apk.read_bytes()).hex
 shell("am","force-stop",PACKAGE)
 start()
 locate("＋ 新工程")
+if args.station:
+    from check_station import exercise
+    exercise(shell, locate, tap, capture, run, start, PACKAGE, args.recover)
+    raise SystemExit(0)
 if args.solid:
     tap("三维轴拉校验 · 试算三档网格")
     tap("③ 三级求解")

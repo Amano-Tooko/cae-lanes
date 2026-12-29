@@ -4,6 +4,12 @@
 
 Pocket has a Simplified Chinese UI. Run a problem in a browser tab or install the standalone app. The [main viewer](https://amano-tooko.github.io/cae-lanes/) still replays precomputed CalculiX data. The browser trial runs the local solver and has no workstation connection.
 
+## Local dual-mode preview
+
+The links above still point to v0.8.0. Build the app, site and workstation from the same checkout for QR pairing. Keep the released app with its matching v0.8.0 workstation. A test signing key cannot update the public APK.
+
+Open `build/pages/pocket/index.html`. Choose 立即在线仿真 for an editable plate, change the traction, then choose 划分网格 → 48 → 四级仿真. Use the same mesh when comparing results. The axial bar runs locally. Append `#replay` or `?case=two-hole` for the diagnostic two-hole field generated at build time. See [pairing and verification](DUAL.md) for the optional workstation.
+
 ## First solve
 
 1. Check the [APK digest and signing certificate](RELEASE.md) before opening the downloaded file. The Beta has its own package ID, `org.caelanes.pocket.beta`. You can keep the lab app alongside it. Drafts are separate. Android API 26 is the minimum for installation. Use a current WebView with WebAssembly, WebGL 2 and DecompressionStream.
@@ -24,10 +30,10 @@ Follow [BUILD.md](BUILD.md) first. From the source root in PowerShell, use a new
 ```powershell
 python -B tools/canvas_abc/solid/bar.py build/bar --verify
 $session = [guid]::NewGuid().ToString('N')
-python -B tools/canvas_abc/desktop.py serve $session --solids --fixture build/bar/bar.json --phone --minutes 60
+python -B tools/canvas_abc/desktop.py serve $session --solids --fixture build/bar/bar.json --phone --phone-port 14828 --minutes 60
 ```
 
-Open the printed `/solid` URL on the computer. For the app, privately forward the same local loopback port on both devices and enter the current port-code in 工作站连接. The app does not set up forwarding. Without a tunnel, use the computer UI and manually transfer a result JSON to 三维工况 / 回放. Keep pairing codes and files private. Jobs may continue after polling stops. Use `resume` in place of `serve` with the same session ID, pair again and retrieve the job.
+Open the printed `/pair` URL on the computer and follow the desktop link to `/solid`. Privately forward only the mobile port 14828 to the same loopback port on the computer. Keep the management port private. Scan or enter the current port-code in 工作站连接. The app does not set up forwarding. Without a tunnel, use the computer UI and manually transfer a result JSON to 三维工况 / 回放. Keep pairing codes and files private. Jobs may continue after polling stops. Use `resume` in place of `serve` with the same session ID, pair again and retrieve the job.
 
 Select 工作站 · 多面耦合. The generated 20 × 8 × 4 mm STEP bar has two fixed faces and two rigidly coupled faces. The 0.02 mm axial reference-point displacement, E = 1000 MPa and ν = 0 give a linear reference of 32 N and 1 MPa. Check this first. Geometric nonlinearity is a separate run. Register only trusted local geometry. The workstation sends geometry and fields to the paired client.
 

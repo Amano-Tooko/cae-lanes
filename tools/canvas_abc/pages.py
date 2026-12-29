@@ -2,6 +2,7 @@
 import argparse
 from pathlib import Path
 import shutil
+import subprocess
 from build import ROOT, OUT, SOURCE
 from fem.bundle import build
 from free.cad import attach
@@ -18,13 +19,13 @@ def stage(dest, umami_id=None):
     if 'id="cad-occ' in html or 'window.volumeSession=' in html:
         raise ValueError('Unexpected STEP binary or workstation token in public build')
     guide=(SOURCE/'pocket.html').read_text('utf8')
-    html=html.replace('<p class="projectIntro">',guide+'<p class="projectIntro">',1)
+    anchor='<div class="head"><h1>我的工程'
+    html=html.replace(anchor,guide+'<div id="my-studies" class="head"><h1>我的工程',1)
     html=html.replace('<title>CAE 工程台 | cae-lanes</title>',
                       '<title>CAE Pocket · 浏览器试算</title><meta name="referrer" content="no-referrer">')
-    html=html.replace('</body>','''<script>
-    document.getElementById("trial-bar").onclick=()=>document.getElementById("sv-example").click()
-    document.getElementById("trial-plate").onclick=()=>document.getElementById("sample").click()
-    </script></body>''',1)
+    replay=subprocess.check_output(['node',str(SOURCE/'pocket_replay.cjs')]).decode('ascii')
+    app=(SOURCE/'pocket.js').read_text('utf8').replace('__OFFSET_FIELDS__', replay)
+    html=html.replace('</body>','<script>'+app+'</script></body>',1)
     assert html.count('id="trial-bar"')==1 and "default-src 'none'" in html and 'connect-src' not in html
     if umami_id is not None:
         html=instrument(html,umami_id)

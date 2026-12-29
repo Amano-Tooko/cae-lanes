@@ -15,9 +15,10 @@ const baseTab=showTab
 showTab=function(next){
   if(next==='design'&&$('reviewDraft'))showPaper()
   baseTab(next)
-  $('phoneTitle').textContent=next==='projects'?'CAE 工程台':project.name
+  $('phoneTitle').textContent=next==='projects'?'CAE Pocket':project.name
   $('phoneHint').textContent=next==='projects'?'本地项目':({talk:'工程对话',history:'任务与版本',view:'计算结果',design:'开孔板拉伸'})[next]
   if(next==='view'&&!fields.length)mobileSummary()
+  if(next==='design'&&binding)$('computer').hidden=!binding.options.ccx
 }
 function mobileSummary(){
   const j=project.jobs.find(j=>j.version===project.version&&j.details)
@@ -52,7 +53,18 @@ function phoneBack(){
 function phoneBoot(){
   const header=document.querySelector('header')
   header.insertAdjacentHTML('afterbegin','<button id="workspace" aria-label="切换工程"><svg viewBox="0 0 24 24"><path d="M12 2 2 7.5 12 13l10-5.5zM2 12l10 5.5L22 12M2 16.5 12 22l10-5.5"/></svg><span><b id="phoneTitle"></b><small id="phoneHint"></small></span></button>')
-  $('plateFolder').insertAdjacentHTML('afterend','<details class="projectFolder" id="station"><summary>工作站连接 · 可选</summary><p id="localInfo"></p><input id="code" type="password" autocomplete="off" placeholder="端口-配对码"><div class="run"><button id="connect">连接</button><button id="disconnect">断开</button></div><p id="connected">仅本机 · 无需账号</p></details>')
+  $('projects').querySelector('.projectIntro').insertAdjacentHTML('afterend',`
+    <details class="projectFolder" id="station"><summary>工作站连接 <span id="linkState">本机模式</span></summary>
+    <p id="localInfo"></p>
+    <div class="run"><button id="scanPC">扫码配对</button><button id="imagePC">从图片识别</button></div>
+    <label for="code">电脑上的端口和一次性码</label>
+    <input id="code" type="password" maxlength="20" autocomplete="off" placeholder="端口-12 位数字" spellcheck="false">
+    <div class="run"><button id="connect" class="primary">确认配对</button><button id="reconnect" hidden>检查连接</button><button id="disconnect" hidden>解除配对</button></div>
+    <p id="connected" role="status">无需账号。扫码后核对端口，再确认连接。</p>
+    <p id="capabilities"></p>
+    <button id="remoteBar" hidden>工作站试算 · 三维轴拉</button>
+    <small>二维码由 ZXing 3.5.3 在本机识别 · Apache 2.0</small>
+    </details>`)
   $('bar').insertAdjacentHTML('afterbegin','<button data-tab="projects">工程</button>')
   const icons=['M3 5h7l2 3h9v12H3Z','M4 17 16 5l3 3L7 20H4ZM14 7l3 3','M3 4h18v13H9l-5 4v-4H3ZM7 9h10M7 13h6','M6 6H4v15h16V6h-2M9 3h6v5H9ZM8 14l3 3 5-5','M4 4v16h17M9 16v-4M14 16V6M19 16V9']
   document.querySelectorAll('#bar button').forEach((b,i)=>{
@@ -60,33 +72,80 @@ function phoneBoot(){
     b.onclick=()=>showTab(b.dataset.tab)
   })
   $('workspace').onclick=()=>showTab('projects')
-  $('localInfo').textContent=(Device.emulator()?'模拟器通过宿主回环连接。':'需先通过私有连接把工作站回环端口转发到本机。')+'多面耦合发送登记标识、选面与工况。普通三维另发三角片。二维专项提交参数、载荷和摘要。'
-  $('connect').onclick=async()=>{
-    if(!Device.pair($('code').value.trim())){disconnect('配对码格式有误。');return}
-    $('code').value=''
-    $('connected').textContent='连接中…'
-    try{
-      const r=await nativeRequest('/fem-options')
-      if(!r.ok)throw Error()
-      const options=await r.json()
-      binding={phone:true,editor:'a',options}
-      window.solidReady=!!options.solid
-      $('connected').textContent='已连接 · CalculiX'+(options.solid?' / 三维':'')+(options.coupled?' / 多面耦合':'')+(options.quest?' / Quest':'')+(options.ai?' / Codex 收件':'')
-      updateConnection()
-      resumeJobs()
-    }catch{disconnect('配对失败。请检查工作站、端口转发和配对码。')}
+  $('localInfo').textContent=(Device.emulator()?'模拟器仅连宿主回环。':'电脑运行 station.py，先用私有隧道转发手机端口。')+'配对不发送模型。提交时传递工况、几何或登记编号及所选面。'
+  let busyLink=false
+  window.pairScanned=value=>{
+    $('code').value=value
+    $('connected').textContent=value?'识别到端口 '+value.split('-')[0]+'，核对后点确认配对。':'未找到有效配对码，请选清晰的小图或手动输入。'
+  }
+  $('scanPC').onclick=()=>Device.scan(false)
+  $('imagePC').onclick=()=>Device.scan(true)
+  $('remoteBar').onclick=()=>{
+    window.pocketRemoteOnce=true
+    $('sv-example').click()
   }
   function updateConnection(){
-    $('computer').hidden=!binding
+    $('computer').hidden=!binding?.options.ccx
     $('ask').hidden=!binding?.options.ai
     $('availability').textContent=binding?.options.ai?'向本次本机 Codex 通道提交文字、参数及结果摘要。':'仅使用本地规则。工作站连接需先在工程页配对。'
     $('questFirst').hidden=!binding?.options.quest
+    $('remoteBar').hidden=!window.solidReady
+    $('linkState').textContent=binding?'已配对':'本机模式'
+    $('disconnect').hidden=$('reconnect').hidden=!binding
+    for(const id of ['connect','disconnect','reconnect','code','scanPC','imagePC'])$(id).disabled=busyLink
+    $('cp-open')&&($('cp-open').hidden=!binding?.options.coupled)
+    for(const opt of $('sv-engine')?.options||[])if(opt.value!=='wasm')opt.disabled=!window.solidReady
     refresh()
   }
   function disconnect(reason){
-    Device.pair('');binding=null;window.solidReady=false;$('connected').textContent=reason;updateConnection()
+    Device.forget()
+    binding=null;window.solidReady=false;$('connected').textContent=reason;$('capabilities').textContent=''
+    updateConnection()
   }
-  $('disconnect').onclick=()=>disconnect('已断开 · 工作站上已发起的任务可继续运行。')
+  async function connect(fresh){
+    if(busyLink)return
+    const code=$('code').value.trim()
+    if(fresh&&!/^[0-9]{4,5}-[0-9]{12}$/.test(code)){
+      $('connected').textContent='请输入端口、短横线和 12 位数字，或扫描配对码。';return
+    }
+    busyLink=true;updateConnection()
+    $('connected').textContent='正在核对工作站…'
+    try{
+      if(fresh){
+        $('code').value=''
+        if(binding)await nativeRequest('/unpair',{})
+        disconnect('连接中…')
+        const status=await new Promise(resolve=>{
+          const id=uid();requests.set(id,r=>resolve(r.status));Device.pair(id,code)
+        })
+        if(status!==200)throw Error(status===410?'配对码已使用、已过期或尝试次数过多，请在电脑上重新生成。':
+          status===403?'配对码不匹配，请检查数字。':'连接失败，请核对端口和私有隧道。')
+      }
+      const r=await nativeRequest('/fem-options')
+      if(!r.ok)throw Error(r.status===403?'配对已失效，请获取新码。':'连接中断，请检查隧道或重新配对。')
+      const options=await r.json()
+      binding={phone:true,editor:'a',options}
+      window.solidReady=!!options.solid
+      const labels={ready:'可用',detected:'已检测，未验证',missing:'未检测到',unverified:'未验证'}
+      $('capabilities').textContent=Object.entries(options.engines).map(([name,state])=>name+' · '+labels[state]).join('\n')+'\n商业软件仅检测，不派发。'
+      $('connected').textContent='已连接 · '+(options.solid?'三维网格与求解':options.ccx?'二维复算':'无可用计算工具')+
+        (options.coupled?' / 多面耦合':'')+(options.quest?' / Quest':'')+(options.ai?' / Codex 收件':'')+'。已有三维任务请重开原工程取回。'
+      resumeJobs()
+    }catch(e){
+      if(!fresh&&e.message.startsWith('连接中断'))$('connected').textContent=e.message
+      else disconnect(e.message)
+    }finally{busyLink=false;updateConnection()}
+  }
+  $('connect').onclick=()=>connect(true)
+  $('reconnect').onclick=()=>connect(false)
+  $('disconnect').onclick=async()=>{
+    if(busyLink)return
+    busyLink=true;updateConnection()
+    const r=await nativeRequest('/unpair',{})
+    busyLink=false
+    disconnect(r.ok?'已解除配对。已发起任务仍可能继续。':'已清除本机连接，未确认远端撤销，请在电脑解除全部配对。')
+  }
+  document.addEventListener('DOMContentLoaded',updateConnection)
   $('offline').textContent='本机计算无需工作站。可在「工程」里连接电脑进行独立复算。'
   document.querySelector('.design').insertAdjacentHTML('afterbegin','<div id="tools"><button id="pen">手绘</button><button id="cad">二维制图</button><button id="model">三维预览</button></div>')
   document.body.insertAdjacentHTML('beforeend','<div id="editor" class="overlay" hidden><div><button id="leave">‹ 返回</button><b id="paperName"></b><button id="take">引用草图</button></div></div><div id="body3" class="overlay" hidden><div><button id="close3">‹ 返回</button><b>参数模型</b><button id="iso3">复位</button><button id="cut3">剖切</button></div><canvas id="canvas3"></canvas><p id="caption3"></p></div>')

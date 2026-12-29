@@ -61,3 +61,11 @@ input{min-height:44px}
 }
 @media(max-height:580px){#talk>p,.compose p,#talk h1{display:none}#talk{height:auto;min-height:calc(100dvh - 124px)}#form>.run{position:static}#bar button{min-height:41px}#messages{max-height:30vh}#bar{padding:3px 5px}main{padding-bottom:50px}}
 @media(min-width:991px){#projects{grid-column:1/-1;overflow:auto}}
+
+#station summary span{float:right;color:#096962;font-size:13px}
+#station #code{display:block;margin:6px 0 10px;width:100%}
+#station small{display:block;color:#526979;margin:10px 0}
+#station #capabilities{white-space:pre-line;line-height:1.8}
+#station #remoteBar{width:100%;background:#096962;color:white;min-height:46px}
+#station #connected{color:#065d58;line-height:1.65}
+#station button:disabled{opacity:.5}

@@ -1,6 +1,6 @@
 # Build and verify CAE Pocket / 构建与验签
 
-Use the GitHub source tree for v0.8.0. The Python wheel does not contain the app. Run commands from a clean repository root. Use a fresh output directory. The first setup downloads the named public build inputs. No commercial solver is required.
+Use a single checkout for all preview components. For the original release, use the v0.8.0 tag and its own build instructions. The Python wheel does not contain the app. Run commands from a clean repository root. Use a fresh output directory. The first setup downloads the named public build inputs. No commercial solver is required.
 
 从源码根目录运行。首次显式准备 Zig、Three.js 和 Manifold，工具会校验两份前端归档。计算和绘图资源随应用打包，不依赖运行时 CDN。构建或打包不会自动连接设备。签名文件和密码仅由打包人保管。
 
@@ -36,9 +36,12 @@ keytool -genkeypair -keystore $env:CAE_POCKET_KEYSTORE -storetype PKCS12 -alias 
 For an existing signing identity, skip key creation. Supply `CAE_POCKET_KEYSTORE` and `CAE_POCKET_STOREPASS` from a secure local environment. The private key and store passwords must match. Never commit or upload the store, password, user profile, emulator or build tree.
 
 ```sh
+python -B tools/canvas_abc/android/assemble.py --fetch-scanner
 python -B tools/canvas_abc/android/assemble.py
 python -B tools/canvas_abc/check_release.py --apk build/abc/android/CAE-Pocket-beta.apk
 ```
+
+The one-time `--fetch-scanner` step fetches the ZXing Core 3.5.3 JAR and license from the upstream distribution. Both downloads are checked against pinned SHA-256 digests. Normal assembly checks the local files offline and includes the license in `assets/LICENSE`. This dependency is Android-only.
 
 The builder runs zipalign and apksigner checks, then writes the APK and `.apk.sha256` together. Check a downloaded asset with the Android SDK command below and compare the signer **and** file digest with [RELEASE.md](RELEASE.md). A rebuild may differ in timestamps and signing bytes. A local test signature cannot update a public Beta. See [Android app signing](https://developer.android.com/studio/publish/app-signing).
 
@@ -48,6 +51,8 @@ python -c "import hashlib,pathlib; print(hashlib.sha256(pathlib.Path('CAE-Pocket
 ```
 
 ## Optional workstation and regression tests
+
+For QR generation, install `qrcode==8.2` in the workstation environment. Manual code entry also works without it. See [station and test commands](DUAL.md). The QR test also requires Pillow and zxing-cpp. The new app uses a separate short-lived pairing API.
 
 Install CalculiX separately and check that `ccx` is executable. On Windows use a native CAE_CCX_EXE or an existing WSL distribution with ccx (default Ubuntu, override CAE_CCX_DISTRO). The workstation tests use NumPy, SciPy and Gmsh. Browser tests also need build123d, Playwright and Chrome. A tested Gmsh version is 4.15.2. The [workstation walkthrough](README.en.md) and [中文教程](README.md) use only a generated bar.
 

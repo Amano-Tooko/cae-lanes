@@ -15,7 +15,28 @@ from fem.bundle import build
 from free.cad import attach as include_cad
 
 
+def scanner(fetch=False):
+    from urllib.request import urlopen
+    files = [
+        ('core-3.5.3.jar','https://repo.maven.apache.org/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar',
+         '8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82'),
+        ('zxing-LICENSE','https://raw.githubusercontent.com/zxing/zxing/zxing-3.5.3/LICENSE',
+         '3f62881f0566227a24b12e5a754cc79f39aaa94883038e95c94812e1f50af42f')]
+    for name,url,digest in files:
+        target=OUT/name
+        if not target.exists() and not fetch:
+            raise ValueError('Prepare ZXing with assemble.py --fetch-scanner')
+        body=target.read_bytes() if target.exists() else urlopen(url,timeout=25).read()
+        if hashlib.sha256(body).hexdigest()!=digest:
+            raise ValueError('ZXing integrity check failed')
+        if not target.exists():
+            OUT.mkdir(parents=True,exist_ok=True)
+            target.write_bytes(body)
+    return OUT/files[0][0]
+
+
 def package():
+    qr=scanner()
     key=Path(os.environ['CAE_POCKET_KEYSTORE']).resolve(strict=True)
     if not key.is_file() or not os.environ.get('CAE_POCKET_STOREPASS'):
         raise ValueError('Set CAE_POCKET_KEYSTORE and CAE_POCKET_STOREPASS')
@@ -46,6 +67,8 @@ def package():
             shutil.copyfile(SOURCE/name/'index.html',assets/(name+'.html'))
         for name in ['three.core.min.js','three.module.min.js','OrbitControls.js','LICENSE']:
             shutil.copyfile(OUT/'three'/name,assets/name)
+        with (assets/'LICENSE').open('ab') as f:
+            f.write(b'\nZXing core 3.5.3 - Copyright ZXing authors\n'+(OUT/'zxing-LICENSE').read_bytes())
         shutil.copyfile(SOURCE/'solid.js',assets/'solid.js')
         html=(OUT/'fem'/'开孔板求解.html').read_text('utf8')
         html=html.replace("script-src 'unsafe-inline'","script-src 'self' 'unsafe-inline'").replace(
@@ -62,8 +85,8 @@ def package():
         raw=folder/'raw.apk'
         shutil.copyfile(HERE/'AndroidManifest.xml',folder/'AndroidManifest.xml')
         run('aapt2','link','-I',jar,'--manifest',folder/'AndroidManifest.xml','-A',assets,'-o',raw,folder/'res.zip')
-        cmd(java/'javac','--release','8','-encoding','UTF-8','-classpath',jar,'-d',folder,HERE/'Studio.java')
-        run('d8','--min-api','26','--lib',jar,'--output',folder,*sorted(folder.rglob('*.class')))
+        cmd(java/'javac','--release','8','-encoding','UTF-8','-classpath',str(jar)+os.pathsep+str(qr),'-d',folder,HERE/'Studio.java',HERE/'Scan.java')
+        run('d8','--min-api','26','--lib',jar,'--output',folder,qr,*sorted(folder.rglob('*.class')))
         with ZipFile(raw,'a',ZIP_DEFLATED) as z:
             z.write(folder/'classes.dex','classes.dex')
         run('zipalign','-f','4',raw,folder/'aligned.apk')
@@ -79,4 +102,7 @@ def package():
 
 
 if __name__=='__main__':
-    package()
+    if sys.argv[1:]==['--fetch-scanner']:
+        scanner(True)
+    else:
+        package()

@@ -20,6 +20,12 @@ public final class Studio extends Activity {
     private WebView web;
     private final ExecutorService http=Executors.newFixedThreadPool(3);
     private volatile String endpoint="", key="";
+    private final java.util.concurrent.atomic.AtomicLong epoch=new java.util.concurrent.atomic.AtomicLong();
+    private void scanned(String code){
+        runOnUiThread(()->{
+            if(!isDestroyed())web.evaluateJavascript("pairScanned("+JSONObject.quote(code)+")",null);
+        });
+    }
     private byte[] pending;
     private ValueCallback<Uri[]> picker;
 
@@ -114,26 +120,52 @@ public final class Studio extends Activity {
             return android.os.Build.FINGERPRINT.contains("generic") ||
                 android.os.Build.PRODUCT.contains("sdk_gphone") || android.os.Build.HARDWARE.equals("ranchu");
         }
-        @JavascriptInterface public boolean pair(String code){
-            endpoint="";key="";
-            if(code==null||!code.matches("[0-9]{4,5}-[a-f0-9]{32}"))return false;
-            int port=Integer.parseInt(code.split("-")[0]);
-            if(port<1024||port>65535)return false;
-            key=code.split("-")[1];
-            endpoint="http://"+(emulator()?"10.0.2.2":"127.0.0.1")+":"+port;
-            return true;
+        @JavascriptInterface public void scan(boolean image){
+            runOnUiThread(()->{
+                if(image)startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),12);
+                else startActivityForResult(new Intent(Studio.this,Scan.class),13);
+            });
         }
-        @JavascriptInterface public void request(String id,String route,String payload){
-            final String base=endpoint, secret=key;
-            if(!id.matches("[a-f0-9]{32}")||base.isEmpty()||payload.length()>(route.equals("/solid-job")?480000:4800)||
-               !route.matches("/(ccx|check|fem-options|solid-job|solid-fixture)")){receive(id,0,"");return;}
+        @JavascriptInterface public synchronized void forget(){
+            epoch.incrementAndGet();endpoint="";key="";
+        }
+        @JavascriptInterface public synchronized void pair(String id,String code){
+            if(code==null||!code.matches("[0-9]{4,5}-[0-9]{12}")||!id.matches("[a-f0-9]{32}")){
+                receive(id,400,"");return;
+            }
+            int port=Integer.parseInt(code.split("-")[0]);
+            if(port<1024||port>65535){receive(id,400,"");return;}
+            forget();
+            String base="http://"+(emulator()?"10.0.2.2":"127.0.0.1")+":"+port;
+            // Only a namespace nonce survives process death. It cannot log in.
+            android.content.SharedPreferences prefs=getSharedPreferences("stations",MODE_PRIVATE);
+            String label="client-"+port;
+            long now=System.currentTimeMillis();
+            String client=prefs.getString(label,"");
+            if(client.isEmpty()||now-prefs.getLong(label+"-at",0)>86400000L){
+                client=(java.util.UUID.randomUUID().toString()+java.util.UUID.randomUUID().toString()).replace("-","");
+                prefs.edit().putString(label,client).putLong(label+"-at",now).apply();
+            }
+            try{
+                String data=new JSONObject().put("code",code.split("-")[1]).put("client",client).toString();
+                send(id,"/pair",data,base,"",epoch.get());
+            }catch(Exception e){receive(id,400,"");}
+        }
+        @JavascriptInterface public synchronized void request(String id,String route,String payload){
+            if(!id.matches("[a-f0-9]{32}")||endpoint.isEmpty()||payload.length()>(route.equals("/solid-job")?480000:4800)||
+               !route.matches("/(ccx|check|fem-options|solid-job|solid-fixture|unpair)")){receive(id,0,"");return;}
+            send(id,route,payload,endpoint,key,epoch.get());
+        }
+        private void send(String id,String route,String payload,String base,String secret,long generation){
             http.submit(()->{
                 HttpURLConnection c=null;
                 try{
+                    if(generation!=epoch.get()){receive(id,0,"");return;}
                     c=(HttpURLConnection)new URL(base+route).openConnection(Proxy.NO_PROXY);
                     c.setUseCaches(false);c.setInstanceFollowRedirects(false);
                     c.setConnectTimeout(4000);c.setReadTimeout(30000);
-                    c.setRequestProperty("X-CAE-Phone",secret);
+                    if(!secret.isEmpty())c.setRequestProperty("X-CAE-Phone",secret);
                     if(!route.equals("/fem-options")&&!route.equals("/solid-fixture")){
                         c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");
                         byte[] data=payload.getBytes(StandardCharsets.UTF_8);
@@ -148,7 +180,17 @@ public final class Studio extends Activity {
                             if(out.size()+n>(route.startsWith("/solid-")?8000000:120000))throw new IOException();
                             out.write(buf,0,n);
                         }
-                        receive(id,status,out.toString("UTF-8"));
+                        String body=out.toString("UTF-8");
+                        synchronized(this){
+                            if(generation!=epoch.get()){receive(id,0,"");return;}
+                            if(route.equals("/pair")){
+                                String next=new JSONObject(body).getString("token");
+                                if(!next.matches("[a-f0-9]{64}")){receive(id,400,"");return;}
+                                endpoint=base;key=next;
+                                body="{}";
+                            }
+                            receive(id,status,body);
+                        }
                     }
                 }catch(Exception ex){receive(id,0,"");}
                 finally{if(c!=null)c.disconnect();}
@@ -172,7 +214,22 @@ public final class Studio extends Activity {
         super.onActivityResult(rc,result,intent);
         Uri uri=result==RESULT_OK&&intent!=null?intent.getData():null;
         if(uri!=null&&!"content".equals(uri.getScheme()))uri=null;
-        if(rc==10 && pending!=null){
+        if(rc==13){
+            if(result==RESULT_OK&&intent!=null)scanned(intent.getStringExtra("code"));
+        }else if(rc==12&&uri!=null){
+            Uri selected=uri;
+            http.submit(()->{
+                try(InputStream in=getContentResolver().openInputStream(selected);
+                    ByteArrayOutputStream bytes=new ByteArrayOutputStream()){
+                    byte[] buf=new byte[8192];int n;
+                    while((n=in.read(buf))!=-1){
+                        if(bytes.size()+n>6000000)throw new IOException();
+                        bytes.write(buf,0,n);
+                    }
+                    scanned(Scan.readImage(new ByteArrayInputStream(bytes.toByteArray())));
+                }catch(Exception e){scanned("");}
+            });
+        }else if(rc==10 && pending!=null){
             if(uri!=null)try(OutputStream stream=getContentResolver().openOutputStream(uri,"wt")){
                 stream.write(pending);
                 Toast.makeText(this,"已保存",Toast.LENGTH_SHORT).show();

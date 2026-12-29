@@ -4,6 +4,7 @@ Only the loopback edition has this feature. The offline HTML does not receive
 network access, paths or thread credentials.
 """
 import argparse
+from contextlib import nullcontext
 import base64
 from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -158,16 +159,22 @@ class Handler(BaseHTTPRequestHandler):
     def authorized(self):
         return self.valid() and self.headers.get_all('X-Canvas-Session') == [self.server.token]
 
-    def mobile(self):
-        import hmac
-        keys = self.headers.get_all('X-CAE-Phone', [])
-        return (self.valid() and bool(self.server.phone) and len(keys)==1
-                and hmac.compare_digest(keys[0].encode(),self.server.phone.encode()))
+    def read_json(self, limit):
+        if self.headers.get_all('Transfer-Encoding') or len(self.headers.get_all('Content-Length', [])) != 1:
+            raise ValueError()
+        self.connection.settimeout(8)
+        size = int(self.headers['Content-Length'])
+        if not 0 < size <= limit:
+            raise ValueError()
+        return json.loads(self.rfile.read(size).decode('utf-8'))
 
     def do_GET(self):
         if not self.valid() and not (self.path == '/' and self.headers.get_all('Host') == [self.server.host]
                 and self.headers.get('Sec-Fetch-Mode') == 'navigate' and self.headers.get('Sec-Fetch-Dest') == 'document'):
             return self.response(403)
+        if self.path == '/pair' and self.server.link:
+            html=(SOURCE/'station.html').read_text('utf8').replace('__SESSION__',self.server.token)
+            return self.response(200,html.encode())
         if self.path == '/':
             return self.response(200, self.server.page)
         if self.path == '/solid' and self.server.solids:
@@ -176,7 +183,7 @@ class Handler(BaseHTTPRequestHandler):
             text=html.read_text('utf8').replace("default-src 'none';","default-src 'none'; connect-src 'self';",1)
             return self.response(200,text.replace('/*solid-host*/', "window.volumeSession="+json.dumps(self.server.token)+";",1).encode())
         if self.path == '/solid-fixture':
-            if not (self.authorized() or self.mobile()):return self.response(403)
+            if not self.authorized():return self.response(403)
             if not self.server.fixture:return self.response(404)
             return self.response(200,self.server.fixture['model'])
         if self.path == '/analysis':
@@ -185,7 +192,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.response(404)
             return self.response(200,html.read_bytes().replace(
                 b"default-src 'none';", b"default-src 'none'; connect-src 'self';", 1))
-        if self.path == '/fem-options' and (self.authorized() or self.mobile()):
+        if self.path == '/fem-options' and self.authorized():
             from fem.channel import armed
             opts=self.server.checks.options()
             opts['solid']=self.server.solids
@@ -215,20 +222,28 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         s = self.server
-        solid = self.path == '/solid-job' and s.solids
-        phone = (solid or self.path in ('/ccx','/check')) and self.mobile()
-        browser = (self.authorized() and self.headers.get_all('Origin') == ['http://'+s.host])
-        if ((not solid and self.path not in ('/submit','/ccx','/check')) or not (browser or phone) or
-                self.headers.get('Content-Type')!='application/json'):
+        if not (self.authorized() and self.headers.get_all('Origin') == ['http://'+s.host]
+                and self.headers.get_all('Content-Type') == ['application/json']):
             return self.response(403)
-        if self.headers.get('Transfer-Encoding') or len(self.headers.get_all('Content-Length', [])) != 1:
-            return self.response(400)
+        if self.path == '/manage' and s.link:
+            try:
+                data=self.read_json(80)
+                if type(data) is not dict or set(data) != {'action'}:
+                    raise ValueError()
+                return self.response(200, s.link.control(data['action']))
+            except (ValueError, OSError):
+                return self.response(400)
+        if self.path in ('/submit','/ccx','/check') or self.path == '/solid-job' and s.solids:
+            return self.jobs(s, False)
+        self.response(403)
+
+    def jobs(self, s, phone):
+        solid = self.path == '/solid-job'
         try:
-            self.connection.settimeout(8)
-            size = int(self.headers['Content-Length'])
-            if not 0 < size <= (480000 if solid else 6144 if self.path!='/submit' else MAX):
+            limit = 480000 if solid else 6144 if self.path!='/submit' else MAX
+            if int(self.headers.get('Content-Length','0')) > limit:
                 return self.response(413)
-            data = json.loads(self.rfile.read(size).decode('utf-8'))
+            data = self.read_json(limit)
             if solid:
                 from solid.bridge import process as volume_job
                 try:
@@ -270,7 +285,7 @@ class Handler(BaseHTTPRequestHandler):
 def server(root, port=0, library=None, quest=None, slot=None, emulator=False, solids=False):
     from fem.service import Checks
     srv = ThreadingHTTPServer(('127.0.0.1', port), Handler)
-    srv.phone = None
+    srv.link = None
     srv.solids=solids
     srv.fixture=None
     srv.volume_lock=threading.Lock()
@@ -284,7 +299,7 @@ def server(root, port=0, library=None, quest=None, slot=None, emulator=False, so
     return srv
 
 
-if __name__=='__main__':
+def main(argv=None):
     cli = argparse.ArgumentParser()
     cli.add_argument('action',choices=['serve','resume','watch','read'])
     cli.add_argument('session',type=key)
@@ -299,7 +314,12 @@ if __name__=='__main__':
     cli.add_argument('--slot',type=key)
     cli.add_argument('--quest-port',type=int)
     cli.add_argument('--quest-workspace',type=Path)
-    args = cli.parse_args()
+    cli.add_argument('--open',action='store_true',help='Open this local workstation in a browser')
+    cli.add_argument('--no-open',action='store_true')
+    cli.add_argument('--phone-port',type=int,default=0,help='Separate private tunnel port')
+    args = cli.parse_args(argv)
+    if not 0 <= args.phone_port <= 65535 or (args.phone_port and args.phone_port < 1024):
+        cli.error('Use port 0 or a non-privileged port')
     root = INBOX/args.session
     if not 1 <= args.minutes <= 1440:
         cli.error('Pick a duration between 1 and 1440 minutes')
@@ -323,23 +343,32 @@ if __name__=='__main__':
                     args.quest_workspace.is_dir() and os.environ.get('QUEST_TOKEN')):
                 cli.error('Supply port, dedicated workspace and host QUEST_TOKEN together')
             quest=(args.quest_port,args.quest_workspace.resolve())
-        with server(root,args.port,library,quest,args.slot,args.emulator_test,args.solids) as app:
+        with server(root,args.port,library,quest,args.slot,False,args.solids) as app:
             if args.fixture:
                 if not args.solids:cli.error('--fixture requires --solids')
                 from solid.coupled import prepare
                 app.fixture=prepare(args.fixture)
-            if args.phone:
-                app.phone=secrets.token_hex(16)
-                print('Android pairing (private, this process only)',str(app.server_port)+'-'+app.phone,flush=True)
+            from station import gateway
             publish(root/'port',str(app.server_port).encode())
-            print('http://'+app.host+('/solid' if args.solids else '/'), flush=True)
-            timer = threading.Timer(args.minutes*60,app.shutdown)
-            timer.daemon=True
-            timer.start()
-            app.serve_forever()
+            with gateway(app,args.emulator_test,args.phone_port) if args.phone else nullcontext():
+                url = 'http://'+app.host+('/pair' if args.phone else '/solid' if args.solids else '/')
+                print(url, flush=True)
+                if args.phone:
+                    print('Station session', args.session, 'phone port', app.link.port, flush=True)
+                if args.open and not args.no_open:
+                    import webbrowser
+                    webbrowser.open(url)
+                timer = threading.Timer(args.minutes*60,app.shutdown)
+                timer.daemon=True
+                timer.start()
+                app.serve_forever()
     elif not args.ticket:
         cli.error('Supply a ticket')
     elif args.action == 'watch':
         watch(root,args.ticket,args.minutes)
     else:
         mark_read(root,args.ticket)
+
+
+if __name__=='__main__':
+    main()

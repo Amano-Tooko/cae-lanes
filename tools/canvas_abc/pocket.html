@@ -1,30 +1,139 @@
 <style>
-#trial{margin:14px 0 20px;padding:clamp(15px,3vw,24px);color:#d8eeee;background:#103f46;border-radius:14px}
-#trial h2{font-size:clamp(19px,4vw,24px);line-height:1.3;margin:0;color:white}
-#trial p{margin:8px 0 16px;color:#cfdfdf;font-size:14px;line-height:1.6}
-#trial .paths{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#trial button{display:block;text-align:left;padding:13px;white-space:normal;color:#13363e;background:#eff9f8;border:0;border-radius:8px;min-height:88px;font-size:16px;font-weight:650}
-#trial button:first-child{background:#b4f1dd}
-#trial button:focus-visible,#trial a:focus-visible{outline:3px solid #ffce7a;outline-offset:3px}
-#trial button:hover{box-shadow:inset 0 0 0 2px #25baa7}
-#trial span{display:block;margin-top:6px;color:#345862;line-height:1.5;font-size:13px;font-weight:400}
-#trial footer{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:9px}
-#trial a{display:inline-flex;align-items:center;color:#d9f9f5;font-size:14px;min-height:40px;text-underline-offset:4px}
-#trial small{color:#b8cdcf;font-size:12px;line-height:1.55;display:block}
+body[data-tab=projects] main{display:block;background:#f5f8f8;height:auto}
+body[data-tab=projects] main>header{display:none}
+#projects{--pad:max(5vw, (100% - 1160px)/2);padding:0 var(--pad) 64px;overflow:visible;background:#f5f8f8}
+#trial{color:#102e39;--green:#006f60;--edge:#c6d8d8;margin-bottom:42px}
+#trial a{color:inherit;text-decoration:none}
+#trial a:hover{text-decoration:underline;text-underline-offset:5px}
+#trial .mast,#trial .mast a,#trial .launch,#trial .actions,#trial .mast strong,#trial footer,#trial .caption,#trial .legend,#trial .switches{display:flex;align-items:center}
+#trial .mast{gap:clamp(12px,2vw,27px);height:74px;border-bottom:1px solid var(--edge)}
+#trial .mast strong{margin-right:auto;gap:9px;font:750 22px system-ui;letter-spacing:-.6px;white-space:nowrap}
+#trial .mast a{height:44px;color:#244d57;font-weight:600}
+#trial svg{flex-shrink:0}
+#trial button,#trial .launch{border:1px solid var(--edge);background:transparent;color:#134b50;font-size:15px;line-height:1.35;font-weight:600;border-radius:9px;padding:12px 15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;cursor:pointer;white-space:normal}
+#trial :focus-visible{outline:3px solid #ef9f44;outline-offset:3px}
+#trial .launch:hover,#trial button:hover{border-color:#199483;background:#e3f3f1;text-decoration:none}
+#trial #trial-plate{background:var(--green);color:white;border-color:transparent}
+#trial #trial-plate:hover{background:#005348}
+#trial .hero{display:grid;grid-template-columns:1fr 1.2fr;align-items:center;gap:4vw;padding:clamp(44px,6vw,88px) 0}
+#trial .tag{font:650 12px/1.5 system-ui;letter-spacing:.11em;color:var(--green);display:flex;gap:9px;align-items:center}
+#trial .tag:before{content:'';height:2px;width:24px;background:currentColor}
+#trial h1{font-size:clamp(40px,4.55vw,66px);line-height:1.18;letter-spacing:-.045em;margin:18px 0 20px;font-weight:760}
+#trial h1 em{color:var(--green);font-style:normal}
+#trial p{font-size:15px;color:#42616b;line-height:1.82;margin:10px 0 17px}
+#trial .copy p span{display:inline-block}
+#trial .copy p{font-size:clamp(16px,1.43vw,20px);line-height:1.65}
+#trial .actions{gap:9px;flex-wrap:wrap;margin:26px 0 12px}
+#trial small{font-size:13px;color:#536d76;line-height:1.7}
+#trial .viewer{background:radial-gradient(ellipse at 62% 30%,#194452,#102b36 78%);border-radius:18px;color:#e6f7fa;padding:19px 22px 15px;box-shadow:0 18px 34px -18px #0c465357;min-width:0}
+#trial .caption{justify-content:space-between;font-size:14px;gap:8px}
+#trial .caption span{color:#86e5ce;font-size:12px}
+#trial #fieldReplay{display:block;width:100%;aspect-ratio:1.92;height:auto;cursor:crosshair;touch-action:pan-y;background:linear-gradient(#c5e9f50c 1px,transparent 1px),linear-gradient(90deg,#c5e9f50c 1px,transparent 1px);background-size:24px 24px;margin:12px 0 8px}
+#trial .legend{font-size:12px;gap:9px;white-space:nowrap}
+#trial .legend i{height:7px;flex:1;border-radius:3px}
+#trial .switches{border-top:1px solid #ffffff29;padding-top:10px;gap:6px;flex-wrap:wrap}
+#trial .switches button{color:#dcf3f5;font-size:14px;min-width:44px;min-height:44px;padding:5px 9px;border-color:#46707a}
+#trial .switches button[aria-pressed=true],#trial .switches button:hover{color:#0c3034;background:#9ae9d7}
+#trial .switches #trial-wire{margin-left:auto}
+#trial .viewer small{display:block;margin-top:8px;color:#c2dce2;font-size:12px}
+#trial #readSample{display:block;color:#b7d6dd;min-height:34px;padding:7px 0;font:12px/1.5 system-ui}
+#trial .split,#trial .choices{display:grid;grid-template-columns:1fr 1fr;gap:4vw;border-top:1px solid var(--edge);padding:34px 0}
+#trial h2{font-size:clamp(23px,2vw,32px);letter-spacing:-.03em;font-weight:700;color:#103841;margin:9px 0}
+#trial h3{font-size:19px;color:#113a44;line-height:1.45}
+#trial .choices button{padding:6px 0;min-height:44px;border:0;color:var(--green)}
+#trial .choices button:hover{text-decoration:underline;background:none}
+#trial #workstation{border:0;border-radius:16px;background:#dff1ec;padding:clamp(20px,3.6vw,56px);margin-bottom:38px;scroll-margin-top:10px}
+#trial #workstation ol{list-style:none;counter-reset:stage;margin:0;padding:0}
+#trial #workstation li{counter-increment:stage;position:relative;padding-left:40px}
+#trial #workstation li:before{content:'0' counter(stage);position:absolute;left:0;top:1px;color:#13766a;font:650 16px/1.4 monospace}
+#trial #workstation p{margin:6px 0 14px}
+#trial code{display:block;overflow-wrap:anywhere;font-size:13px;background:#ffffff9c;padding:12px;margin:12px 0;border-radius:6px;user-select:all}
+#trial .verification{margin-bottom:32px;border-top:1px solid var(--edge);padding-top:25px}
+#trial .verification strong{color:#006856}
+#trial .verification .diagnostic{color:#93420a}
+#trial .notes{background:#11363e;padding:16px 22px 20px;border-radius:13px;color:white}
+#trial footer{gap:18px;flex-wrap:wrap}
+#trial footer a{display:inline-flex;align-items:center;min-height:44px;color:#bcf5e9}
+#trial .notes small{color:#c9dfdf}
 #sv-example,#cp-open,#ccx,#sv-engine option:not([value=wasm]){display:none!important}
-@media(max-width:470px){#trial .paths{grid-template-columns:1fr}#trial button{min-height:64px;padding:11px 13px}#trial span{margin-top:2px}}
+@media(max-width:980px){
+#trial .hero{gap:22px;grid-template-columns:1fr 1.05fr}
+#trial .actions{gap:6px}
+#trial .actions>*{padding:10px 9px;font-size:14px}
+#trial .viewer{padding:16px}
+}
+@media(max-width:760px){
+#trial .hero,#trial .split,#trial .choices{grid-template-columns:1fr;gap:22px;padding:26px 0}
+#trial .mast{height:60px;font-size:13px;gap:12px}
+#trial .mast strong{font-size:19px;gap:6px}
+#trial .mast strong svg{width:26px}
+#trial .mast .secondary{display:none}
+#trial h1{margin:10px 0 12px;font-size:clamp(36px,10vw,51px)}
+#trial .copy p span{display:block}
+#trial .copy p{font-size:16px;line-height:1.6;margin-bottom:10px}
+#trial .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:15px 0 8px}
+#trial #trial-plate{grid-column:1/-1;font-size:16px}
+#trial .viewer{padding:14px;border-radius:13px}
+#trial small{font-size:12px}
+#trial .caption{font-size:13px}
+#trial .switches{gap:4px}
+#trial .legend{font-size:11px;gap:6px}
+#trial .notes{padding:12px}
+#trial .choices p{margin:7px 0 4px}
+}
 </style>
 <div id="trial">
-<h2>在浏览器里做一次静力仿真</h2>
-<p>选择一个算例，核对尺寸和载荷再计算。网格和结果由当前设备生成，工程保存在浏览器中。</p>
-<div class="paths">
-<button id="trial-bar">三维轴拉　→<span>点「三级求解」，查看位移和静力变形。理论端位移 0.003 mm。</span></button>
-<button id="trial-plate">二维开孔板　→<span>点「划分网格」，逐级加密孔边，比较孔顶应力。</span></button>
+<div class="mast">
+<strong><svg width="33" height="34" viewBox="0 0 34 34" aria-hidden="true"><path fill="#006f60" d="M17 0 33 9v16l-16 9L1 25V9Z"/><path stroke="#b2f4da" fill="none" stroke-width="1.4" d="m1 9 16 8L33 9M17 17v17M1 9l16 25L33 9M1 25 17 0l16 25"/></svg>CAE Pocket</strong>
+<a class="secondary" href="#workstation">工作站</a><a class="secondary" href="https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/pocket/README.md" rel="noreferrer" target="_blank">使用文档</a>
+<a href="https://github.com/Amano-Tooko/cae-lanes" target="_blank" rel="noreferrer">GitHub ↗</a><a href="#my-studies">我的工程</a>
 </div>
-<footer>
-<a href="https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk">Android Beta ↓</a>
-<a href="https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/pocket/README.md" target="_blank" rel="noopener noreferrer">教程</a>
+<div class="hero">
+<div class="copy">
+<div class="tag">移动工程台　/　静力分析</div>
+<h1>把有限元仿真<br><em>装进口袋。</em></h1>
+<p>轻量模型手机直接算，<span>复杂工程连接自己的工作站。</span></p>
+<div class="actions">
+<button id="trial-plate">立即在线仿真　→</button>
+<a class="launch" href="https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk">下载 Android</a>
+<a class="launch" href="#workstation">连接工作站</a>
+</div>
+<small>免安装、免注册。改载荷后点「划分网格」。</small>
+</div>
+<div class="viewer" id="replay">
+<div class="caption"><b>偏心双孔板 · 预计算回放</b><span>平面应力</span></div>
+<canvas id="fieldReplay" aria-label="合成双孔板有限元云图，点击三角形查看单元等效应力"></canvas>
+<div class="legend">Mises · MPa <span id="rangeLow"></span><i></i><span id="rangeHigh"></span></div>
+<output id="readSample" aria-live="polite"></output>
+<div class="switches" id="trial-levels"><button id="trial-wire" aria-pressed="true">网格线</button></div>
+<small>切换网格等级或点选单元。网格未收敛，仅供诊断。</small>
+</div>
+</div>
+<div class="choices">
+<div><div class="tag">01　/　本机二维</div><h2>从孔边看应力集中</h2><p>300 × 100 × 1 mm，中心孔直径 20 mm。修改厚度或拉应力，给孔边加密，再运行四级仿真。对照相邻网格的孔顶应力变化。</p><button id="trial-again">编辑二维开孔板　→</button></div>
+<div><div class="tag">02　/　本机三维</div><h2>用一根杆验证位移</h2><p>60 × 20 × 10 mm，轴向拉力 2,000 N。点「三级求解」，用理论端位移 0.003 mm 核对结果。旋转、剖切或播放静力变形演示。</p><button id="trial-bar">试算三维轴拉　→</button></div>
+</div>
+<div class="split" id="workstation">
+<div><div class="tag">03　/　ANDROID + PC</div><h2>把计算交给自己的电脑</h2><p>电脑生成网格、求解并保留原始文件，手机取回结果。只用浏览器也能完成上面的本机试算。</p><small>扫码配对需要配套的本地测试版和工作站。上方下载的是已发布的 v0.8.0 Beta，采用旧版连接方式。</small></div>
+<ol>
+<li><h3>在电脑上启动</h3><p>在已准备好依赖和构建产物的源码目录运行</p><code>python tools/canvas_abc/station.py --phone-port 14828</code></li>
+<li><h3>通过私有隧道配对</h3><p>仅转发手机端口。打开 Android 工程页的「工作站连接」，扫码或输入电脑显示的一次性码。</p></li>
+<li><h3>在原工程取回结果</h3><p>选择可用的 Gmsh + CalculiX，提交三维轴拉。断线后回到同一工程，找回原任务。</p></li>
+</ol>
+</div>
+<div class="split">
+<div><h3>从轮廓到云图</h3><p>手绘或导入 DXF 轮廓，设置材料、约束和载荷。本机三维限小型模型和线弹性。文字修改使用本地规则，AI 辅助需要另行配置电脑端通道并主动提交。</p></div>
+<div><h3>读懂计算边界</h3><p>本页双孔板是公开合成模型，右边局部受拉，最近两次位移变化约 3.63% 和 1.56%，未连续满足 2% 判据。商业求解器仅有部分桌面接口，需另行授权，手机无法派发。</p></div>
+</div>
+<div class="verification">
+<div class="tag">04　/　算例复核</div>
+<h2>同一张网格，两套求解器</h2>
+<p>整板端面拉应力 10 MPa，孔弧 48 段，比较孔顶 S11。参考长板的本机结果为 31.529 MPa，CalculiX 为 31.597 MPa，<strong>相对差 0.213%</strong>。换成 100 × 100 × 5 mm、孔径 10 mm 的方板，相对差为 <strong class="diagnostic">1.421%，复核未通过</strong>。差值以 CalculiX 为基准，仅适用于这两个工况，不能作为通用误差保证。</p>
+</div>
+<div class="notes"><footer>
+<a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/pocket/README.md" target="_blank" rel="noopener noreferrer">教程</a>
 <a href="../">预计算回放</a>
+<a href="#replay">双孔板回放</a>
 </footer>
 <small>仅限公开算例。此页不连接工作站。三维需要 WebGL 2，计算需要 WebAssembly。结果仅供教学和复核。</small>
-</div>
+</div></div>

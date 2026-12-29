@@ -39,7 +39,7 @@ python -B tools/canvas_abc/solid/coupled_browser.py
 先按[构建说明](../../../docs/pocket/BUILD.md)准备前端与求解环境，再按[上手教程](../../../docs/pocket/README.md)生成合成 STEP 和启动独立会话。离线计算无需 Python 和工作站。
 
 - 工作站只监听 127.0.0.1。浏览器打开终端显示的 /solid 地址。停机后同一会话用 resume 替换 serve，保留端口和会话号。不同浏览器来源有各自的存档。
-- APK 连接需显式给 serve 或 resume 添加 --phone。真机需要用户已有的、端口号一致的私有回环转发，未由应用开启。独立 Android Emulator 可额外加 --emulator-test，只接受仿真器宿主别名。然后在 APK 首页展开工作站连接，输入本次私密配对码，退出后重新连接。不在任何报告里记录配对凭证。当前三维用现有 CAE 直连协议，不经过 Quest。
+- APK 连接需显式给 serve 或 resume 添加 --phone。真机需要用户已有的、端口号一致的私有回环转发，未由应用开启。独立 Android Emulator 可额外加 --emulator-test，只接受仿真器宿主别名。然后在 APK 首页展开工作站连接，从电脑 `/pair` 页面扫码或输入本次私密配对码，退出后重新连接。仅转发 `--phone-port` 指定的端口，管理页只供电脑使用。详见[配对说明](../../../docs/pocket/DUAL.md)。不在任何报告里记录配对凭证。当前三维用现有 CAE 直连协议，不经过 Quest。
 - 只有启用 --solids 的会话才开放三维路径。/solid-job 仅收固定结构的 JSON，不接收路径、脚本和外部地址。一次一个工作站任务，普通三维限时 180 秒。按工程号、任务号、完整输入比对，已完成的三级结果写入摘要校验。原始输入、DAT 场与摘要仅存本机 build/abc/inbox 下对应会话的 solid 子目录。用户主动提交才运行求解器。
 
 ## 范围与数值

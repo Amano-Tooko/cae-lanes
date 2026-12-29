@@ -134,7 +134,7 @@ function route(){
   if(!remote)s('dense').checked=false
   if(!remote)s('refine').checked=false
   s('route').textContent=remote?'主动提交当前表面、材料和工况至配对电脑。'+
-    (window.volumeSession?'本机回环已就绪。':window.Device?'需在首页连接支持三维的工作站。':'此离线网页未连接工作站，请用工作站网页或 APK。'):
+    (window.volumeSession?'本机回环已就绪。':window.Device?(window.solidReady?'已配对，停止等待后可找回原任务。':'需在首页连接支持三维的工作站。'):'此离线网页未连接工作站，请用工作站网页或 APK。'):
     '本机离线求解，无需电脑。固定面与受力面须已确认。'
 }
 function changed(){
@@ -173,6 +173,8 @@ function enter(benchmark=false){
   s('refine').checked=!!seed.refine
   s('dense').checked=!!seed.dense
   if(benchmark){
+    if(window.Device&&window.solidReady&&window.pocketRemoteOnce)s('engine').value='ccx'
+    window.pocketRemoteOnce=false
     s('poisson').value='0';s('x').value='2000'
     s('rest').value=surface.groups.findIndex(g=>direction(g)==='−X')
     s('end').value=surface.groups.findIndex(g=>direction(g)==='+X')
@@ -183,7 +185,7 @@ function enter(benchmark=false){
   s('resume').hidden=!record?.pending
   if(record?.fields)showResults()
   else if(record?.problem)status(record.problem,true)
-  else if(record?.pending)status('有未取回的工作站计算。配对后点「找回原任务」。')
+  else if(record?.pending)status('工作站任务 '+record.pending.id.slice(0,8)+' 待取回，请确认已配对原电脑。')
 }
 function lock(b){
   running=b;s('edit').disabled=b
@@ -225,7 +227,8 @@ async function exchange(key,p,action,index=0){
   if(!res?.ok)fail('工作站不可用或请求被拒绝。请检查首页配对与三维服务。')
   const a=await res.json()
   if(a.id!==key.id||a.project!==key.project)fail('工作站回执与当前工程不符。')
-  if(['failed','busy','missing'].includes(a.status))throw Object.assign(Error(a.reason||(a.status==='busy'?'工作站忙，请稍后重试。':'原任务不存在，可重新发起。')),{terminal:true})
+  if(a.status==='missing')fail('找不到原任务，请核对工作站和配对设备。保留任务号，不自动重算。')
+  if(['failed','busy'].includes(a.status))throw Object.assign(Error(a.reason||(a.status==='busy'?'工作站忙，请稍后重试。':'原任务不存在，可重新发起。')),{terminal:true})
   return a
 }
 async function remote(p,ticket,resume){
@@ -233,7 +236,7 @@ async function remote(p,ticket,resume){
   let a=await exchange(key,p,resume?'poll':'start')
   for(let i=0;a.status==='running'&&i<300;i++){
     if(ticket!==serial)return
-    status('电脑 · '+a.stage+'　'+a.level+'/3')
+    status('电脑 · '+a.stage+'　'+a.level+'/3 · '+key.id.slice(0,8))
     await new Promise(r=>setTimeout(r,650))
     if(ticket!==serial)return
     a=await exchange(key,p,'poll')

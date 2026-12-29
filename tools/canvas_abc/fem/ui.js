@@ -76,7 +76,7 @@ function refresh(){
   for(const id of ['save','saved','quest','ccx'])$(id).disabled=!done||!!inflight
   $('compare').hidden=!binding&&!cc
   $('offline').hidden=!!binding
-  $('ccx').hidden=!binding
+  $('ccx').hidden=!binding||binding.options.ccx===false
   $('saved').hidden=!binding?.options.library||!!project?.refine
   $('quest').hidden=!binding?.options.quest
   $('level').max=Math.max(fields.length-1,1);$('level').value=index

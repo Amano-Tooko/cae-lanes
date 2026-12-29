@@ -1,0 +1,71 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>CAE Pocket · 本地工作站</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f7f8;margin:auto;max-width:940px;padding:5vh 20px;color:#162e42;font:16px/1.6 system-ui,sans-serif}
+header,li,footer{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+b,a{color:#086964}header b{font-size:21px}a{font-weight:600}h1{font-size:clamp(28px,5vw,42px);margin:34px 0 4px}h2{font-size:18px;margin:0}
+main{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;margin:20px 0}
+section{background:white;border:1px solid #d7e3e7;border-radius:18px;padding:24px}section:last-child{text-align:center}
+p,small{color:#466070;margin:8px 0 16px;font-size:14px}ul{list-style:none;padding:0}li{padding:11px 0;border-top:1px solid #e5ecef}
+button{font:inherit;cursor:pointer;font-weight:600;border:1px solid #c6d7d9;border-radius:9px;padding:10px 13px;background:white;color:#154b56}
+button:first-child{background:#096962;color:white}button:disabled{opacity:.55}canvas{max-width:100%;height:auto;image-rendering:pixelated}
+output{font:600 22px/1.7 monospace;display:block}#status{background:#dbf5ec;border-radius:8px;padding:6px 10px;color:#116051}#status.bad{background:#ffe8d9;color:#823c13}
+@media(max-width:640px){main{display:flex;flex-direction:column-reverse}section{padding:16px}}
+</style></head><body>
+<header><b>CAE Pocket　/　工作站</b><span id="status" role="status">检查连接中…</span></header>
+<h1>连接你的手机</h1>
+<p>只在可信设备上操作。手机通过已有的私有隧道访问电脑，普通局域网和公网均无法直接访问。请勿分享屏幕或配对码。</p>
+<main><section><h2>01　转发手机端口</h2><p id="tunnel"></p>
+<h2>计算环境</h2><ul id="engines"></ul>
+<small>可用表示已完成网格探测或版本检查，工况另行复核。商业软件只检查路径，不启动、不验证许可，手机不能派发。</small>
+</section>
+<section><h2>02　打开 Android → 工作站连接</h2><p>点「扫码」或输入下方数字。每个码可用一次，连接最长 60 分钟，关闭服务后失效。</p>
+<canvas id="qr" hidden aria-label="一次性配对码"></canvas><output id="pin"></output>
+<p id="timer" role="status"></p><footer><button id="issue">生成配对码</button><button id="revoke">解除全部配对</button></footer>
+</section></main><footer><a href="/solid">在这台电脑上打开工程台 →</a><small>停止服务请在终端按 Ctrl+C</small></footer>
+<script>
+const $=id=>document.getElementById(id)
+const labels={ready:'可用',missing:'未检测到',detected:'已检测 · 未验证',unverified:'未验证'}
+let busy=false,expires=0,generation=0
+function erase(){
+  $('qr').hidden=true;$('qr').width=0;$('pin').textContent='';expires=0
+}
+async function update(action){
+  if(busy)return
+  busy=true
+  $('issue').disabled=$('revoke').disabled=true
+  try{
+    const r=await fetch('/manage',{method:'POST',headers:{'Content-Type':'application/json','X-Canvas-Session':'__SESSION__'},body:JSON.stringify({action}),redirect:'error',credentials:'omit',signal:AbortSignal.timeout(4500)})
+    if(!r.ok)throw Error()
+    const d=await r.json()
+    $('engines').replaceChildren(...Object.entries(d.engines).map(([k,v])=>{
+      const item=document.createElement('li'),state=document.createElement(v==='ready'?'b':'small')
+      state.textContent=labels[v];state.style.margin='0';item.append(k,state);return item
+    }))
+    $('status').className=''
+    $('status').textContent='工作站在线 · '+d.devices+' 台已配对'
+    $('tunnel').textContent='手机 127.0.0.1:'+d.port+' → 电脑 127.0.0.1:'+d.port+'。仅转发此端口，不转发本管理页。'
+    if(!d.ttl||generation!==d.generation)erase()
+    generation=d.generation
+    if(d.pair){
+      expires=Date.now()+d.ttl*1000
+      $('pin').textContent=d.pair
+      const qr=$('qr'), n=d.pixels.length
+      if(n){
+        const c=qr.getContext('2d')
+        qr.width=qr.height=n*7;qr.hidden=false
+        d.pixels.forEach((row,i)=>row.forEach((on,j)=>{c.fillStyle=on?'#081821':'white';c.fillRect(j*7,i*7,7,7)}))
+      }
+    }
+    $('timer').textContent=expires?'剩余 '+d.ttl+' 秒 · 重新生成会作废旧码':d.devices?'配对完成，在手机上选择求解位置。':'等待生成配对码'
+  }catch{
+    erase();$('status').className='bad';$('status').textContent='工作站已断开';$('timer').textContent='检查终端并打开本次服务地址。'
+  }finally{busy=false;$('issue').disabled=$('revoke').disabled=false}
+}
+$('issue').onclick=()=>update('issue')
+$('revoke').onclick=()=>update('revoke')
+update('issue')
+setInterval(()=>{if(expires&&expires<=Date.now())erase();update('status')},2000)
+</script></body></html>
