@@ -18,6 +18,9 @@ function persist(flush=false){
   if(native)book.sequence=(book.sequence||0)+1
   const data=JSON.stringify(book)
   function storageError(message){$('storage').hidden=false;$('storage').textContent=message}
+  if(window.PocketGuard&&!PocketGuard.allow(storeKey,data)){
+    storageError('为避免覆盖已停止保存。请先导出备份。');return
+  }
   let cached=false
   try{localStorage.setItem(storeKey,data);cached=true}catch{}
   if(native){
@@ -67,10 +70,11 @@ $('newPlate').onclick=()=>$('new').click()
 $('homeButton').onclick=()=>showTab('projects')
 function openProjects(){
   storeKey='cae/plate/v1/'+(binding?.revision||'offline')
-  try{book=JSON.parse(localStorage.getItem(storeKey))}catch{}
+  if(window.PocketGuard)book=PocketGuard.load(storeKey)
+  else try{book=JSON.parse(localStorage.getItem(storeKey))}catch{}
   if(typeof window.Device?.readBook==='function'){
     try{
-      const file=JSON.parse(Device.readBook()||'null')
+      const file=window.PocketGuard?PocketGuard.load('plate-v1.json'):JSON.parse(Device.readBook()||'null')
       if(Array.isArray(file?.projects)&&file.projects.length&&file.sequence>(book?.sequence||0))book=file
     }catch{}
   }
@@ -329,7 +333,8 @@ function messages(){
   if(project.ambiguity&&shown.at(-1)?.[1]===project.ambiguity)shown.pop()
   for(const [sender,msg] of shown){
     const el=add($('messages'),'article','')
-    add(el,'b',sender);add(el,'p',msg)
+    add(el,'b',sender);const line=add(el,'p',msg)
+    if(sender==='我'||sender==='Codex')line.dataset.original=''
   }
   $('suggest').hidden=!project.pending&&!project.ambiguity
   $('apply').hidden=!project.pending

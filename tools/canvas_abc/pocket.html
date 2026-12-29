@@ -98,8 +98,11 @@ body[data-tab=projects] main>header{display:none}
   // Do this before the application boot so no solver starts in the background.
   const trialTarget = new URLSearchParams(location.search).get('case') === 'two-hole' ||
     location.hash === '#two-hole' ? 'replay' : location.hash.slice(1)
-  if (['replay','workstation','my-studies'].includes(trialTarget)) {
-    document.getElementById('projects').dataset.landing = trialTarget
+  if (location.protocol==='file:' && ['trial-create','trial-plate','trial-bar','trial-again'].includes(trialTarget)) {
+    window.pocketLaunch=trialTarget
+  }
+  if (window.pocketLaunch || ['replay','workstation','my-studies'].includes(trialTarget)) {
+    document.getElementById('projects').dataset.landing = window.pocketLaunch || trialTarget
   }
 </script>
 <div class="mast">

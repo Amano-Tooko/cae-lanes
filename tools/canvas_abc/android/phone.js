@@ -286,14 +286,15 @@ function savePNG(){
   canvas.width=1200;canvas.height=Math.round(view.height*1200/view.width)+260
   c.fillStyle='#fff';c.fillRect(0,0,canvas.width,canvas.height)
   c.fillStyle='#173344';c.font='30px sans-serif'
-  c.fillText('cae-lanes   /   '+$('field').selectedOptions[0].text+'   /   '+r.n+' 段 · '+ringNames[r.refine]+'   '+$('state').textContent,34,49)
-  c.fillText(desc(project.records[0])+'   静力 ×'+$('scale').value,34,98)
+  const label=window.pocketText||String
+  c.fillText(label('cae-lanes   /   '+$('field').selectedOptions[0].text+'   /   '+r.n+' 段 · '+ringNames[r.refine]+'   '+$('state').textContent),34,49,1130)
+  c.fillText(label(desc(project.records[0])+'   静力 ×'+$('scale').value),34,98,1130)
   c.drawImage(view,0,120,1200,canvas.height-260)
   const y=canvas.height-92,grad=c.createLinearGradient(282,y,918,y)
   palette.forEach((color,i)=>grad.addColorStop(i/(palette.length-1),color))
   c.fillStyle=grad;c.fillRect(282,y,636,25);c.fillStyle='#173344'
   const labels=$('legend').querySelectorAll('b')
   c.fillText(labels[0].textContent,40,y+22);c.fillText(labels[1].textContent,930,y+22)
-  c.fillText('平面应力 · 对称重建 · '+$('badge').textContent+' · 孔顶 Kt '+r.kt.toFixed(4),34,y+72)
+  c.fillText(label('平面应力 · 对称重建 · '+$('badge').textContent+' · 孔顶 Kt '+r.kt.toFixed(4)),34,y+72,1130)
   Device.save('png',canvas.toDataURL().split(',')[1])
 }

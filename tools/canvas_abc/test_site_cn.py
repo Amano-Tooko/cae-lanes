@@ -21,7 +21,7 @@ from check_release import APK_URL, ROOT
 from site_cn import DEFAULT, DOMAIN, PROJECT, layout, verify
 
 OUT = ROOT/'build/site-qa'
-MIME = {'.js':'text/javascript', '.css':'text/css', '.html':'text/html', '.svg':'image/svg+xml'}
+MIME = {'.bin':'application/octet-stream', '.js':'text/javascript', '.css':'text/css', '.html':'text/html', '.svg':'image/svg+xml'}
 
 
 @contextmanager
@@ -88,7 +88,7 @@ def local_https(files):
 
 def setup(browser,w,h):
     phone = w < 900
-    ctx = browser.new_context(viewport={'width':w,'height':h}, device_scale_factor=3 if w==393 else 2,
+    ctx = browser.new_context(locale='zh-CN',viewport={'width':w,'height':h}, device_scale_factor=3 if w==393 else 2,
                               has_touch=phone, is_mobile=phone, service_workers='block')
     ctx.set_default_timeout(10000)
     errors = []
@@ -130,13 +130,13 @@ def pocket(browser,w,h):
     expect(s('#trial a[href$=".sha256"]')).to_have_attribute('href',APK_URL+'.sha256')
     expect(s('.compat')).to_contain_text('不支持新版')
     expect(s('#replay .caption')).to_contain_text('未收敛')
-    expect(s('#readSample')).to_contain_text('731 三角形')
+    expect(s('#readSample')).to_contain_text('123 三角形')
     assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
     shot('home')
     # An empty workspace and the demonstration use separate project stores.
-    ctx.set_offline(True)
     touch('#trial-create')
     expect(s('#fx-selection')).to_contain_text('0 顶点 / 0 孔')
+    ctx.set_offline(True)
     expect(s('#fx-board')).to_be_visible()
     assert p.evaluate("localStorage.getItem('cae/plate/v1/offline')") is None
     touch('#fx-tools [data-tool=box]')
@@ -155,6 +155,7 @@ def pocket(browser,w,h):
     shot('studies')
     ctx.set_offline(False)
     p.reload()
+    expect(s('#domainList .openDomain')).to_be_visible()
     expect(s('#my-studies')).to_be_in_viewport()
     touch('#domainList .openDomain')
     expect(s('#fx-selection')).to_contain_text('4 顶点 / 0 孔')
@@ -180,6 +181,7 @@ def pocket(browser,w,h):
     if w==393:
         s('#replay').screenshot(path=OUT/'two-hole-diagnostic.png')
     p.goto(DOMAIN+'#replay')
+    expect(s('#readSample')).to_contain_text('731 三角形')
     expect(s('#replay')).to_be_in_viewport()
     ctx.set_offline(True)
     touch('#trial-plate')
@@ -272,6 +274,7 @@ def viewer(browser):
     expect(p.locator('#replay')).to_be_in_viewport()
     p.evaluate("localStorage.setItem('cae/pocket/no-metrics/v1','1')")
     p.goto(DOMAIN+'?case=two-hole')
+    expect(p.locator('#readSample')).to_contain_text('731 三角形')
     expect(p.locator('#replay')).to_be_in_viewport()
     assert p.evaluate("localStorage.getItem('cae/pocket/no-metrics/v1')") is None
     p.goto(PROJECT+'pocket/')
@@ -291,7 +294,7 @@ def reject_changes(files):
         verify(dest,files)
         for name,data in [('test.apk',b'fixture'),('CNAME',b'example.invalid'),
                           ('index.html',files['index.html']+b'<script src="https://example.invalid/"></script>'),
-                          ('viewer/plate6.js',None)]:
+                          ('viewer/plate6.js',None),('pocket/studio.bin',None)]:
             path=dest/name
             if data is None:
                 path.unlink()

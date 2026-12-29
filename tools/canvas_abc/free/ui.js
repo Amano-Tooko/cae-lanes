@@ -40,6 +40,7 @@ function val(k){
 }
 function saveBook(){
   const raw=JSON.stringify(book)
+  if(window.PocketGuard&&!PocketGuard.allow(native?'domain-v1.json':'cae.domain.v1',raw))throw Error('protected')
   if(native){if(!Device.storeDomain(raw))throw Error()}
   else localStorage.setItem('cae.domain.v1',raw)
 }
@@ -50,7 +51,7 @@ function persist(){
   try{
     saveBook()
     $('rev').textContent='V'+p.rev
-  }catch{$('rev').textContent='未保存';tip('本机存储不足，请先导出。',true)}
+  }catch(e){$('rev').textContent='未保存';tip(e.message==='protected'?'为避免覆盖已停止保存。请先导出备份。':'本机存储不足，请先导出。',true)}
 }
 function cancel(){
   if(busy)busy.terminate()
@@ -513,7 +514,8 @@ function domainHome(){
 }
 function startFree(){
   let raw=''
-  try{raw=native?Device.readDomain():localStorage.getItem('cae.domain.v1')
+  if(window.PocketGuard)book=PocketGuard.load(native?'domain-v1.json':'cae.domain.v1')||{items:[],active:0}
+  else try{raw=native?Device.readDomain():localStorage.getItem('cae.domain.v1')
     book=raw?JSON.parse(raw):{items:[],active:0}
   }catch{book={items:[],active:0}}
   // Reevaluate the convergence label of older snapshots with a stationary probe.
@@ -540,7 +542,7 @@ function startFree(){
   click('exit',leave)
   click('new',()=>create())
   $('projects').onchange=safely(()=>activate(+$('projects').value))
-  click('load',()=>create($('sample').selectedOptions[0].text,F.example($('sample').value)))
+  click('load',()=>create($('sample').selectedOptions[0].dataset.originalLabel||$('sample').selectedOptions[0].text,F.example($('sample').value)))
   click('parse',propose)
   $('request').oninput=()=>$('patches').replaceChildren()
   click('fit',()=>{fit();draw();persist()})

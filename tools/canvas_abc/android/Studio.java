@@ -18,6 +18,7 @@ import org.json.JSONObject;
 public final class Studio extends Activity {
     private static final String ORIGIN="https://appassets.androidplatform.net";
     private WebView web;
+    private volatile boolean english;
     private final ExecutorService http=Executors.newFixedThreadPool(3);
     private volatile String endpoint="", key="";
     private final java.util.concurrent.atomic.AtomicLong epoch=new java.util.concurrent.atomic.AtomicLong();
@@ -87,16 +88,20 @@ public final class Studio extends Activity {
         private final AtomicFile archive = new AtomicFile(new File(getFilesDir(), "plate-v1.json"));
         private final AtomicFile domain = new AtomicFile(new File(getFilesDir(), "domain-v1.json"));
         @JavascriptInterface public synchronized String readDomain(){
-            try{return new String(domain.readFully(),StandardCharsets.UTF_8);}
-            catch(IOException e){return "";}
+            try{
+                byte[] raw=domain.readFully();
+                return raw.length==0?"!unreadable":new String(raw,StandardCharsets.UTF_8);
+            }
+            catch(IOException e){return domain.getBaseFile().exists()?"!unreadable":"";}
         }
         @JavascriptInterface public synchronized boolean storeDomain(String data){
             return writeDraft(domain,data);
         }
         @JavascriptInterface public synchronized String readBook(){
             try{
-                return new String(archive.readFully(),StandardCharsets.UTF_8);
-            }catch(IOException e){return "";}
+                byte[] raw=archive.readFully();
+                return raw.length==0?"!unreadable":new String(raw,StandardCharsets.UTF_8);
+            }catch(IOException e){return archive.getBaseFile().exists()?"!unreadable":"";}
         }
         @JavascriptInterface public synchronized boolean checkpoint(String data){
             return writeDraft(archive,data);
@@ -120,11 +125,12 @@ public final class Studio extends Activity {
             return android.os.Build.FINGERPRINT.contains("generic") ||
                 android.os.Build.PRODUCT.contains("sdk_gphone") || android.os.Build.HARDWARE.equals("ranchu");
         }
+        @JavascriptInterface public void language(String lang){english="en".equals(lang);}
         @JavascriptInterface public void scan(boolean image){
             runOnUiThread(()->{
                 if(image)startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),12);
-                else startActivityForResult(new Intent(Studio.this,Scan.class),13);
+                else startActivityForResult(new Intent(Studio.this,Scan.class).putExtra("en",english),13);
             });
         }
         @JavascriptInterface public synchronized void forget(){
@@ -197,7 +203,7 @@ public final class Studio extends Activity {
             });
         }
         @JavascriptInterface public void save(String kind,String value){
-            if(value==null||value.length()>16000000||!(kind.equals("json")||kind.equals("volume")||kind.equals("conditions")||kind.equals("free")||kind.equals("png")||kind.equals("stl")))return;
+            if(value==null||value.length()>16000000||!(kind.equals("json")||kind.equals("volume")||kind.equals("conditions")||kind.equals("backup")||kind.equals("free")||kind.equals("png")||kind.equals("stl")))return;
             runOnUiThread(()->{
                 if(pending!=null)return;
                 try{
@@ -205,7 +211,7 @@ public final class Studio extends Activity {
                         android.util.Base64.decode(value,android.util.Base64.DEFAULT);
                     startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                         .setType(kind.equals("stl")?"application/octet-stream":!kind.equals("png")?"application/json":"image/png")
-                        .putExtra(Intent.EXTRA_TITLE,kind.equals("stl")?"cae-solid-"+System.currentTimeMillis()+".stl":kind.equals("conditions")?"cae-input.json":kind.equals("volume")?"cae-volume.json":kind.equals("free")?"cae-domain.json":"cae-plate."+kind),10);
+                        .putExtra(Intent.EXTRA_TITLE,kind.equals("stl")?"cae-solid-"+System.currentTimeMillis()+".stl":kind.equals("conditions")?"cae-input.json":kind.equals("volume")?"cae-volume.json":kind.equals("backup")?"cae-pocket-backup.json":kind.equals("free")?"cae-domain.json":"cae-plate."+kind),10);
                 }catch(Exception e){pending=null;}
             });
         }
@@ -232,8 +238,8 @@ public final class Studio extends Activity {
         }else if(rc==10 && pending!=null){
             if(uri!=null)try(OutputStream stream=getContentResolver().openOutputStream(uri,"wt")){
                 stream.write(pending);
-                Toast.makeText(this,"已保存",Toast.LENGTH_SHORT).show();
-            }catch(Exception e){Toast.makeText(this,"保存失败",Toast.LENGTH_SHORT).show();}
+                Toast.makeText(this,english?"Saved":"已保存",Toast.LENGTH_SHORT).show();
+            }catch(Exception e){Toast.makeText(this,english?"Save failed":"保存失败",Toast.LENGTH_SHORT).show();}
             pending=null;
         }else if(rc==11&&picker!=null){
             picker.onReceiveValue(uri==null?null:new Uri[]{uri});picker=null;

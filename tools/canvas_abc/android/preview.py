@@ -8,6 +8,7 @@ import time
 
 parser = argparse.ArgumentParser()
 parser.add_argument('lab', type=Path, help="Isolated SDK and CAE34 AVD directory")
+parser.add_argument('--locale-test', action='store_true', help='Test a disposable side-by-side APK in a read-only AVD')
 parser.add_argument('--smoke', action='store_true', help="Check startup in a hidden emulator, then shut it down")
 args = parser.parse_args()
 lab = args.lab.resolve()
@@ -38,11 +39,14 @@ def device(*args):
 
 
 opts = '-avd CAE34 -no-metrics -no-snapshot -no-audio -no-boot-anim -gpu host -feature -Vulkan -cores 2 -accel on -ports 5588,5589 -no-sim'.split()
-if args.smoke:
+if args.locale_test:
+    opts.extend(['-read-only','-no-window'])
+elif args.smoke:
     opts.append('-no-window')
 cmd('--one-device', 'CAE-NO-USB', 'start-server')
 print('Starting isolated Android preview. Wait for CAE Studio, then close the emulator window to exit.', flush=True)
-with (lab/'preview.log').open('wb') as log:
+log_path = Path(__file__).resolve().parents[3]/'build/locale-avd.log' if args.locale_test else lab/'preview.log'
+with log_path.open('wb') as log:
     process = subprocess.Popen([emu, *opts], cwd=lab, env=env, stdout=log, stderr=subprocess.STDOUT)
     bound = False
     try:
@@ -57,6 +61,10 @@ with (lab/'preview.log').open('wb') as log:
                 bound = True
             if device('shell', 'getprop', 'sys.boot_completed') != '1':
                 continue
+            if args.locale_test:
+                from locale_avd import check
+                check(adb, env)
+                break
             result = device('shell', 'am', 'start', '-W', '-n', 'org.caelanes.pocket.beta/.Studio')
             if 'Status: ok' not in result:
                 raise SystemExit('CAE Studio could not start')

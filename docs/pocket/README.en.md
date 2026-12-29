@@ -2,15 +2,17 @@
 
 [中文](README.md) · [Try it in your browser](https://amano-tooko.github.io/cae-lanes/pocket/) · [Get the APK](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk) · [Build & test](BUILD.md) · [Checksums](RELEASE.md)
 
-Pocket has a Simplified Chinese UI. Run a problem in a browser tab or install the standalone app. The [main viewer](https://amano-tooko.github.io/cae-lanes/) still replays precomputed CalculiX data. The browser trial runs the local solver and has no workstation connection.
+This local candidate supports English and Simplified Chinese in the web studio and Android. Open `?lang=en` or use the header language button. Project names, inputs, units and results are preserved. Local text commands still use Chinese rules. The released v0.8.0 APK has a Chinese interface. The [main viewer](https://amano-tooko.github.io/cae-lanes/) still replays precomputed CalculiX data. The browser trial runs the local solver and has no workstation connection.
+
+In the standalone candidate, the start page loads the studio on demand. For offline use, save the full copy under **My projects**. Local drafts stay with their origin. To keep a private copy of existing data, load the studio and use **Export local backup**. The backup preserves raw journals for recovery. Cross-device import is planned. See the [upgrade and regression notes](NEXT-01.md).
 
 ## Local dual-mode preview
 
 The [standalone site candidate](SITE-CN.md) retains the existing trial and viewer. The public APK above is v0.8.0 and cannot use the new QR or short-code pairing protocol. Build the app, site and workstation from the same checkout for QR pairing. Keep the released app with its matching v0.8.0 workstation. A test signing key cannot update the public APK.
 
-Open `build/pages/pocket/index.html`. Choose 立即开始建模 to start a blank 2D model, 体验仿真算例 to edit a preconfigured plate, or 下载 Android to download the released Beta. Use 我的工程 to reopen or rename projects saved in this browser. The Android app stores its own projects.
+Open `build/pages/pocket/index.html`. Choose **Start modeling** for a blank 2D model, **Try a simulation** for an editable plate, or **Get Android** to download the released Beta. Use **My projects** to reopen or rename projects saved in this browser. The Android app stores its own projects.
 
-In the plate example, change the traction, then choose 划分网格 → 48 → 四级仿真. Use the same mesh when comparing results. The axial bar runs locally. Append `#replay` or `?case=two-hole` for the diagnostic two-hole field generated at build time. See [pairing and verification](DUAL.md) for the optional workstation.
+In the plate example, change the traction, then choose Mesh → 48 → Solve 4 levels. Use the same mesh when comparing results. The axial bar runs locally. Append `#replay` or `?case=two-hole` for the diagnostic two-hole field generated at build time. See [pairing and verification](DUAL.md) for the optional workstation.
 
 ## First solve
 

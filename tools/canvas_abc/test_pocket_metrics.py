@@ -19,7 +19,7 @@ PREF = 'cae/pocket/no-metrics/v1'
 class LocalSite:
     def __init__(self, browser, html, width=393, extra=''):
         self.html = html
-        self.ctx = browser.new_context(service_workers='block', is_mobile=width < 800,
+        self.ctx = browser.new_context(locale='zh-CN',service_workers='block', is_mobile=width < 800,
                                        has_touch=True, viewport={'width':width, 'height':852})
         self.ctx.set_default_timeout(6000)
         self.ctx.route('**/*', self.receive)

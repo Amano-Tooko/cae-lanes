@@ -7,6 +7,7 @@ from build import ROOT, OUT, SOURCE
 from fem.bundle import build
 from free.cad import attach
 from pocket_metrics import instrument, public_id
+from pocket_ui import attach_ui
 
 def stage(dest, umami_id=None):
     static=ROOT/'viewer_demo'
@@ -30,6 +31,7 @@ def stage(dest, umami_id=None):
     app=(SOURCE/'pocket.js').read_text('utf8').replace('__OFFSET_FIELDS__', replay)
     html=html.replace('</body>','<script>'+app+'</script></body>',1)
     assert html.count('id="trial-bar"')==1 and "default-src 'none'" in html and 'connect-src' not in html
+    html=attach_ui(html)
     if umami_id is not None:
         html=instrument(html,umami_id)
     dest.mkdir(parents=True,exist_ok=False)

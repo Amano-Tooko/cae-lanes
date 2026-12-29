@@ -60,12 +60,12 @@ public final class Scan extends Activity implements SurfaceHolder.Callback {
         LinearLayout box=new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         info=new TextView(this);info.setTextSize(18);info.setPadding(34,38,34,38);
-        info.setText("对准电脑上的 CAE Pocket 配对码。仅在手机识别，返回后请确认连接。");
+        info.setText(getIntent().getBooleanExtra("en",false)?"Scan the CAE Pocket code on your PC. Verify the port before pairing.":"对准电脑上的 CAE Pocket 配对码。仅在手机识别，返回后请确认连接。");
         box.addView(info);
         preview=new SurfaceView(this);
         box.addView(preview,new LinearLayout.LayoutParams(-1,0,1));
         preview.getHolder().addCallback(this);
-        Button back=new Button(this);back.setText("返回手动配对");
+        Button back=new Button(this);back.setText(getIntent().getBooleanExtra("en",false)?"Enter code manually":"返回手动配对");
         back.setOnClickListener(v->finish());
         box.addView(back);setContentView(box);
         if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)
@@ -74,7 +74,7 @@ public final class Scan extends Activity implements SurfaceHolder.Callback {
 
     @Override public void onRequestPermissionsResult(int id,String[] perms,int[] result){
         if(result.length>0 && result[0]==PackageManager.PERMISSION_GRANTED)start();
-        else info.setText("未授权相机。可返回输入配对码或从图片识别。");
+        else info.setText(getIntent().getBooleanExtra("en",false)?"No camera permission. Use an image or enter the code.":"未授权相机。可返回输入配对码或从图片识别。");
     }
 
     private void start(){
@@ -93,7 +93,7 @@ public final class Scan extends Activity implements SurfaceHolder.Callback {
             camera.setPreviewDisplay(preview.getHolder());
             camera.startPreview();
             readFrame(camera);
-        }catch(Exception e){stop();info.setText("相机不可用，可手动输入或从图片识别。");}
+        }catch(Exception e){stop();info.setText(getIntent().getBooleanExtra("en",false)?"Camera unavailable. Enter the code or use an image.":"相机不可用，可手动输入或从图片识别。");}
     }
     private void readFrame(Camera c){
         if(c!=camera||!visible)return;
@@ -110,7 +110,7 @@ public final class Scan extends Activity implements SurfaceHolder.Callback {
                     });
                 });
             });
-        }catch(RuntimeException e){stop();info.setText("取景中断，请改用图片或手动配对。");}
+        }catch(RuntimeException e){stop();info.setText(getIntent().getBooleanExtra("en",false)?"Capture interrupted. Enter the code or use an image.":"取景中断，请改用图片或手动配对。");}
     }
     private void stop(){
         Camera c=camera;camera=null;

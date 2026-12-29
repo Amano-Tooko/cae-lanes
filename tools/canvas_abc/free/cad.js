@@ -18,15 +18,32 @@ function db(){
     q.onupgradeneeded=()=>q.result.createObjectStore('models',{keyPath:'id'})
     q.onsuccess=()=>resolve(q.result)
     q.onerror=()=>reject(q.error)
+    q.onblocked=()=>reject(Error('3D storage is busy'))
   })
 }
+// On the guarded clients, compare and write in the same IndexedDB transaction.
+const seenDates=new Map()
 async function store(change){
   const b=await db()
   try{
     return await new Promise((resolve,reject)=>{
       const tx=b.transaction('models',change?'readwrite':'readonly'),s=tx.objectStore('models')
-      const q=change?s.put(change):s.getAll()
-      tx.oncomplete=()=>resolve(q.result)
+      const snapshot=change&&window.PocketGuard?structuredClone(change):null
+      const q=snapshot?s.get(snapshot.id):change?s.put(change):s.getAll()
+      if(snapshot)q.onsuccess=()=>{
+        const old=q.result
+        const known=seenDates.has(snapshot.id)
+        if(known!==!!old||(old&&old.date!==seenDates.get(snapshot.id))){
+          tx.abort()
+          PocketGuard.warn('3D · 检测到其他页面的改动。为避免覆盖已停止保存。请先导出备份。')
+          return
+        }
+        s.put(snapshot)
+      }
+      tx.oncomplete=()=>{
+        if(snapshot)seenDates.set(snapshot.id,snapshot.date)
+        resolve(q.result)
+      }
       tx.onerror=tx.onabort=()=>reject(tx.error)
     })
   }finally{b.close()}
@@ -34,7 +51,8 @@ async function store(change){
 async function catalogue(){
   const list=document.getElementById('cadList')
   let all
-  try{all=await store()}catch{document.getElementById('cadFolder').hidden=false;list.textContent='此页面不能保存三维项目，请及时导出。';return}
+  try{all=await store()}catch{window.PocketGuard?.warn('3D · 存储不可用。');document.getElementById('cadFolder').hidden=false;list.textContent='此页面不能保存三维项目，请及时导出。';return}
+  if(window.PocketGuard)all=await PocketGuard.solids(all,()=>store())
   list.replaceChildren()
   document.getElementById('cadFolder').hidden=!all.length
   document.getElementById('cadCount').textContent='三维几何 · '+all.length+' 个项目'
@@ -43,6 +61,7 @@ async function catalogue(){
     label.textContent=d.name;info.textContent=d.info+(d.study?.pending?' · 待取回':d.study?.fields?' · 有三维结果':'');open.textContent='打开'
     label.append(info);card.append(label,open);list.append(card)
     open.onclick=()=>{
+      seenDates.set(d.id,d.date)
       if(d.coupled)return coupling.open(d)
       start();commit(d,'restore')
     }
@@ -185,7 +204,7 @@ async function commit(next,reason='add',file=null,type=null){
       part={...next,info:$('details').textContent,date:Date.now()}
       if(reason!=='restore')delete part.study
       $('registered').hidden=!part.sha||!!part.ops.length
-      $('title').textContent=part.name
+      $('title').dataset.name='';$('title').textContent=part.name
       stop();const rev=seq
       editing=-1
       choose('box')
@@ -193,6 +212,7 @@ async function commit(next,reason='add',file=null,type=null){
       msg(data.volume?'已生成三维网格实体 · '+(part.study?.fields?'可进入三维仿真查看存档。':'可进入三维仿真选面。'):'未能验证闭合，仅供查看与导出。',!data.volume)
       if(reason==='restore')return
       if(reason==='benchmark'){sim.enter(true);return}
+      if(reason==='restore')return
       try{await store(part);catalogue()}catch{if(seq===rev)msg('本机存档失败，请立即导出 STL。',true)}
     }
     job.postMessage(args)
@@ -203,7 +223,7 @@ function start(source=null){
   if(!dialog.open)dialog.showModal()
   stack=[];future=[];part=empty();sketch=source;$('registered').hidden=true
   editing=-1
-  $('title').textContent=source?'草图转三维':'三维建模'
+  delete $('title').dataset.name;$('title').textContent=source?'草图转三维':'三维建模'
   dialog.querySelector('.sl-panel').scrollTop=0
   choose(source?'lift':'box')
   msg(source?'已读取 '+source.name+' V'+source.revision+' 的轮廓快照。设置拉伸高度或旋转角度。':(hasStep?'从基本体或本机 STEP、STL 开始。':'从基本体或本机 STL 开始。STEP 请使用工作站登记。')+'二维画布也可点「转三维」。')

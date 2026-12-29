@@ -1,0 +1,61 @@
+button.locale-btn,#trial .mast button.locale-btn,#free2 button.locale-btn,#solidLab button.locale-btn{
+  flex:none;min-width:40px;min-height:40px;margin:0;padding:4px;color:inherit;font-size:13px;
+  line-height:1.2;background:transparent;border:1px solid #86a4a699;border-radius:8px
+}
+.journal-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:12px 0;color:#42616b}
+.journal-tools #journal-warning{width:100%;padding:10px;background:#fff1d6;color:#873b12}
+:lang(en) :is(p,button,small,summary,h1,h2,h3,label,output,.fx-group){overflow-wrap:anywhere}
+html:lang(en) :is(button,small,label){white-space:normal;line-height:1.35}
+html:lang(en) #trial .copy p a{margin-left:.22em}
+html:lang(en) #trial h1{font-size:clamp(38px,4.2vw,60px)}
+html:lang(en) #trial .actions>*{font-size:14px}
+html:lang(en) #trial .caption{flex-wrap:wrap}
+html:lang(en) #trial .choices button{line-height:1.4}
+html:lang(en) #projects .projectFolder>summary{line-height:1.4;padding:12px 0}
+html:lang(en) #free2 .fx-title{gap:4px;padding-inline:6px}
+html:lang(en) #free2 .fx-title button{padding-inline:5px}
+html:lang(en) #free2 #fx-tools{display:grid;grid-template-columns:repeat(3,1fr)}
+html:lang(en) #solidLab .sl-foot button{font-size:12px;padding:5px 3px}
+html:lang(en) .sl-row>*{min-width:0}
+html:lang(en) #free2 .fx-group button{white-space:normal}
+html:lang(en) #bar button{font-size:12px;padding-inline:3px}
+html:lang(en) #freeEntry{gap:8px}
+html:lang(en) #freeEntry small{font-size:12px}
+html:lang(en) #trial .actions svg{flex:none}
+@media(max-width:1150px){
+  html:lang(en) #trial .actions>*{flex-direction:column;gap:4px;white-space:normal}
+}
+@media(max-width:800px){
+  #trial .mast{gap:8px}
+  #trial .mast a[href^="https://github.com"]{display:none}
+  #trial .mast strong{font-size:17px}
+  #trial .mast a[href="#my-studies"]{white-space:nowrap;font-size:12px}
+  html:lang(en) #trial .actions>*{font-size:13px}
+  html:lang(en) #trial .copy p span{display:block}
+  html:lang(en) #trial .switches button{min-width:40px;padding-inline:6px}
+  html:lang(en) .motion{flex-wrap:wrap}
+  html:lang(en) #mesher .head small{display:none}
+  html:lang(en) #solidLab .sl-head{gap:4px}
+  html:lang(en) #free2 .fx-title b{display:none}
+  html:lang(en) #free2 .fx-title #fx-rev{max-width:65px}
+  html:lang(en) #free2 button{font-size:13px}
+  html:lang(en) #free2 .fx-inspector{overflow-wrap:anywhere}
+  html:lang(en) main>header{gap:4px;padding-inline:5px}
+  html:lang(en) #save{font-size:12px}
+  html:lang(en) #bar button{min-width:0}
+}
+@media(max-width:370px){
+  #free2 .fx-title{gap:4px;padding-inline:6px}
+  #free2 .fx-title b{font-size:13px}
+  #trial .mast strong{font-size:16px}
+  html:lang(en) #trial .actions>*{font-size:12px}
+  html:lang(en) #trial .mast strong svg{width:21px}
+}
+
+@media(max-width:650px){
+  body:not([data-tab=projects]) main>header:not(:has(#workspace)){display:grid;grid-template-columns:minmax(0,1fr) auto auto}
+  body:not([data-tab=projects]) main>header:not(:has(#workspace))>div{grid-column:1/-1;justify-content:space-between}
+  body:not([data-tab=projects]) main>header #project{flex:1;width:auto}
+  body:not([data-tab=projects]) main>header #state{max-width:none}
+  html:lang(en) #free2 .fx-nav button{font-size:12px;padding-inline:1px}
+}

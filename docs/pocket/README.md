@@ -2,6 +2,10 @@
 
 [English](README.en.md) · [浏览器直接试算](https://amano-tooko.github.io/cae-lanes/pocket/) · [下载 APK](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk) · [签名与构建](BUILD.md) · [版本说明](RELEASE.md)
 
+本地候选版支持中文和英文。网页可用 `?lang=en` 或 `?lang=zh` 直达，也可在页眉切换并记住偏好。Android 跟随设备语言，应用内可切换。工程名和输入保留原文，本地文字指令仍按中文规则解析。公开下载的 v0.8.0 APK 仍为中文界面。
+
+独立站候选首页按需加载工程台。「我的工程」可打开工程列表和下载完整离线版。进入工作台后可导出本机备份，备份中可能包含个人工程和图片，请自行保管。切换域名、浏览器或使用下载的文件不会自动迁移工程。详见[升级保护与验证](NEXT-01.md)。
+
 手机可以独立完成画轮廓、选边、划网格、加密、静力求解和点选查询。手机与网页使用同一套本地计算内核。网页没有工作站配对。原来的[三维查看器](https://amano-tooko.github.io/cae-lanes/)回放预计算的开源算例。
 
 | 入口 | 可以做什么 | 范围 |

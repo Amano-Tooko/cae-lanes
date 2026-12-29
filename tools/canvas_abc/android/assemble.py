@@ -13,6 +13,7 @@ sys.path.insert(0,str(HERE.parent))
 from build import OUT, SOURCE
 from fem.bundle import build
 from free.cad import attach as include_cad
+from pocket_ui import attach_ui
 
 
 def scanner(fetch=False):
@@ -35,7 +36,7 @@ def scanner(fetch=False):
     return OUT/files[0][0]
 
 
-def package():
+def package(*, test_only=False):
     qr=scanner()
     key=Path(os.environ['CAE_POCKET_KEYSTORE']).resolve(strict=True)
     if not key.is_file() or not os.environ.get('CAE_POCKET_STOREPASS'):
@@ -46,9 +47,9 @@ def package():
     jar=sdk/'platforms/android-34/android.jar'
     java=Path(os.environ['JAVA_HOME'])/'bin'
     win=os.name=='nt'
-    dest=OUT/'android'
+    dest=OUT/('android-test' if test_only else 'android')
     dest.mkdir(exist_ok=True)
-    apk=dest/'CAE-Pocket-beta.apk'
+    apk=dest/('test-only.apk' if test_only else 'CAE-Pocket-beta.apk')
     env=dict(os.environ,PATH=str(java)+os.pathsep+os.environ['PATH'])
     secret=env.pop('CAE_POCKET_STOREPASS')
     def cmd(*parts):
@@ -76,14 +77,18 @@ def package():
         html=html.replace('</style>',(HERE/'phone.css').read_text('utf8')+'</style>',1)
         html=html.replace('\nboot()</script>', '\n'+(HERE/'phone.js').read_text('utf8')+'\nphoneBoot()\n</script>')
         assert 'phoneBoot()' in html and 'Device.pair' in html
-        (assets/'index.html').write_bytes(include_cad(html).encode())
+        (assets/'index.html').write_bytes(attach_ui(include_cad(html)).encode())
         res=folder/'res'
         for src,group in [('mark.xml','drawable'),('network.xml','xml')]:
             (res/group).mkdir(parents=True)
             shutil.copyfile(HERE/src,res/group/src)
         run('aapt2','compile','--dir',res,'-o',folder/'res.zip')
         raw=folder/'raw.apk'
-        shutil.copyfile(HERE/'AndroidManifest.xml',folder/'AndroidManifest.xml')
+        manifest=(HERE/'AndroidManifest.xml').read_text('utf8')
+        if test_only:
+            manifest=manifest.replace('package="org.caelanes.pocket.beta"', 'package="org.caelanes.pocket.nextqa"')
+            manifest=manifest.replace('android:name=".', 'android:name="org.caelanes.pocket.beta.')
+        (folder/'AndroidManifest.xml').write_text(manifest,encoding='utf8')
         run('aapt2','link','-I',jar,'--manifest',folder/'AndroidManifest.xml','-A',assets,'-o',raw,folder/'res.zip')
         cmd(java/'javac','--release','8','-encoding','UTF-8','-classpath',str(jar)+os.pathsep+str(qr),'-d',folder,HERE/'Studio.java',HERE/'Scan.java')
         run('d8','--min-api','26','--lib',jar,'--output',folder,qr,*sorted(folder.rglob('*.class')))

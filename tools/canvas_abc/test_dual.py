@@ -49,7 +49,7 @@ def workstation(browser):
     root.mkdir(parents=True)
     with desktop.server(root, solids=True) as pc, gateway(pc) as link:
         threading.Thread(target=pc.serve_forever,daemon=True).start()
-        p=browser.new_page(viewport={'width':1200,'height':850})
+        p=browser.new_page(locale='zh-CN',viewport={'width':1200,'height':850})
         try:
             errors=[]
             p.on('pageerror',lambda e:errors.append(str(e)))
@@ -83,7 +83,7 @@ def workstation(browser):
 
 
 def trial(browser, site, w, h):
-    p=browser.new_page(viewport={'width':w,'height':h},is_mobile=w<900,has_touch=True)
+    p=browser.new_page(locale='zh-CN',viewport={'width':w,'height':h},is_mobile=w<900,has_touch=True)
     s=p.locator
     requests=[]
     errors=[]

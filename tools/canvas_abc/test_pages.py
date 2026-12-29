@@ -12,7 +12,7 @@ URL='https://amano-tooko.github.io/cae-lanes/pocket/'
 
 
 def exercise(browser,site,width,height,movie):
-    p=browser.new_page(viewport={'width':width,'height':height},is_mobile=width<800,has_touch=width<800)
+    p=browser.new_page(locale='zh-CN',viewport={'width':width,'height':height},is_mobile=width<800,has_touch=width<800)
     errors=[]
     requests=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
@@ -94,7 +94,7 @@ if __name__=='__main__':
         browser=pw.chromium.launch(channel='chrome')
         for w,h in [(393,852),(360,800),(1366,850)]:
             exercise(browser,args.site,w,h,args.frames)
-        local=browser.new_page()
+        local=browser.new_page(locale='zh-CN')
         local.context.set_offline(True)
         local.goto((args.site/'index.html').resolve().as_uri()+'?lang=en')
         local.wait_for_selector('body[data-ready=beam4]')

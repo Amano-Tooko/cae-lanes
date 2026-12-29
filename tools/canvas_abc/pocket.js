@@ -3,10 +3,12 @@
 ;(() => {
   const rows = __OFFSET_FIELDS__
   const el = id => document.getElementById(id)
+  if(!el('lite-status')){
   el('trial-create').onclick = () => el('create').click()
   el('trial-bar').onclick = () => el('sv-example').click()
   el('trial-again').onclick = el('trial-plate').onclick = () => el('sample').click()
 
+  }
   const canvas=el('fieldReplay'), ctx=canvas.getContext('2d')
   const palette=['#6267d1','#379bea','#26c8dc','#47dbba','#bfe569','#f9da58','#ff9641','#ff5d55']
   document.querySelector('#trial .legend i').style.background='linear-gradient(to right,'+palette.join(',')+')'
@@ -16,11 +18,11 @@
   palette.forEach((col,i)=>gradient.addColorStop(i/(palette.length-1),col))
   c.fillStyle=gradient;c.fillRect(0,0,256,1)
   const rgb=c.getImageData(0,0,256,1).data
-  let active=2, wire=true, paths=[], hit=-1
+  let active=Math.min(2,rows.length-1), wire=true, paths=[], hit=-1
   const buttons=rows.map(({level},i)=>{
     const b=document.createElement('button')
     b.textContent=level;b.setAttribute('aria-label','双孔板网格等级 '+level)
-    el('trial-levels').insertBefore(b,el('trial-wire'))
+    el('trial-levels').insertBefore(b,el('load-replay')||el('trial-wire'))
     b.onclick=()=>{active=i;hit=-1;draw()}
     return b
   })
@@ -75,10 +77,14 @@
   }
   new ResizeObserver(draw).observe(canvas)
   draw()
+  if(el("lite-status"))return
   // Surface saved work before the import tools, without duplicating any project controls.
   const intro = el('projects').querySelector('.projectIntro')
   intro.textContent = '在这里继续编辑或重命名已保存的工程。草稿保存在当前浏览器中。'
   intro.after(el('projects').querySelector('.domainHead'), el('domainList'), el('cadFolder'), el('plateFolder'))
   const id = el('projects').dataset.landing
-  if(id) requestAnimationFrame(()=>el(id).scrollIntoView())
+  if(id) requestAnimationFrame(()=>{
+    if(['trial-create','trial-plate','trial-again','trial-bar'].includes(id))el(id).click()
+    else el(id)?.scrollIntoView()
+  })
 })()
