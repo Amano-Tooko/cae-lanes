@@ -25,6 +25,27 @@ class TestPlate(unittest.TestCase):
         with self.assertRaises(ValueError):
             plate.validate(p, 6, 2, 0.003)
 
+    def test_unequal_traction_edges_preserve_force_and_moment(self):
+        p = plate.Plate()
+        grid = {
+            'xy': {
+                1: (150, 0), 2: (150, 10), 3: (150, 50),
+                4: (150, 5), 5: (150, 30),
+            },
+            'end': [[1, 2, 4], [2, 3, 5]],
+        }
+        forces = plate.loads(p, grid)
+
+        # 10 MPa * 1 mm thickness gives 100 N and 400 N on the two spans.
+        # Each quadratic edge contributes 1/6 of its force at the shared endpoint.
+        self.assertAlmostEqual(forces[2], 500 / 6, delta=1e-9)
+        self.assertAlmostEqual(sum(forces.values()), 500, delta=1e-9)
+
+        # +x traction gives negative Mz about (150, 0). Equal 250 N loads
+        # at y=5 and y=30 would preserve 500 N but give only -8750 N mm.
+        moment = -sum(grid['xy'][n][1] * fx for n, fx in forces.items())
+        self.assertAlmostEqual(moment, -12500, delta=1e-8)
+
     def test_linear_stress_recovery(self):
         grid = {'tri': {42: [1, 2, 3, 4, 5, 6]}}
         # Linear values [1, 4, 7] give [2.5, 4, 5.5] at the three Gauss points.
