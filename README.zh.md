@@ -3,7 +3,7 @@
 <h1 align="center">cae-lanes</h1>
 <h3 align="center">让 AI 完成工程仿真，并验证计算结果。</h3>
 <p align="center">用 Python、Skills 和 MCP 运行与复核仿真。手机上也可以画草图、划网格、做静力试算。</p>
-<p align="center"><a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/README.md">English</a> · <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/README.zh.md">简体中文</a></p>
+<p align="center"><a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/README.md">English</a> · <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/README.zh.md">简体中文</a> · <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/CONTRIBUTING.md#zh">贡献指南</a> · <a href="https://github.com/Amano-Tooko/cae-lanes/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22good+first+issue%22">认领新手任务</a></p>
 <p align="center">
   <a href="https://amano-tooko.github.io/cae-lanes/pocket/"><b>手机在线试算</b></a> ·
   <a href="https://amano-tooko.github.io/cae-lanes/?case=beam&lang=zh"><b>预计算回放</b></a> ·

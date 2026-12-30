@@ -3,7 +3,7 @@
 <h1 align="center">cae-lanes</h1>
 <h3 align="center">Engineering simulation and numerical verification for AI agents.</h3>
 <p align="center">Run and verify simulations with Python, Skills and MCP. Sketch, mesh and solve small static problems on your phone.</p>
-<p align="center"><a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/README.md">English</a> · <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/README.zh.md">简体中文</a></p>
+<p align="center"><a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/README.md">English</a> · <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/README.zh.md">简体中文</a> · <a href="https://github.com/Amano-Tooko/cae-lanes/blob/main/CONTRIBUTING.md">Contributing</a> · <a href="https://github.com/Amano-Tooko/cae-lanes/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22good+first+issue%22">Good first issues</a></p>
 <p align="center">
   <a href="https://amano-tooko.github.io/cae-lanes/pocket/"><b>Run a simulation</b></a> ·
   <a href="https://amano-tooko.github.io/cae-lanes/?case=beam&lang=en"><b>Results viewer</b></a> ·
