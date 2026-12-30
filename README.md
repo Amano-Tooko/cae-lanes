@@ -179,4 +179,12 @@ The animation scales a static displacement field. The [100 N comparison](https:/
 
 [Quest](https://github.com/Amano-Tooko/dsh-quest) · Model → mesh → solve → read → recheck → acceptance → report. Both examples work independently without Quest.
 
+## Thanks to our contributors
+
+- [AraichAmine](https://github.com/AraichAmine) tested the force and moment on two unequal loaded edges [#7](https://github.com/Amano-Tooko/cae-lanes/pull/7).
+- [FU-1T0](https://github.com/FU-1T0) added BDF preprocessing, finite element modeling and a Nastran solver workflow [#3](https://github.com/Amano-Tooko/cae-lanes/pull/3).
+- [wilsonccccc](https://github.com/wilsonccccc) added the TensorBlock MCP Index badge [#1](https://github.com/Amano-Tooko/cae-lanes/pull/1).
+
+[All contributors](https://github.com/Amano-Tooko/cae-lanes/graphs/contributors) · [How to contribute](https://github.com/Amano-Tooko/cae-lanes/blob/main/CONTRIBUTING.md) · [Help with STEP face selection](https://github.com/Amano-Tooko/cae-lanes/issues/8)
+
 [MIT](https://github.com/Amano-Tooko/cae-lanes/blob/main/LICENSE) · [Third-party terms](https://github.com/Amano-Tooko/cae-lanes/blob/main/DEPENDENCIES.md) · [Full guide](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/GUIDE.md) · [Changelog](https://github.com/Amano-Tooko/cae-lanes/blob/main/CHANGELOG.md) · [Releases](https://github.com/Amano-Tooko/cae-lanes/releases)

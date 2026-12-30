@@ -179,4 +179,12 @@ MCP 调用 `nastran_model` 默认仅生成，传 `execute=true` 会同步求解�
 
 [Quest](https://github.com/Amano-Tooko/dsh-quest) · 建模 → 网格 → 求解 → 读取 → 独立复核 → 收敛验收 → 报告。两套算例均可脱离 Quest 独立运行。
 
+## 感谢贡献者
+
+- [AraichAmine](https://github.com/AraichAmine) 补充了两段不等长受载边的合力与力矩测试 [#7](https://github.com/Amano-Tooko/cae-lanes/pull/7)。
+- [FU-1T0](https://github.com/FU-1T0) 加入了 BDF 前处理、有限元建模和 Nastran 求解流程 [#3](https://github.com/Amano-Tooko/cae-lanes/pull/3)。
+- [wilsonccccc](https://github.com/wilsonccccc) 添加了 TensorBlock MCP Index 徽章 [#1](https://github.com/Amano-Tooko/cae-lanes/pull/1)。
+
+[全部贡献者](https://github.com/Amano-Tooko/cae-lanes/graphs/contributors) · [参与贡献](https://github.com/Amano-Tooko/cae-lanes/blob/main/CONTRIBUTING.md) · [一起开发 STEP 受力面识别示例](https://github.com/Amano-Tooko/cae-lanes/issues/8)
+
 [MIT](https://github.com/Amano-Tooko/cae-lanes/blob/main/LICENSE) · [第三方许可](https://github.com/Amano-Tooko/cae-lanes/blob/main/DEPENDENCIES.md) · [完整指南](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/GUIDE.zh.md) · [Changelog](https://github.com/Amano-Tooko/cae-lanes/blob/main/CHANGELOG.md) · [Releases](https://github.com/Amano-Tooko/cae-lanes/releases)
