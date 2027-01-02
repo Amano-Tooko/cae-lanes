@@ -1,0 +1,30 @@
+# Inspect and adapt locally. Only loopback is bound by default.
+# Use an administrator-provisioned account and a private, dedicated state directory.
+[Unit]
+Description=CAE Pocket private rendezvous
+After=network-online.target
+
+[Service]
+Type=simple
+User=pocket-relay
+Group=pocket-relay
+WorkingDirectory=/opt/pocket-relay
+StateDirectory=pocket-relay
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/opt/pocket-relay/venv/bin/python -B /opt/pocket-relay/remote_wire.py /var/lib/pocket-relay --bind 127.0.0.1 --port 19443 --advertise relay.example.com
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LimitNOFILE=256
+TasksMax=128
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

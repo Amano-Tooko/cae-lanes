@@ -1,4 +1,23 @@
 let view,scale,w,h,draft=null,gesture=null,plotted
+let panView=false,showIds=true
+function setPan(on){
+  panView=on
+  board.classList.toggle('pk-pan',on)
+  if($('pan'))press($('pan'),on)
+}
+let rulerScale
+function updateRuler(){
+  if(rulerScale===scale||!(scale>0))return
+  const ruler=$('ruler')
+  if(!ruler)return
+  rulerScale=scale
+  const limit=65/scale
+  const unit=10**Math.floor(Math.log10(limit))
+  const mm=[5,2,1].find(x=>unit*x<=limit)*unit
+  ruler.lastChild.style.width=(mm*scale).toFixed(3)+'px'
+  const label=num(mm,4)+' mm'
+  if(ruler.firstChild.textContent!==label)ruler.firstChild.textContent=label
+}
 const pts=new Map(),plus=(a,b,t=1)=>[a[0]+b[0]*t,a[1]+b[1]*t]
 const xy=a=>[w/2+(a[0]-view.x)*scale,h/2-(a[1]-view.y)*scale]
 const world=a=>[view.x+(a[0]-w/2)/scale,view.y-(a[1]-h/2)/scale]
@@ -24,8 +43,9 @@ function line(a,b,c,n=1){
 function dot(a,c,r=4){
   ctx.beginPath();ctx.arc(...a,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill()
 }
-function text(a,t,c='#183b56'){
-  ctx.font='600 12px sans-serif';ctx.lineWidth=3;ctx.strokeStyle='#f3f9fb'
+const darkBoard=()=>document.documentElement.dataset.theme==='dark'
+function text(a,t,c=darkBoard()?'#dbeef4':'#183b56'){
+  ctx.font='600 12px sans-serif';ctx.lineWidth=3;ctx.strokeStyle=darkBoard()?'#102533':'#f3f9fb'
   ctx.strokeText(t,...a);ctx.fillStyle=c;ctx.fillText(t,...a)
 }
 function arrow(o,v,c,L=23){
@@ -40,13 +60,13 @@ function path(e,lo=0,hi=1,n=e.r?80:1){
 }
 function markers(g){
   for(const [i,c] of m.bc.entries())if(!stale(c))for(const key of c.keys){
-    const e=g.list.find(a=>a.key===key),support=F.support(c.type),color=support?'#20479e':'#c03a18'
+    const e=g.list.find(a=>a.key===key),support=F.support(c.type),color=darkBoard()?(support?'#89baff':'#ff976a'):(support?'#20479e':'#c03a18')
     if(e){ctx.beginPath();path(e,c.lo,c.hi);ctx.strokeStyle=color;ctx.lineWidth=3;ctx.stroke()}
     const ticks=e&&e.len*(c.hi-c.lo)*scale>54?[.18,.5,.82]:[.5]
     for(const k of ticks){
       const t=c.lo+(c.hi-c.lo)*k,o=xy(e?e.at(t):m.pts[index(key)])
       if(support){
-        ctx.fillStyle='#fff';ctx.strokeStyle=color;ctx.lineWidth=1.8
+        ctx.fillStyle=darkBoard()?'#162a39':'#fff';ctx.strokeStyle=color;ctx.lineWidth=1.8
         ctx.fillRect(o[0]-5,o[1]-5,10,10);ctx.strokeRect(o[0]-5,o[1]-5,10,10)
         if(c.type==='roller')dot(o,color,3)
         else{
@@ -88,7 +108,7 @@ function meshDraw(g,field){
       const s=k<3?(v[a[0]]+v[a[1]]+v[a[2]])/3:v[i]
       ctx.fillStyle=hi-lo<1e-8*Math.max(1,Math.abs(hi))?rgb(.5):rgb((s-lo)/(hi-lo));ctx.fill()
     }
-    ctx.strokeStyle=!field||wire?'#183950aa':ctx.fillStyle;ctx.lineWidth=wire?.65:.55;ctx.stroke()
+    ctx.strokeStyle=!field||wire?(!field&&darkBoard()?'#78c8d6a6':'#183950aa'):ctx.fillStyle;ctx.lineWidth=wire?.65:.55;ctx.stroke()
   }
   if(field&&probe){
     const a=plotted[probe.node];dot(a,'white',6);dot(a,'#1e3347',4);text(plus(a,[5,-7]),'N'+(probe.node+1))
@@ -104,6 +124,7 @@ function draw(){
   }
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h)
   scale=Math.max(.0001,Math.min(Math.max(w-80,50)/view.dx,Math.max(h-88,50)/view.dy)*view.z)
+  updateRuler()
   const field=page==='result'&&current(),grid=page==='grid'&&(preview?.level===level?preview:current())
   $('legend').hidden=!field;plotted=null
   set('info',page==='grid'&&grid?level+' · '+grid.X.length+' 节点 · '+grid.tri.length+' 三角形':
@@ -120,12 +141,14 @@ function draw(){
   if(page==='sketch'){
     let step=scale*5
     while(step<10)step*=2
-    for(let x=o[0]%step;x<w;x+=step)line([x,0],[x,h],'#d8e5ec',.75)
-    for(let y=o[1]%step;y<h;y+=step)line([0,y],[w,y],'#d8e5ec',.75)
+    const gridInk=darkBoard()?'#294453':'#dce7ec'
+    for(let x=o[0]%step;x<w;x+=step)line([x,0],[x,h],gridInk,.75)
+    for(let y=o[1]%step;y<h;y+=step)line([0,y],[w,y],gridInk,.75)
     for(const a of m.ink||[])for(let i=1;i<a.length;i++)line(xy(a[i-1]),xy(a[i]),'#667d91',2)
   }
   const a=[21,h-20]
-  arrow(a,[1,0],'#517082',18);arrow(a,[0,1],'#517082',18)
+  const axis=darkBoard()?'#aac4d4':'#517082'
+  arrow(a,[1,0],axis,18);arrow(a,[0,1],axis,18)
   text(plus(a,[22,4]),'X');text(plus(a,[-4,-23]),'Y')
   const edges=paths()
   if(m.closed){
@@ -141,20 +164,25 @@ function draw(){
   if(grid)meshDraw(grid,false)
   for(const e of edges){
     const active=selected.includes(e.key)
-    ctx.beginPath();path(e);ctx.strokeStyle=active?'#eb760b':'#155960';ctx.lineWidth=active?4:1.9;ctx.stroke()
+    ctx.beginPath();path(e);ctx.strokeStyle=active?'#f58a28':darkBoard()?'#6bddce':'#096f69';ctx.lineWidth=active?4:1.9;ctx.stroke()
     if(page==='grid')continue
     const c=xy(e.at(.5))
     if(active&&e.tangent){
       dot(xy(e.at(0)),'#e66c00',6);arrow(xy(e.at(.25)),e.tangent(.25),'#e66c00',15)
     }
+    if(!showIds&&!active)continue
     if(e.key[0]==='H'||e.key==='O'){
       dot(xy(e.o),'#187b76',2.5);text(plus(xy(e.o),[4,14]),e.key)
     }else if(page!=='bound'||active||!m.bc.some(b=>b.keys.includes(e.key))){
       // Leave the ends of short edges clear for vertex names and touch handles.
       const [x,y]=F.sub(xy(e.at(1)),xy(e.at(0)))
       if(active||e.len*scale>=32){
-        const off=Math.abs(y)>Math.abs(x)?[9,4]:[-7,16]
-        text(plus(c,off),e.key+(active?' · '+num(e.len,4)+' mm':''))
+        const label=e.key+(active?' · '+num(e.len,4)+' mm':'')
+        ctx.font='600 12px sans-serif'
+        const width=ctx.measureText(label).width
+        const offset=Math.abs(y)>Math.abs(x)?[c[0]+width+10>w?-width-9:9,4]:[-width/2,16]
+        const at=plus(c,offset)
+        text([Math.max(3,Math.min(w-width-3,at[0])),at[1]],label)
       }
     }
   }
@@ -164,8 +192,8 @@ function draw(){
       if(page==='sketch'&&tool==='chain'&&!m.closed&&(i===0||i===m.pts.length-1)){
         ctx.beginPath();ctx.arc(...a,8,0,Math.PI*2);ctx.strokeStyle='#168679';ctx.lineWidth=1.6;ctx.stroke()
       }
-      dot(a,selected.includes('V'+i)?'#ea6803':'#0a5362',selected.includes('V'+i)?7:4)
-      text(plus(a,[4,-7]),'V'+i)
+      dot(a,selected.includes('V'+i)?'#ea6803':darkBoard()?'#6bddce':'#0a5362',selected.includes('V'+i)?7:4)
+      if(showIds||selected.includes('V'+i))text(plus(a,[4,-7]),'V'+i)
     })
   }
   if(page==='bound'||page==='grid'){
@@ -275,6 +303,18 @@ function touch(){
     view.z=Math.max(.15,Math.min(50,z));draw()
     const d=F.sub(a,world(c));view.x+=d[0];view.y+=d[1];draw()
   }
+  // The shared workbench adds these buttons after this standalone editor boots.
+  root.addEventListener('click',e=>{
+    if(!root.open||!view)return
+    const b=e.target.closest('button')
+    if(!b)return
+    if(b===$('pan')){setPan(!panView);return}
+    if(b===$('ids')){showIds=!showIds;press(b,showIds);draw();return}
+    if(b===$('minus')||b===$('plus')){
+      zoom([w/2,h/2],view.z*(b===$('plus')?1.3:1/1.3),[view.x,view.y])
+      persist()
+    }else if(b.matches('[data-tool],[data-page],#fx-spot,#fx-fit,#fx-points,#fx-edges'))setPan(false)
+  })
   let pinch=null
   const fingers=()=>{const [a,b]=pts.values();return {c:plus(a,F.sub(b,a),.5),d:F.dist(a,b)}}
   board.onpointerdown=safely(e=>{
@@ -286,18 +326,21 @@ function touch(){
       const {c,d}=fingers();pinch={anchor:world(c),d,z:view.z};draw();return
     }
     gesture={a,start:snapped(q),key:page==='sketch'&&tool==='pick'?nearest(q,'any'):null}
+    if(panView){gesture.pan=q;gesture.moveOnly=true;return}
     if(page==='sketch'&&tool==='ink')gesture.ink=[q]
     if(page==='result'||page==='grid'&&!spot)gesture.pan=world(a)
   })
   board.onpointermove=e=>{
-    if(!pts.has(e.pointerId))return
     const a=coord(e)
+    if($('coord')&&e.pointerType==='mouse')set('coord',pair(world(a).map(x=>+x.toFixed(2)))+' mm')
+    if(!pts.has(e.pointerId))return
     pts.set(e.pointerId,a)
     if(pinch&&pts.size>=2){
       const {c,d}=fingers();zoom(c,pinch.z*d/Math.max(1,pinch.d),pinch.anchor);return
     }
     if(!gesture)return
     if(gesture.pan&&F.dist(a,gesture.a)>6){zoom(a,view.z,gesture.pan);return}
+    if(gesture.moveOnly)return
     if(gesture.ink)gesture.ink.push(world(a))
     else if(page==='sketch'||spot)gesture.end=snapped(world(a))
     draw()
@@ -309,8 +352,9 @@ function touch(){
     gesture=pinch=null
     try{
       const a=coord(e)
-      if(g&&e.type==='pointerup'&&!(g.pan&&F.dist(a,g.a)>6))finish(g,a)
+      if(g&&!g.moveOnly&&e.type==='pointerup'&&!(g.pan&&F.dist(a,g.a)>6))finish(g,a)
     }finally{draw();persist()}
   })
+  board.onpointerleave=()=>{if($('coord'))set('coord','')}
   board.onwheel=e=>{e.preventDefault();const a=coord(e);zoom(a,view.z*(e.deltaY>0?.88:1.14),world(a));persist()}
 }

@@ -107,7 +107,7 @@ function jac(X,t){
 function mesh(p,level){
   const {X:V,T:B,group,groups,span}=surface(p)
   const ft=groups[group[p.fix]],lt=groups[group[p.load]]
-  requireOk(ft&&lt&&ft!==lt,'请先选两个不同的面。')
+  requireOk(p.advanced||ft&&lt&&ft!==lt,'请先选两个不同的面。')
   const lo=[0,1,2].map(i=>Math.min(...V.map(a=>a[i])))
   const hi=[0,1,2].map(i=>Math.max(...V.map(a=>a[i])))
   const sz=sub(hi,lo),tol=span*1e-6
@@ -208,6 +208,7 @@ function mesh(p,level){
     }
     requireOk(T.length,'局部间隙过小，无法恢复全部边界。')
   }
+  if(p.advanced)return {X,T,level}
   let area=0,fixedArea=0
   const hold=new Set(),w=X.map(()=>0)
   for(const t of faces(T)){
@@ -292,6 +293,6 @@ function solve(M,p,{X,T,w,area,hold,level}){
   requireOk(energy>0&&Object.values(errors).every(x=>x<1e-7),'本机平衡、残差或能量复核失败。')
   return {X,T,U,S,quality,area,volume,level,tip:sum(U.map((u,i)=>mul(u,w[i]))),energy,reaction,strain,errors}
 }
-return {mesh,faces,section,surface,solve,norm,sub,dot,sum,mul}
+return {mesh,faces,section,surface,solve,norm,sub,dot,sum,mul,jac,cross}
 })()
 if(typeof module!=='undefined')module.exports=SolidFE

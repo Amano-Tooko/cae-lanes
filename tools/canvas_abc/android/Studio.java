@@ -19,10 +19,38 @@ public final class Studio extends Activity {
     private static final String ORIGIN="https://appassets.androidplatform.net";
     private WebView web;
     private volatile boolean english;
+    private boolean showEdge;
+    // Reserve only the short, marked grip in Projects. Keep the right edge,
+    // editors, open dialogs and the rest of the left edge for system Back.
+    private void updateEdge(){
+        if(android.os.Build.VERSION.SDK_INT<29||isDestroyed())return;
+        if(!showEdge){
+            web.setSystemGestureExclusionRects(java.util.Collections.emptyList());
+            return;
+        }
+        float dp=web.getResources().getDisplayMetrics().density;
+        int y=Math.round(web.getHeight()*.36f), half=Math.round(72*dp);
+        android.graphics.Rect grip=new android.graphics.Rect(0,Math.max(0,y-half),
+                Math.round(32*dp),Math.min(web.getHeight(),y+half));
+        web.setSystemGestureExclusionRects(java.util.Collections.singletonList(grip));
+    }
     private final ExecutorService http=Executors.newFixedThreadPool(3);
     private volatile String endpoint="", key="";
     private final java.util.concurrent.atomic.AtomicLong epoch=new java.util.concurrent.atomic.AtomicLong();
-    private void scanned(String code){
+    private PocketRemote remote;
+    void iceCommand(String id,String op,String data){
+        runOnUiThread(()->{
+            if(!isDestroyed())web.evaluateJavascript("window.pocketIce?.("+JSONObject.quote(id)+","+
+                JSONObject.quote(op)+","+JSONObject.quote(data)+")",null);
+        });
+    }
+    void deviceCode(String check){
+        runOnUiThread(()->{
+            if(!isDestroyed())web.evaluateJavascript("window.remoteCode?.("+JSONObject.quote(check)+")",null);
+        });
+    }
+    private void scanned(String raw){
+        String code=raw!=null&&raw.startsWith("CAE2:")?remote.scan(raw):raw;
         runOnUiThread(()->{
             if(!isDestroyed())web.evaluateJavascript("pairScanned("+JSONObject.quote(code)+")",null);
         });
@@ -72,7 +100,10 @@ public final class Studio extends Activity {
                 return true;
             }
         });
-        web.addJavascriptInterface(new Device(),"Device");
+        Device device=new Device();
+        remote=new PocketRemote(this,device.emulator());
+        web.addJavascriptInterface(device,"Device");
+        web.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(showEdge)updateEdge();});
         setContentView(web);
         web.loadUrl(ORIGIN+"/index.html");
     }
@@ -125,6 +156,9 @@ public final class Studio extends Activity {
             return android.os.Build.FINGERPRINT.contains("generic") ||
                 android.os.Build.PRODUCT.contains("sdk_gphone") || android.os.Build.HARDWARE.equals("ranchu");
         }
+        @JavascriptInterface public void projectEdge(boolean visible){
+            runOnUiThread(()->{showEdge=visible;updateEdge();});
+        }
         @JavascriptInterface public void language(String lang){english="en".equals(lang);}
         @JavascriptInterface public void scan(boolean image){
             runOnUiThread(()->{
@@ -134,7 +168,27 @@ public final class Studio extends Activity {
             });
         }
         @JavascriptInterface public synchronized void forget(){
-            epoch.incrementAndGet();endpoint="";key="";
+            epoch.incrementAndGet();endpoint="";key="";remote.reset();
+        }
+        @JavascriptInterface public void iceEvent(String id,String kind,String data){
+            remote.iceEvent(id,kind,data);
+        }
+        @JavascriptInterface public String computers(){return remote.list();}
+        @JavascriptInterface public void discardCode(){remote.clearScan();}
+        @JavascriptInterface public synchronized void connectPC(String id,String pin,boolean relay){
+            if(!id.matches("[a-f0-9]{32}")||!pin.matches("new|[a-f0-9]{64}"))return;
+            forget();
+            long generation=epoch.get();
+            http.submit(()->{
+                try{
+                    JSONObject next=remote.select(pin,relay);
+                    synchronized(this){
+                        if(generation!=epoch.get()){receive(id,0,"");return;}
+                        remote.activate(next,relay);
+                    }
+                    receive(id,200,"{}");
+                }catch(Exception e){receive(id,0,"");}
+            });
         }
         @JavascriptInterface public synchronized void pair(String id,String code){
             if(code==null||!code.matches("[0-9]{4,5}-[0-9]{12}")||!id.matches("[a-f0-9]{32}")){
@@ -159,9 +213,21 @@ public final class Studio extends Activity {
             }catch(Exception e){receive(id,400,"");}
         }
         @JavascriptInterface public synchronized void request(String id,String route,String payload){
-            if(!id.matches("[a-f0-9]{32}")||endpoint.isEmpty()||payload.length()>(route.equals("/solid-job")?480000:4800)||
-               !route.matches("/(ccx|check|fem-options|solid-job|solid-fixture|unpair)")){receive(id,0,"");return;}
-            send(id,route,payload,endpoint,key,epoch.get());
+            if(!id.matches("[a-f0-9]{32}")||(endpoint.isEmpty()&&remote.current()==null)||payload.length()>((route.equals("/solid-job")||route.equals("/sol101"))?480000:4800)||
+               !route.matches("/(ccx|check|fem-options|solid-job|solid-fixture|unpair|quest|sol101)")){receive(id,0,"");return;}
+            JSONObject target=remote.current();
+            if(target==null&&route.equals("/sol101")){receive(id,0,"");return;}
+            if(target!=null){
+                long generation=epoch.get();
+                http.submit(()->{
+                    try{
+                        if(generation!=epoch.get()){receive(id,0,"");return;}
+                        JSONObject reply=remote.request(target,route,payload);
+                        if(generation!=epoch.get()){receive(id,0,"");return;}
+                        receive(id,reply.getInt("status"),reply.optString("data",""));
+                    }catch(Exception e){receive(id,0,"");}
+                });
+            }else send(id,route,payload,endpoint,key,epoch.get());
         }
         private void send(String id,String route,String payload,String base,String secret,long generation){
             http.submit(()->{
@@ -255,6 +321,6 @@ public final class Studio extends Activity {
         super.onPause();
     }
     @Override protected void onDestroy(){
-        http.shutdownNow();web.destroy();super.onDestroy();
+        http.shutdownNow();remote.closePeers();web.destroy();super.onDestroy();
     }
 }

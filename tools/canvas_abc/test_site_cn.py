@@ -294,7 +294,7 @@ def reject_changes(files):
         verify(dest,files)
         for name,data in [('test.apk',b'fixture'),('CNAME',b'example.invalid'),
                           ('index.html',files['index.html']+b'<script src="https://example.invalid/"></script>'),
-                          ('viewer/plate6.js',None),('pocket/studio.bin',None)]:
+                          ('viewer/plate6.js',None),(next(f for f in files if f.startswith('pocket/studio-')),None)]:
             path=dest/name
             if data is None:
                 path.unlink()

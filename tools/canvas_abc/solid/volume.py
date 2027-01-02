@@ -40,7 +40,7 @@ def norm(a):
     return np.linalg.norm(a,axis=-1)
 
 
-def patches(req):
+def patches(req,*,geometry_only=False):
     validate(req)
     raw=np.array(req['v'],float).reshape(-1,3)
     x,index=np.unique(raw,axis=0,return_inverse=True)
@@ -81,7 +81,7 @@ def patches(req):
     def locate(k):
         return next(i for i,g in enumerate(groups) if req[k] in g)
     fix,load=locate('fix'),locate('load')
-    need(fix!=load,'不能在同一面上固定并施力。')
+    need(fix!=load or geometry_only,'不能在同一面上固定并施力。')
     loops=[]
     for group in groups:
         links={}
@@ -106,9 +106,18 @@ def patches(req):
     return x,loops,fix,load,areas,span,volume
 
 
-def mesh(req,k):
+def mesh_study(req):
+    """Strict geometry-only handoff. Use the same boundary validation as C3D4."""
+    need(type(req) is dict and set(req)=={'type','parts'} and req['type']=='mesh-study-1'
+         and type(req['parts']) is list and 1<=len(req['parts'])<=2,'网格请求无效。')
+    for part in req['parts']:
+        need(type(part) is dict and set(part)=={'v','t','volume'},'网格请求只接受实体边界。')
+        validate(dict(**part,fix=0,load=0,force=[1,0,0],E=1,nu=0,refine=False))
+
+
+def mesh(req,k,*,geometry_only=False):
     import gmsh
-    x,loops,fix,load,areas,span,volume=patches(req)
+    x,loops,fix,load,areas,span,volume=patches(req,geometry_only=geometry_only)
     size=span/k
     m=gmsh.model
     gmsh.initialize([],readConfigFiles=False,interruptible=False)
@@ -154,6 +163,9 @@ def mesh(req,k):
         T=elements(3)
         need(1<=len(T)<=48000 and len(np.unique(T))==len(ids),'体网格过大或存在孤立节点。')
         X=pts.reshape(-1,3)
+        if geometry_only:
+            geometry(X,T,volume)
+            return dict(X=X.tolist(),T=T.tolist())
         fixed=np.unique(elements(2,faces[fix]))
         surface=elements(2,faces[load])
         p,q,r=X[surface].transpose(1,0,2)
@@ -270,6 +282,18 @@ def save(path,obj):
 
 
 def compute(req,root,progress=lambda _:None):
+    if isinstance(req,dict) and req.get('type')=='mesh-study-1':
+        mesh_study(req)
+        for i,k in enumerate(LEVELS):
+            progress('Gmsh 体网格')
+            folder=root/str(i)
+            folder.mkdir()
+            solids=[mesh(dict(**b,fix=0,load=0,force=[1,0,0],E=1,nu=0,refine=False),k,geometry_only=True)
+                    for b in req['parts']]
+            need(sum(len(x['X']) for x in solids)<=2500,'合计超过 2500 节点，请简化几何。')
+            save(folder/'field.json',dict(level=k,meshes=solids))
+            yield {'level':k}
+        return
     validate(req)
     try:
         import gmsh  # noqa: F401

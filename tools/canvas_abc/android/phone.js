@@ -3,6 +3,7 @@ const requests=new Map()
 function receiveNative(id,status,value){
   const cb=requests.get(id)
   if(cb){requests.delete(id);cb({ok:status===200,status,json:async()=>JSON.parse(value)})}
+  if(Device.computers)document.dispatchEvent(new Event('pc-route'))
 }
 function nativeRequest(path,data){
   return new Promise(resolve=>{
@@ -32,7 +33,7 @@ const baseJobs=jobs
 jobs=function(){
   baseJobs()
   if(tab==='projects'&&$('list'))plateProjects()
-  const j=project.jobs.find(j=>j.version===project.version&&j.mode!=='codex')
+  const j=project.jobs.find(j=>j.version===project.version&&j.mode!=='codex'&&(!j.questV1||j.verified||j.scope===binding?.options.pocketQuest?.scope))
   if(!worker&&j&&!audit){
     $('progress').textContent='V'+project.version+' · '+j.state
     status(j.state,/失败|未通过|中断/.test(j.state))
@@ -40,6 +41,18 @@ jobs=function(){
   }
 }
 function phoneBack(){
+  const pending=document.querySelector('dialog.geo-confirm[open]')
+  if(pending){pending.querySelector("button").click();return true}
+  const options=document.querySelector('dialog.atlas-options[open]')
+  if(options){options.close();return true}
+  const summary=document.querySelector('#mscDesk[open] [data-return-summary]')
+  if(summary){summary.click();return true}
+  if($('mscDesk')?.open){$('mscDesk').close();return true}
+  if(window.pocketDrawerBack?.())return true
+  const full=document.querySelector('dialog[open].pk-focus')
+  if(full){full.querySelector('.pk-full').click();return true}
+  if(!document.querySelector('dialog[open]')&&window.pocketHomeBack?.())return true
+  if($('questDesk')?.open){$('questDesk').close();return true}
   if($('fx-import')?.open){$('fx-cancelDXF').click();return true}
   if($('solidLab')?.open){$('sl-back').click();return true}
   if($('free2')?.open){$('fx-exit').click();return true}
@@ -51,19 +64,40 @@ function phoneBack(){
   return false
 }
 function phoneBoot(){
+  // Expanding a saved project folder can put Open behind the fixed tabs.
+  $('projects').addEventListener('toggle',event=>{
+    const folder=event.target
+    if(!folder.open||!['plateFolder','cadFolder'].includes(folder.id))return
+    requestAnimationFrame(()=>{
+      const nav=$('projects').querySelector('.pk-nav')
+      const first=folder.querySelector('article button')
+      if(!folder.open||!nav||!first?.getClientRects().length)return
+      if(first.getBoundingClientRect().bottom+12>nav.getBoundingClientRect().top)
+        first.scrollIntoView({block:'center',behavior:'instant'})
+    })
+  },true)
   const header=document.querySelector('header')
   header.insertAdjacentHTML('afterbegin','<button id="workspace" aria-label="切换工程"><svg viewBox="0 0 24 24"><path d="M12 2 2 7.5 12 13l10-5.5zM2 12l10 5.5L22 12M2 16.5 12 22l10-5.5"/></svg><span><b id="phoneTitle"></b><small id="phoneHint"></small></span></button>')
   $('projects').querySelector('.projectIntro').insertAdjacentHTML('afterend',`
     <details class="projectFolder" id="station"><summary>工作站连接 <span id="linkState">本机模式</span></summary>
-    <p>请使用 v0.8.1 工作站。旧版 v0.8.0 不支持扫码配对。</p>
-    <p id="localInfo"></p>
+    <button id="mscOpen" hidden>MSC Nastran · SOL 101</button>
+    <details id="pcInfo"><summary>设备与配对详情</summary><p id="localInfo"></p><div id="knownPC" hidden><b>可信电脑</b><div id="remembered"></div></div>
+    <div id="pathPC"><label><input type="checkbox" id="relayPC">仅用加密中继</label><small id="pathStatus"></small></div>
+    <small id="pathAuto">自动选路 · 私网直连 → 点对点 → 加密中继</small>
+    <button id="morePC" aria-controls="pairPC" aria-expanded="true" hidden>＋ 添加其他电脑</button>
+    <div id="pairPC">
     <div class="run"><button id="scanPC">扫码配对</button><button id="imagePC">从图片识别</button></div>
-    <label for="code">电脑上的端口和一次性码</label>
-    <input id="code" type="password" maxlength="20" autocomplete="off" placeholder="端口-12 位数字" spellcheck="false">
-    <div class="run"><button id="connect" class="primary">确认配对</button><button id="reconnect" hidden>检查连接</button><button id="disconnect" hidden>解除配对</button></div>
-    <p id="connected" role="status">无需账号。扫码后核对端口，再确认连接。</p>
-    <p id="capabilities"></p>
+    <div id="candidatePC" hidden><b></b><p>核对电脑名称和指纹后发起配对。</p></div>
+    <div class="pk-codes">
+      <label>端口号<input id="pairPort" type="text" maxlength="5" value="14828" inputmode="numeric" autocomplete="off"></label>
+      <label>一次性配对码<input id="code" type="password" maxlength="20" inputmode="numeric" autocomplete="off" placeholder="12 位数字" spellcheck="false"></label>
+    </div>
+    <div class="run"><button id="connect" class="primary">确认配对</button></div></div>
+    </details><div class="run"><button id="reconnect" hidden>检查连接</button><button id="disconnect" hidden>解除配对</button></div>
+    <p id="connected" role="status">扫描电脑显示的二维码，或输入隧道端口和一次性码。</p>
+    <details><summary>工作站能力</summary><p id="capabilities"></p></details>
     <button id="remoteBar" hidden>工作站试算 · 三维轴拉</button>
+    <p>手动配对使用原有私有隧道，需 v0.9.0 工作站。旧版 v0.8.0 不支持扫码配对。</p>
     <small>二维码由 ZXing 3.5.3 在本机识别 · Apache 2.0</small>
     </details>`)
   $('bar').insertAdjacentHTML('afterbegin','<button data-tab="projects">工程</button>')
@@ -73,10 +107,76 @@ function phoneBoot(){
     b.onclick=()=>showTab(b.dataset.tab)
   })
   $('workspace').onclick=()=>showTab('projects')
-  $('localInfo').textContent=(Device.emulator()?'模拟器仅连宿主回环。':'电脑运行 station.py，先用私有隧道转发手机端口。')+'配对不发送模型。提交时传递工况、几何或登记编号及所选面。'
-  let busyLink=false
+  $('localInfo').textContent=Device.emulator()?'模拟器仅连宿主回环。':'扫描电脑配对码，电脑确认后记住设备。配对不发送模型。自动选路时，已启用点对点的电脑可看到手机网络地址。'
+  pocketTasks.install()
+  licensed.install()
+  let busyLink=false,joining=false,adding=false
+  $('relayPC').onchange=()=>{
+    $('pathAuto').textContent=$('relayPC').checked?'仅中继 · 重新选择电脑后生效':'自动选路 · 私网直连 → 点对点 → 加密中继'
+  }
+  $('morePC').onclick=()=>{
+    adding=!adding
+    if(!adding){candidate('');$('code').value=''}
+    showPCs()
+  }
+  const computers=()=>JSON.parse(Device.computers?.()||'{"items":[]}')
+  function pathStatus(){
+    const pc=computers()
+    $('pathStatus').textContent=!pc.active?'':pc.via==='p2p'?'点对点 · P2P':pc.via==='relay'?'加密中继':'加密直连'
+  }
+  function showPCs(){
+    const pc=computers()
+    $('pathAuto').hidden=$('pathPC').hidden=!Device.computers
+    $('knownPC').hidden=!pc.items.length
+    $('morePC').hidden=!pc.items.length
+    $('morePC').disabled=busyLink
+    $('morePC').textContent=adding?'收起配对选项':'＋ 添加其他电脑'
+    $('pairPC').hidden=!!pc.items.length&&!adding
+    $('morePC').setAttribute('aria-expanded',String(!$('pairPC').hidden))
+    $('remembered').replaceChildren()
+    for(const row of pc.items){
+      const b=document.createElement('button')
+      b.textContent=(pc.active===row.name?'● ':'')+row.name
+      b.disabled=busyLink
+      b.onclick=()=>{adding=false;candidate('');connect(false,row.id)}
+      $('remembered').append(b)
+    }
+    $('relayPC').disabled=busyLink
+    pathStatus()
+  }
+  window.remoteCode=code=>{
+    if(!busyLink)return
+    $('connected').textContent='请在电脑上核对设备码并允许连接。'
+    $('candidatePC').querySelector('b').textContent=code
+    $('candidatePC').querySelector('p').textContent='请在电脑上核对设备码并允许连接。'
+  }
+  function candidate(label){
+    joining=!!label
+    $('candidatePC').hidden=!joining
+    $('candidatePC').querySelector('b').textContent=label||''
+    $('candidatePC').querySelector('p').textContent='核对电脑名称和指纹后发起配对。'
+    $('station').querySelector('.pk-codes').hidden=joining
+    if(!joining)Device.discardCode?.()
+  }
+  document.addEventListener('pc-drawer',e=>{if(!e.detail&&!busyLink){adding=false;candidate('')}showPCs()})
+  document.addEventListener('pc-route',pathStatus)
+  // Keep accepting the original port-code format when pasted or scanned.
+  function splitCode(){
+    const match=/^([0-9]{4,5})-([0-9]{12})$/.exec($('code').value.trim())
+    if(match){$('pairPort').value=match[1];$('code').value=match[2]}
+  }
+  $('code').oninput=splitCode
   window.pairScanned=value=>{
+    if(!$('pk-drawer')?.open||busyLink){Device.discardCode?.();return}
+    if(value?.startsWith('CAE2:')){
+      $('code').value=''
+      candidate(value.slice(5))
+      $('connected').textContent='配对不发送模型。'
+      return
+    }
+    candidate('')
     $('code').value=value
+    splitCode()
     $('connected').textContent=value?'识别到端口 '+value.split('-')[0]+'，核对后点确认配对。':'未找到有效配对码，请选清晰的小图或手动输入。'
   }
   $('scanPC').onclick=()=>Device.scan(false)
@@ -86,14 +186,20 @@ function phoneBoot(){
     $('sv-example').click()
   }
   function updateConnection(){
+    showPCs()
+    licensed.sync(binding,busyLink)
+    window.pocketCompact=binding?.options.solidRef===1
+    pocketTasks.connection(busyLink)
     $('computer').hidden=!binding?.options.ccx
     $('ask').hidden=!binding?.options.ai
     $('availability').textContent=binding?.options.ai?'向本次本机 Codex 通道提交文字、参数及结果摘要。':'仅使用本地规则。工作站连接需先在工程页配对。'
     $('questFirst').hidden=!binding?.options.quest
+    $('directFirst').textContent=binding?.options.pocketQuest?.available?'直连工作站':'只在工作站复算'
     $('remoteBar').hidden=!window.solidReady
+    $('pcInfo').open=!binding||busyLink
     $('linkState').textContent=binding?'已配对':'本机模式'
     $('disconnect').hidden=$('reconnect').hidden=!binding
-    for(const id of ['connect','disconnect','reconnect','code','scanPC','imagePC'])$(id).disabled=busyLink
+    for(const id of ['connect','disconnect','reconnect','pairPort','code','scanPC','imagePC'])$(id).disabled=busyLink
     $('cp-open')&&($('cp-open').hidden=!binding?.options.coupled)
     for(const opt of $('sv-engine')?.options||[])if(opt.value!=='wasm')opt.disabled=!window.solidReady
     refresh()
@@ -103,18 +209,30 @@ function phoneBoot(){
     binding=null;window.solidReady=false;$('connected').textContent=reason;$('capabilities').textContent=''
     updateConnection()
   }
-  async function connect(fresh){
+  window.addEventListener('pocket-pair-ended',()=>disconnect('配对已失效，请获取新码。'))
+  async function connect(fresh,pc=''){
     if(busyLink)return
-    const code=$('code').value.trim()
-    if(fresh&&!/^[0-9]{4,5}-[0-9]{12}$/.test(code)){
-      $('connected').textContent='请输入端口、短横线和 12 位数字，或扫描配对码。';return
+    const port=$('pairPort').value.trim(),digits=$('code').value.trim()
+    const code=port+'-'+digits
+    if(fresh&&(!/^[0-9]{4,5}$/.test(port)||+port<1024||+port>65535||!/^[0-9]{12}$/.test(digits))){
+      $('connected').textContent='请检查端口号和十二位配对码。';return
     }
     busyLink=true;updateConnection()
     $('connected').textContent='正在核对工作站…'
     try{
-      if(fresh){
+      if(pc){
+        disconnect('连接中…')
+        const answer=await new Promise(resolve=>{
+          const id=uid()
+          requests.set(id,resolve)
+          Device.connectPC(id,pc,$('relayPC').checked)
+        })
+        candidate('')
+        if(!answer.ok)throw Error('连接未确认。请检查电脑、配对码和中继设置。')
+        adding=false
+      }else if(fresh){
         $('code').value=''
-        if(binding)await nativeRequest('/unpair',{})
+        if(binding&&!computers().active)await nativeRequest('/unpair',{})
         disconnect('连接中…')
         const status=await new Promise(resolve=>{
           const id=uid();requests.set(id,r=>resolve(r.status));Device.pair(id,code)
@@ -123,21 +241,24 @@ function phoneBoot(){
           status===403?'配对码不匹配，请检查数字。':'连接失败，请核对端口和私有隧道。')
       }
       const r=await nativeRequest('/fem-options')
-      if(!r.ok)throw Error(r.status===403?'配对已失效，请获取新码。':'连接中断，请检查隧道或重新配对。')
+      if(!r.ok)throw Error(r.status===403?'配对已失效，请获取新码。':'连接中断，请重连原电脑。')
       const options=await r.json()
+      if(options.pocketQuest?.v===1&&options.pocketQuest?.available&&options.pocketQuest.cases.includes('plate-hole'))options.quest=true
+      adding=false
       binding={phone:true,editor:'a',options}
       window.solidReady=!!options.solid
       const labels={ready:'可用',detected:'已检测，未验证',missing:'未检测到',unverified:'未验证'}
-      $('capabilities').textContent=Object.entries(options.engines).map(([name,state])=>name+' · '+labels[state]).join('\n')+'\n商业软件仅检测，不派发。'
+      $('capabilities').textContent=Object.entries(options.engines).map(([name,state])=>name+' · '+labels[state]).join('\n')+(options.sol101==='native-axial'?'\n'+(document.documentElement.lang==='en'?'Licensed statics · PC approval':'授权静力 · 需电脑逐单批准'):options.sol101?'\nMSC SOL 101 · '+options.sol101:'\n商业软件仅检测，不派发。')
       $('connected').textContent='已连接 · '+(options.solid?'三维网格与求解':options.ccx?'二维复算':'无可用计算工具')+
         (options.coupled?' / 多面耦合':'')+(options.quest?' / Quest':'')+(options.ai?' / Codex 收件':'')+'。已有三维任务请重开原工程取回。'
+      pocketTasks.recover()
       resumeJobs()
     }catch(e){
       if(!fresh&&e.message.startsWith('连接中断'))$('connected').textContent=e.message
       else disconnect(e.message)
     }finally{busyLink=false;updateConnection()}
   }
-  $('connect').onclick=()=>connect(true)
+  $('connect').onclick=()=>joining?connect(false,'new'):connect(true)
   $('reconnect').onclick=()=>connect(false)
   $('disconnect').onclick=async()=>{
     if(busyLink)return

@@ -15,6 +15,8 @@ html:lang(en) #projects .projectFolder>summary{line-height:1.4;padding:12px 0}
 html:lang(en) #free2 .fx-title{gap:4px;padding-inline:6px}
 html:lang(en) #free2 .fx-title button{padding-inline:5px}
 html:lang(en) #free2 #fx-tools{display:grid;grid-template-columns:repeat(3,1fr)}
+html:lang(en) #solidLab .sl-camera{width:max-content;gap:4px}
+html:lang(en) #solidLab .sl-camera button{min-width:42px;white-space:nowrap;padding-inline:6px}
 html:lang(en) #solidLab .sl-foot button{font-size:12px;padding:5px 3px}
 html:lang(en) .sl-row>*{min-width:0}
 html:lang(en) #free2 .fx-group button{white-space:normal}

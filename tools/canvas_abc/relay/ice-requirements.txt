@@ -1,0 +1,4 @@
+# Optional, on the workstation only. Install in a separate solver environment.
+-r requirements.txt
+aiortc==1.18.0
+aioice==0.15.1

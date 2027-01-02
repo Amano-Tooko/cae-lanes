@@ -30,6 +30,7 @@ public final class Scan extends Activity implements SurfaceHolder.Callback {
         try {
             BinaryBitmap image=new BinaryBitmap(new HybridBinarizer(src));
             String raw=new QRCodeReader().decode(image,Collections.singletonMap(DecodeHintType.TRY_HARDER,true)).getText();
+            if(raw.matches("CAE2:[A-Za-z0-9_-]{100,1400}"))return raw;
             if(raw.matches("CAE1:[0-9]{4,5}-[0-9]{12}"))return raw.substring(5);
         } catch(ReaderException | RuntimeException ignored){}
         return "";
@@ -60,7 +61,7 @@ public final class Scan extends Activity implements SurfaceHolder.Callback {
         LinearLayout box=new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         info=new TextView(this);info.setTextSize(18);info.setPadding(34,38,34,38);
-        info.setText(getIntent().getBooleanExtra("en",false)?"Scan the CAE Pocket code on your PC. Verify the port before pairing.":"对准电脑上的 CAE Pocket 配对码。仅在手机识别，返回后请确认连接。");
+        info.setText(getIntent().getBooleanExtra("en",false)?"Scan the CAE Pocket code on your PC. Verify the pairing details.":"对准电脑上的 CAE Pocket 配对码。仅在手机识别，返回后请核对配对信息。");
         box.addView(info);
         preview=new SurfaceView(this);
         box.addView(preview,new LinearLayout.LayoutParams(-1,0,1));

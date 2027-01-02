@@ -5,12 +5,13 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import threading
 
 from fem.channel import key,put,get
-from .volume import validate
+from .volume import validate, mesh_study
 
 WORKER=Path(__file__).with_name('volume.py')
 
@@ -36,25 +37,64 @@ def run(server,root):
 
 
 def process(server,body):
-    if not isinstance(body,dict) or set(body)!= {'id','project','action','params','index'}:
+    """Keep v1 intact. For v2 hash exact UTF-8 JSON, never re-serialize JS numbers."""
+    if type(body)!=dict:
+        raise ValueError()
+    compact='digest' in body
+    start=body.get('action')=='start'
+    fields={'id','project','action','index'}
+    fields.update({'revision','digest'} if compact else {'params'})
+    if compact and start:
+        fields.add('source')
+    if set(body)!=fields:
         raise ValueError()
     uid=key(body['id'])
     project=key(body['project'])
-    req=dict(id=uid,project=project,params=body['params'])
-    coupled=isinstance(body['params'],dict) and body['params'].get('type')=='coupled-v1'
+    root=server.root/'solid'/uid
+    meta=dict(id=uid,project=project)
+    act=body['action'];i=body['index']
+    if act not in ('start','poll','field') or type(i)!=int or i not in range(3):
+        raise ValueError()
+    if compact:
+        revision,digest=body['revision'],body['digest']
+        if type(revision)!=int or not 1<=revision<=2**53-1 or not re.fullmatch('[0-9a-f]{64}',digest):
+            raise ValueError()
+        meta.update(revision=revision,digest=digest)
+        head=server.root/'solid'/('project-'+project+'.json')
+        def unpack(source):
+            if type(source)!=str or len(source)>479000 or sha256(source.encode()).hexdigest()!=digest:
+                raise ValueError()
+            return json.loads(source)
+        if start:
+            params=unpack(body['source'])
+        else:
+            with server.lock:
+                if not root.is_dir():
+                    return dict(**meta,status='missing')
+                ref=get(root/'ref.json')
+                if get(head)!=meta or ref['key']!=meta:
+                    raise ValueError()
+                params=unpack(ref['source'])
+    else:
+        params=body['params']
+    req=dict(id=uid,project=project,params=params)
+    coupled=isinstance(params,dict) and params.get('type')=='coupled-v1'
     if coupled:
         from .coupled import check
         if not server.fixture or body['index']!=0:
             raise ValueError()
-        check(body['params'],server.fixture['model'])
+        check(params,server.fixture['model'])
+    elif isinstance(params,dict) and params.get('type')=='mesh-study-1':
+        mesh_study(params)
     else:
         validate(req['params'])
-    act=body['action'];i=body['index']
-    if act not in ('start','poll','field') or type(i)!=int or i not in range(3):
-        raise ValueError()
-    root=server.root/'solid'/uid
-    meta=dict(id=uid,project=project)
     with server.lock:
+        if compact and head.exists():
+            active=get(head)
+            if active!=meta and (not start or revision<=active['revision']):
+                raise ValueError('Stale or conflicting revision')
+            if active==meta and not root.exists():
+                return dict(**meta,status='missing')
         if not root.exists():
             if act!='start':
                 return dict(**meta,status='missing')
@@ -62,6 +102,9 @@ def process(server,body):
                 return dict(**meta,status='busy')
             try:
                 root.mkdir(parents=True)
+                if compact:
+                    put(root/'ref.json',dict(key=meta,source=body['source']))
+                    put(head,meta)
                 put(root/'request.json',req)
                 if coupled:put(root/'registered.json',server.fixture)
                 (root/'instance').write_text(server.checks.work.name,'ascii')
@@ -69,6 +112,9 @@ def process(server,body):
             except Exception:
                 server.volume_lock.release()
                 raise
+        if compact!=(root/'ref.json').is_file() or compact and (
+                get(root/'ref.json')['key']!=meta or get(head)!=meta):
+            raise ValueError('Wrong binding')
         if get(root/'request.json')!=req:
             raise ValueError('Changed input')
     if (root/'receipt.json').is_file():

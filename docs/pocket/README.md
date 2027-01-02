@@ -1,8 +1,10 @@
 # CAE Pocket · Android Beta
 
-[English](README.en.md) · [浏览器直接试算](https://amano-tooko.github.io/cae-lanes/pocket/) · [下载 APK](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.1/CAE-Pocket-beta.apk) · [签名与构建](BUILD.md) · [版本说明](RELEASE.md)
+[工作站下载与公开桁架示例](WORKSTATION.md) · [本机多面静力、双件接触与模态](MECHANICS.md) · [上一版下载](https://github.com/Amano-Tooko/cae-lanes/releases/tag/v0.8.1)
 
-v0.8.1 支持中文和英文。网页可用 `?lang=en` 或 `?lang=zh` 直达，也可在页眉切换并记住偏好。Android 跟随设备语言，应用内可切换。工程名和输入保留原文，本地文字指令仍按中文规则解析。旧版 v0.8.0 APK 保持中文界面。
+[English](README.en.md) · [浏览器直接试算](https://amano-tooko.github.io/cae-lanes/pocket/) · [下载 APK](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.9.0/CAE-Pocket-beta.apk) · [签名与构建](BUILD.md) · [版本说明](RELEASE.md)
+
+v0.9.0 支持中文和英文。网页可用 `?lang=en` 或 `?lang=zh` 直达，也可在页眉切换并记住偏好。Android 跟随设备语言，应用内可切换。工程名和输入保留原文，本地文字指令仍按中文规则解析。旧版 v0.8.0 APK 保持中文界面。
 
 [独立站首页](https://caepocket.cn/)按需加载工程台。「我的工程」可打开工程列表和下载完整离线版。进入工作台后可导出本机备份，备份中可能包含个人工程和图片，请自行保管。切换域名、浏览器或使用下载的文件不会自动迁移工程。详见[升级保护与验证](NEXT-01.md)。
 
@@ -17,14 +19,14 @@ v0.8.1 支持中文和英文。网页可用 `?lang=en` 或 `?lang=zh` 直达，�
 
 ## 升级与开始使用
 
-已安装正式 v0.8.0 Beta 的用户请先导出重要结果，完成手头的计算，直接打开[同签名更新包](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.1/CAE-Pocket-beta.apk)，按系统提示更新。**不要卸载或清除数据**。更新后从「我的工程」查看原有模型和结果。若提示签名冲突，请先核对[包名、证书与摘要](RELEASE.md)。不同签名的测试包无法直接覆盖。
+已安装正式 v0.8.1 Beta 的用户请先导出重要结果，完成手头的计算，直接打开[同签名更新包](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.9.0/CAE-Pocket-beta.apk)，按系统提示更新。**不要卸载或清除数据**。更新后从「我的工程」查看原有模型和结果。若提示签名冲突，请先核对[包名、证书与摘要](RELEASE.md)。不同签名的测试包无法直接覆盖。
 
-扫码和一次性码配对需要 v0.8.1 应用与同版本工作站。更新电脑端后重新配对。保留 [v0.8.0 安装包](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk)与[旧版连接教程](https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/pocket/README.md)供仍使用原版的用户查阅。不能依赖覆盖降级恢复数据。
+扫码和一次性码配对需要 v0.9.0 应用与同版本工作站。更新电脑端后重新配对。保留 [v0.8.0 安装包](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk)与[旧版连接教程](https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/pocket/README.md)供仍使用原版的用户查阅。不能依赖覆盖降级恢复数据。
 
 - 打开本地构建的 `build/pages/pocket/index.html`。点「立即开始建模」从空白二维画布绘制自己的轮廓，或点「体验仿真算例」打开可编辑的中心开孔板。试着修改端面拉应力，再点「划分网格 → 48 → 四级仿真」。对比时选同一档网格。
 - 「下载 Android」指向已发布的 Beta 安装包。「我的工程」可打开和重命名当前浏览器保存的工程，页面与安装包各自保存草稿。
 - 「试算三维轴拉」在设备上计算。「双孔板回放」用内置偏心双孔板生成，支持切换四档网格及点选单元，不提交新计算。地址后加 `#replay` 或 `?case=two-hole` 可直达。父路径的 CalculiX 结果回放独立保留。
-- 大模型优先看[工作站配对、找回任务和数值复验](DUAL.md)。配对需要自己的电脑和已有私有转发。浏览器试算、Android 离线模式均无需联网求解。
+- 大模型优先看[工作站配对、找回任务和数值复验](DUAL.md)。同一可信局域网可直接扫码，手动码需要已有私有转发。浏览器试算、Android 离线模式均无需联网求解。
 
 ## 先试一分钟
 
@@ -39,7 +41,9 @@ v0.8.1 支持中文和英文。网页可用 `?lang=en` 或 `?lang=zh` 直达，�
 
 ## 选用电脑工作站
 
-按[构建说明](BUILD.md)准备 v0.8.1 源码、前端和开源求解环境。普通三维轴拉在电脑运行 `python -B tools/canvas_abc/station.py --phone-port 14828` 即可。按[配对说明](DUAL.md)建立私有转发，相机权限只用于扫码，也可选择二维码图片或手输一次性码。
+推荐先用 [Windows 工作站](WORKSTATION.md) 在可信局域网扫码配对。下面是旧式私有隧道的源码启动办法。
+
+按[构建说明](BUILD.md)准备 v0.9.0 源码、前端和开源求解环境。普通三维轴拉在电脑运行 `python -B tools/canvas_abc/station.py --phone-port 14828` 即可。按[配对说明](DUAL.md)建立私有转发，相机权限只用于扫码，也可选择二维码图片或手输一次性码。
 
 要登记多面耦合 STEP 算例，请改用以下 PowerShell 命令从仓库根目录运行，每次为算例选择新的输出目录。
 

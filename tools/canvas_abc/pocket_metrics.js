@@ -1,9 +1,10 @@
 // Invoked only by the explicit Pages build. Never load third-party code.
 // An event means an action, not acceptance, a completed download, or a Star.
-;(function (website, endpoint, events) {
+;(function (website, endpoint, events, standalone) {
   'use strict'
-  const path = '/cae-lanes/pocket/'
-  if (location.origin !== 'https://amano-tooko.github.io' ||
+  const path = standalone ? (location.pathname.startsWith('/pocket/') ? '/pocket/' : '/') : '/cae-lanes/pocket/'
+  const host = standalone ? 'caepocket.cn' : 'amano-tooko.github.io'
+  if (location.origin !== 'https://'+host ||
       ![path, path+'index.html'].includes(location.pathname) || window.top !== window) return
 
   const ui = document.getElementById('trial-privacy')
@@ -11,7 +12,7 @@
   const note = document.getElementById('trial-pref')
   const preference = 'cae/pocket/no-metrics/v1'
   const pending = new Set()
-  let viewed = false, stopped = false
+  let viewed = standalone && window.__pocketViewSent === true, stopped = false
 
   function refresh() {
     const blocked = navigator.globalPrivacyControl === true ||
@@ -21,7 +22,8 @@
     catch { disabled = true }
     option.disabled = disabled
     option.checked = !(stopped || disabled || stored)
-    note.textContent = blocked ? '已遵循浏览器隐私设置' :
+    note.textContent = standalone && document.documentElement.lang==='en' ?
+      (option.checked ? 'On' : 'Off') : blocked ? '已遵循浏览器隐私设置' :
       disabled ? '存储不可用，已关闭' : option.checked ? '已开启，可关闭' : '已关闭'
     if (!option.checked) for (const req of pending) req.abort()
   }
@@ -34,6 +36,7 @@
       bilibili: ['bilibili.com', 'b23.tv'],
       github: ['github.com']
     }
+    if (standalone) Object.assign(sites, {zhihu:['zhihu.com'], reddit:['reddit.com']})
     const tag = new URLSearchParams(location.search).get('utm_source')
     if (Object.keys(sites).includes(tag)) return tag
     try {
@@ -49,7 +52,7 @@
     if (pending.size >= 6 || !option.checked || navigator.onLine === false) return
     let timer, req
     try {
-      const payload = {website, hostname: 'amano-tooko.github.io', url, title: 'CAE Pocket'}
+      const payload = {website, hostname: host, url, title: 'CAE Pocket'}
       if (name) payload.name = name
       req = new AbortController()
       pending.add(req)
@@ -67,10 +70,11 @@
     }
   }
   function count(name) {
-    if (stopped || !option.checked || navigator.onLine === false || document.prerendering) return
+    if (!option.isConnected || stopped || !option.checked || navigator.onLine === false || document.prerendering) return
     if (!viewed) {
       if (document.visibilityState !== 'visible') return
       viewed = true
+      if (standalone) window.__pocketViewSent = true
       post()
     }
     if (name) post(name)
@@ -96,16 +100,31 @@
   ui.hidden = false
 
   for (const name of events) window.addEventListener('pocket:'+name, () => count(name))
-  const links = [
+  if (standalone) window.addEventListener('pocket-language',refresh)
+  const links = standalone ? [
+    ['#trial-create,#create','model_click'],
+    ['#trial-plate,#trial-again,#trial-bar','example_click'],
+    ['#trial a[href$=".apk"]','apk_click'],
+    ['#trial a[href="https://github.com/Amano-Tooko/cae-lanes"]','repo_click']
+  ] : [
     ['#trial a[href$=".apk"]','apk_click'],
     ['#trial-repo','repo_click'],
     ['#trial-feedback','feedback_click']
   ]
-  for (const [selector, name] of links) {
-    const link = document.querySelector(selector)
-    link.addEventListener('click', e => { if (e.isTrusted) count(name) })
-    link.addEventListener('auxclick', e => { if (e.isTrusted && e.button === 1) count(name) })
+  function clicked(e) {
+    if (!e.isTrusted || (e.type==='auxclick' && e.button!==1)) return
+    for (const [selector,name] of links) {
+      if (e.target.closest?.(selector)) { count(name); break }
+    }
   }
+  if (standalone && window.pocketCapture) {
+    document.removeEventListener('click',window.pocketCapture,true)
+    for (const name of window.pocketEarly) count(name)
+    delete window.pocketCapture
+    delete window.pocketEarly
+  }
+  document.addEventListener('click',clicked,true)
+  document.addEventListener('auxclick',clicked,true)
   function schedule() {
     if (!viewed && document.visibilityState === 'visible')
       setTimeout(() => count(), 1500)

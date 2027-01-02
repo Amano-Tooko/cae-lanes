@@ -31,8 +31,9 @@
 <section id="fx-grid" hidden>
 <div class="fx-fields" id="fx-material"></div>
 <div class="fx-group"><button id="fx-spot">圈选加密</button><button id="fx-unspot">移除加密</button><button id="fx-generate" class="prime">生成网格</button></div>
-<div class="fx-group" id="fx-levels"></div><div id="fx-counts"></div>
+<div class="fx-group" id="fx-levels"></div>
 <div class="fx-group"><button id="fx-run" class="prime">全域仿真 · 四级</button><button id="fx-stop" hidden>停止</button></div>
+<div id="fx-counts"></div>
 <p>全域一次三角形 · 平面应力。四级按长边分段，圆弧用弦逼近。区域内目标步长减半。最多 4400 节点，超限时不会上传。</p>
 </section>
 <section id="fx-result" hidden>
@@ -47,7 +48,7 @@
 <p>位移着色取三节点均值，色标和测点按节点值。单元应力为三角形内常值，点力、约束端与尖角应力可能奇异。不可据峰值判定安全。静力演示没有时间含义。</p>
 </section>
 </div></div>
-<div class="fx-nav"><button data-page="sketch">01　建模</button><button data-page="bound">02　边界</button><button data-page="grid">03　网格</button><button data-page="result">04　结果</button></div>
+<div class="fx-nav"><button data-page="sketch">建模</button><button data-page="bound">边界</button><button data-page="grid">网格</button><button data-page="result">结果</button></div>
 </div></dialog>
 <dialog id="fx-import" aria-label="DXF 轮廓复核">
   <h2>DXF 轮廓复核</h2>

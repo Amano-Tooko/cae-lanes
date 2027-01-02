@@ -26,6 +26,20 @@
 #solidLab #sv-engine{width:100%;max-width:none}
 #solidLab .sl-foot button{min-height:44px}
 #solidLab .sl-foot #sl-sim{font-size:14px}
+#sv-advanced details{border-top:1px solid #859cab55;padding:10px 0}
+#sv-advanced summary{cursor:pointer;font-weight:600;min-height:34px;padding:5px 0}
+#sv-advanced :is(select,input),#solidLab #sv-analysis{width:100%;min-width:0;max-width:100%;margin:3px 0}
+#sv-advanced label,#solidLab .ax-title{display:block;font-size:13px;min-width:0}
+#solidLab .ax-title{font-weight:650;padding:6px 0}
+#sv-advanced p{font-size:12px;margin:7px 0;line-height:1.5}
+#sv-items .ax-condition{padding:3px 9px 8px;margin:4px 0;border:1px solid #769dac65;border-radius:12px}
+#solidLab #sv-presets button{font-size:13px;line-height:1.35;white-space:normal}
+#sv-items .sv-row{margin:0}
+#sv-items button.ax-del{flex:0 0 42px;font-size:20px}
+#sv-items .ax-values{display:flex;gap:6px}
+#sv-items .ax-values label{flex:1}
+#sv-modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+#solidLab #sv-modes button{font-size:13px;font-variant-numeric:tabular-nums}
 #sl-axes{position:absolute;bottom:6px;left:4px;width:64px;height:64px;pointer-events:none}
 #sl-axes line{stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #sl-axes text{fill:currentColor;font:600 11px sans-serif;text-anchor:middle;paint-order:stroke;stroke:white;stroke-width:3px}

@@ -1,0 +1,11 @@
+# Native review of coupled reference nodes
+
+Only the trusted native remesh comparison uses this check. It never changes an INP or approves a study. The new receipt includes referenceRemap only for proved renumberings. The previous format is retained when no reference moves.
+
+* Both exports must have the same instances, transformations, named references, constraints, coupling surfaces and kinematic DOF declarations. Each reference must resolve to one node and only one coupling. Assembly-level nodes keep their labels even if multiple distinct reference points occupy the same location.
+* A changed label requires a remeshed part. The instance node must be unique at its exact printed local and assembled position in each export. The oriented incident shell/beam cells, their node and element set roles and local element distributions must agree. This check also applies to nodes whose label did not change in a remeshed model.
+* Coupling clouds use a single named node set. Match all member positions and memberships plus induced connectivity, orientation, incidence and section roles. The mesh outside the cloud can change. Registration by sphere also requires the original selection rule and exact membership on both meshes.
+* The existing straight B31 tool may split a picked beam into two directed segments per element. Only when all reference labels are unchanged, verify exact endpoints, midpoint with the existing straight-edge tolerance capped by 0.1% of segment length, no branches or extra node roles, and matching element roles before comparing the original incidence. This path does not authorize a reference remap.
+* Ambiguous scopes, changed references on another instance, implicit element sets, equations, direct numeric supports/loads and unsupported coupling methods require manual review. The supported scope is native B31, S3 and S4R exports. This is a local identity test, not a proof of global mechanical equivalence. Existing conflict, quality, load, approval and input identity checks remain in force.
+
+Run from tools/canvas_abc with Python and NumPy using `python -B -m unittest -v test_reference_proof test_mesh_selection test_bare18 test_registered_analysis`. The fixtures are generated in temporary directories without a workstation or solver.

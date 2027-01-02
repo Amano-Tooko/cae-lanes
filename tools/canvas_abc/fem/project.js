@@ -29,10 +29,12 @@ function persist(flush=false){
       let saved=false
       try{saved=Device.checkpoint(data)}catch{}
       if(!saved)storageError(cached?'仅写入网页缓存，工程存档未更新，请导出复核记录。':'设备存储不足，最新改动尚未保存。')
+      return saved||cached
     }
-    if(flush===true||!cached||document.hidden)sync()
+    if(flush===true||!cached||document.hidden)return sync()
     else backupTimer=setTimeout(sync,300)
   }else if(!cached)storageError('设备存储不足或受限，当前改动只保留在本页。')
+  return cached
 }
 function create(name,initial){
   const rec={name,id:uid(),version:1,records:[],jobs:[],messages:[],undo:[],load:'traction',design:initial,force:null}
@@ -58,9 +60,13 @@ function plateProjects(){
     add(box,'button','打开',()=>{persist();switchProject(p);showTab('design')})
   }
 }
+function plateName(label){
+  const number=String(book.projects.length+1).padStart(2,'0')
+  return (window.pocketText||String)(label)+' '+number
+}
 $('sample').onclick=()=>{
     persist()
-    switchProject(create('参考长板 '+String(book.projects.length+1).padStart(2,'0'),{...defaults,length:300,width:100,diameter:20,thickness:1}))
+    switchProject(create(plateName('参考长板'),{...defaults,length:300,width:100,diameter:20,thickness:1}))
   }
 $('nameIt').onclick=()=>{
     const name=$('rename').value.trim()
@@ -124,8 +130,7 @@ function switchProject(next){
 }
 $('new').onclick=()=>{
   persist()
-  const name='开孔板 '+String(book.projects.length+1).padStart(2,'0')
-  switchProject(create(name,{}))
+  switchProject(create(plateName('开孔板'),{}))
   $('origin').textContent='请填写尺寸、材料及载荷，或在对话中描述。'
 }
 $('project').onchange=()=>{persist();switchProject(book.projects.find(p=>p.id===$('project').value))}
@@ -316,6 +321,7 @@ function jobs(){
   }
   if(!project.records.length)add($('records'),'p','确认设计后，这里会保留最近 20 个计算版本。')
   for(const j of project.jobs){
+    if(j.questV1&&window.pocketTasks){pocketTasks.card($('jobs'),project,j);continue}
     const box=add($('jobs'),'article','')
     add(box,'b','V'+j.version+' · '+j.title+' · '+j.state)
     add(box,'p',(j.info||'')+(j.version===project.version?'':' · 已归档'))
@@ -461,8 +467,9 @@ window.addEventListener('pagehide',persist)
 document.addEventListener('visibilitychange',()=>{if(project){persist(document.hidden);if(!document.hidden)resumeJobs()}})
 const checking=new Set()
 let pollTimer
-const pending=j=>['运行中','等候回复','连接中断'].includes(j.state)
+const pending=j=>(!j.questV1||j.scope===binding?.options.pocketQuest?.scope)&&['运行中','等候回复','连接中断'].includes(j.state)
 function submitJob(mode,text=''){
+  if(mode==='quest'&&binding?.phone&&binding.options.pocketQuest){window.pocketTasks?.send();return}
   if(mode!=='codex'&&blocked())return
   if(!binding||project.jobs.some(j=>j.version===project.version&&pending(j)&&(j.mode==='codex')===(mode==='codex')))return
   const previous=project.jobs.find(j=>j.version===project.version&&j.mode===mode)
@@ -482,6 +489,7 @@ function submitJob(mode,text=''){
   contact(j,true)
 }
 async function contact(j,send=false){
+  if(j.questV1){if(pending(j))window.pocketTasks?.poll(project,j);return}
   const q=j.req
   if(!binding||checking.has(q.id))return
   checking.add(q.id)
@@ -553,7 +561,7 @@ async function contact(j,send=false){
   }
 }
 function resumeJobs(){
-  if(!binding||!ready)return
+  if(!binding||!ready||!project)return
   for(const j of project.jobs)if(pending(j))contact(j)
   const last=project.jobs.find(j=>j.version===project.version&&j.mode!=='codex')
   if(last&&audit?.complete&&!comparison&&!pending(last)&&last.state!=='失败')contact(last)

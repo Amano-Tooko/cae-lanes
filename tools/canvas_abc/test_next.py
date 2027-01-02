@@ -9,7 +9,6 @@ from test_site_cn import DOMAIN, ROOT, expect, local_https, sync_playwright
 
 OUT = ROOT/'build/next-qa'
 LAND = DOMAIN+'index.html'
-PACKED = DOMAIN+'pocket/studio.bin'
 FULL = DOMAIN+'pocket/index.html'
 TWO = 'cae.domain.v1'
 PLATE = 'cae/plate/v1/offline'
@@ -61,7 +60,8 @@ def cold(browser,files,old,new):
 
 def launch(browser,files,old):
     new=files[FULL]
-    original=files[PACKED]
+    packed, = [key for key in files if '/pocket/studio-' in key]
+    original=files[packed]
     for w in (360,1440):
         ctx,p,errors=phone(browser,w,'zh-CN' if w>900 else 'en-US')
         s=p.locator
@@ -75,14 +75,14 @@ def launch(browser,files,old):
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
         assert p.evaluate("performance.getEntriesByType('resource').every(e=>!e.name.includes('/pocket/'))")
         p.screenshot(path=OUT/f'home-{w}.png')
-        files[PACKED]=gzip.compress(old,mtime=0)
+        files[packed]=gzip.compress(old,mtime=0)
         files[FULL]=old
         s('#trial-create').tap()
         expect(s('#lite-status')).to_contain_text('Version mismatch')
         expect(s('#lite-retry')).to_be_visible()
         assert p.evaluate('!localStorage.getItem("cae.domain.v1")')
         files[FULL]=new
-        files[PACKED]=original
+        files[packed]=original
         ctx.set_offline(True)
         s('#lite-retry').tap()
         expect(s('#lite-status')).to_contain_text('Could not load')
@@ -181,6 +181,9 @@ def upgrade(browser,files,old):
         en=mode=='upgrade'
         files[FULL]=new if en else old
         p.goto(FULL+('?lang=en' if en else '?back=1')+'#my-studies')
+        # Older builds resume the last plate before honoring the list anchor.
+        if not en and s('#homeButton').is_visible():
+            click('#homeButton')
         expect(card.locator('b')).to_have_text(name)
         expect(s('#cadCount')).to_contain_text('1')
         if en:
@@ -277,8 +280,10 @@ if __name__=='__main__':
     def read(root):
         return {LAND:(root/'index.html').read_bytes(), FULL:(root/'pocket/index.html').read_bytes()}
     files,previous=read(args.site),read(args.previous)
-    files[PACKED]=(args.site/'pocket/studio.bin').read_bytes()
-    assert gzip.decompress(files[PACKED])==files[FULL]
+    files.update({DOMAIN+'pocket/'+f.name:f.read_bytes() for f in (args.site/'pocket').glob('*.bin')})
+    packed, = [key for key in files if '/pocket/studio-' in key]
+    source = gzip.decompress(files[packed])
+    assert b'id="fx-board"' in source and b'id="cad-core"' not in source
     OUT.mkdir(parents=True,exist_ok=True)
     with local_https(files) as (flags,_),sync_playwright() as pw:
         browser=pw.chromium.launch(channel='chrome',args=flags)

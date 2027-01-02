@@ -4,15 +4,15 @@
 
 独立站为 `caepocket.cn`。常规版本更新仅替换静态内容，保留已有域名和托管设置。构建和测试都不会写入托管服务、账号或 DNS。域名注册或实名认证、GitHub 域名所有权验证、站点绑定和 HTTPS 证书签发是四件事。公开宣传前须分别核对。
 
-## v0.8.1 更新顺序
+## v0.9.0 更新顺序
 
-1. 先保留两个站的完整上一版和 v0.8.0 资产。等 GitHub Release 中的 [APK](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.1/CAE-Pocket-beta.apk) 和 [摘要](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.1/CAE-Pocket-beta.apk.sha256) 可公开下载后，再按 [RELEASE.md](RELEASE.md) 核对文件、签名和正文。此前保留旧下载按钮和旧协议提示。
-2. 独立站同批替换构建清单内的 31 个文件，保留仓库原有 CNAME 等部署配置。不要给 `pocket/studio.bin` 的原始 gzip 数据额外标注 `Content-Encoding: gzip`，避免客户端拿到已解压的 HTML。复测下载、语言切换和断网试算。
+1. 先保留两个站的完整上一版和 v0.8.0 资产。等 GitHub Release 中的 [APK](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.9.0/CAE-Pocket-beta.apk) 和 [摘要](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.9.0/CAE-Pocket-beta.apk.sha256) 可公开下载后，再按 [RELEASE.md](RELEASE.md) 核对文件、签名和正文。此前保留旧下载按钮和旧协议提示。
+2. 独立站按构建清单同批替换，保留原 CNAME 等部署配置。先准备所有带摘要的 `pocket/*.bin`，最后切换首页。旧首页仍可能请求 `pocket/studio.bin`，部署时在托管层保留上版文件作为过渡。不要给原始 gzip 数据额外标注 `Content-Encoding: gzip`。提前清理旧资源会影响未刷新的页面。
 3. 项目站仅从主仓库 main 手动运行 Pages 工作流，沿用现有隐私选择。默认构建关闭统计。此站只使用项目站的 28 个文件，不能用独立站 ZIP 覆盖。核对原查看器、`/cae-lanes/pocket/?lang=en` 和 `/cae-lanes/pocket/#replay`。两个域名各自保留本地工程。
 
 ## 本地构建检查
 
-本轮独立站产物由 31 个文件组成。根页只含说明、首档双孔回放和工作台加载器。新增的 `pocket/studio.bin` 是同次构建完整 `pocket/index.html` 的 gzip 数据，须按原始二进制文件提供。浏览器解压后按完整 HTML 长度和 SHA-256 核对，再在原站点打开。无解压支持时取完整 HTML。不可混用不同版本的根页、数据文件和工作台。保留旧站完整归档以便整体回退，不要清理用户浏览器数据或强制刷新。详见[同源升级和冷启动验证](NEXT-01.md)。
+根页保留说明、首档双孔回放和工程台加载器。默认产物有 42 个文件。使用 `--umami-id` 的独立站有 43 个，另含一份无统计离线版。二维、三维和回放分开加载，见[工作台与加载回归](WORKSTATION.md)。完整页面仍可从 `/pocket/` 直接打开。旧站的测试记录见[同源升级和冷启动验证](NEXT-01.md)。
 
 ## 两个站点的分工
 
@@ -29,7 +29,7 @@
 
 直接给原项目仓库绑定域名会将它的项目站根映射到自定义域根，原根仍有查看器，无法同时默认显示手机首页。若同时替换原站内容，历史无查询链接、脚本的相对位置和收藏的深链都可能受影响。不要依赖默认域名重定向保留原始分发路径。给账户级站点绑定还可能影响同一账户下其他项目。参见 [GitHub 的域名作用范围](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/about-custom-domains-and-github-pages)。
 
-两域名的浏览器工程记录和隐私偏好互相独立。现有用户可回到原地址恢复草稿。请勿声称换域名能迁移工程，也不要在 URL 中传递工程。独立站构建固定关闭第三方统计，没有 Umami ID、统计请求或远程脚本。原项目站的 [可选统计及关闭偏好](METRICS.md) 保持原范围。托管商的 HTTP 日志另行管理。浏览器加载完整页面后，可以断网继续计算。离线再次打开请预先保存完整的手机 HTML，浏览器缓存不保证离线重载。
+两个站点各自保存工程和隐私偏好，换域名请回原站点恢复草稿。请勿在 URL 中传递工程。独立站和项目站都默认关闭统计。显式指定各自的公开站点 ID 后，仅在对应的正式域名启用，尊重 DNT、GPC 和关闭偏好。托管商的 HTTP 日志另行管理。独立站首页「下载离线版」提供完整无统计页面，适合断网后重新打开。切勿只保存根页。
 
 ## 构建、检查与复验
 
@@ -74,5 +74,5 @@ curl -fsSIL https://amano-tooko.github.io/cae-lanes/pocket/
 
 ## 放行与回滚
 
-- 在新域根地址确认首屏、APK 版本提示和未收敛警告。用手机浏览器断网修改开孔板载荷并求解，再恢复网络，试下方两组回放和旧网址的用户存档。到 [v0.8.1 发布页](https://github.com/Amano-Tooko/cae-lanes/releases/tag/v0.8.1) 核对下载和摘要。新版扫码或短码配对使用同版 Android 和工作站。
+- 在新域根地址确认首屏、APK 版本提示和未收敛警告。用手机浏览器断网修改开孔板载荷并求解，再恢复网络，试下方两组回放和旧网址的用户存档。到 [v0.9.0 发布页](https://github.com/Amano-Tooko/cae-lanes/releases/tag/v0.9.0) 核对下载和摘要。新版扫码或短码配对使用同版 Android 和工作站。
 - 任一关键路径、证书、隐私或数字校验失败，停止宣传，保留失败日志。优先在独立站原绑定下恢复上一份已验收静态文件，复核文件清单及响应。首次部署没有可用前版时，恢复变更前 DNS，等待旧指向消退并确认无记录指向待停用站点，再移除该站点绑定。保留域名所有权验证，避免悬空 DNS。不要以清空浏览器存储作为修复步骤。原项目站无需随独立站回滚。

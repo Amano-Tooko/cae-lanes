@@ -1,0 +1,15 @@
+*Part,name=Wing
+*Node
+11,0,0,0
+14,30,0,0
+16,30,10,0
+18,0,10,0
+*Element,type=S4R,elset=Web
+20,11,14,16,18
+*Element,type=B31,elset=Strip
+30,11,14
+*Nset,nset=Support
+11,18
+*Nset,nset=End
+14,16
+*End Part

@@ -19,13 +19,32 @@
   c.fillStyle=gradient;c.fillRect(0,0,256,1)
   const rgb=c.getImageData(0,0,256,1).data
   let active=Math.min(2,rows.length-1), wire=true, paths=[], hit=-1
-  const buttons=rows.map(({level},i)=>{
+  function levelButton({level},i){
     const b=document.createElement('button')
     b.textContent=level;b.setAttribute('aria-label','双孔板网格等级 '+level)
     el('trial-levels').insertBefore(b,el('load-replay')||el('trial-wire'))
     b.onclick=()=>{active=i;hit=-1;draw()}
     return b
-  })
+  }
+  const buttons=rows.map(levelButton)
+  // Only the online split build supplies a replay loader. Offline rows stay inline.
+  if(rows.length===1 && !el('lite-status') && window.pocketReplay){
+    const more=document.createElement('button')
+    more.textContent='20 / 32 / 48 →'
+    el('trial-levels').insertBefore(more,el('trial-wire'))
+    more.onclick=async()=>{
+      more.disabled=true
+      const rest=await window.pocketReplay()
+      more.remove()
+      for(const row of rest)buttons.push(levelButton(row,rows.push(row)-1))
+      active=2;hit=-1;draw()
+    }
+    const deep=()=>{
+      if(['#two-hole','#replay'].includes(location.hash)||el('projects').dataset.landing==='replay')more.click()
+    }
+    window.addEventListener('hashchange',deep)
+    deep()
+  }
   el('trial-wire').onclick=()=>{wire=!wire;draw()}
   function draw(){
     if(!canvas.clientWidth)return
@@ -83,8 +102,10 @@
   intro.textContent = '在这里继续编辑或重命名已保存的工程。草稿保存在当前浏览器中。'
   intro.after(el('projects').querySelector('.domainHead'), el('domainList'), el('cadFolder'), el('plateFolder'))
   const id = el('projects').dataset.landing
-  if(id) requestAnimationFrame(()=>{
+  // A frame may run before the inline locale script in the offline document.
+  // Resolve the language before assigning a permanent name to the new project.
+  if(id) document.addEventListener('DOMContentLoaded',()=>{
     if(['trial-create','trial-plate','trial-again','trial-bar'].includes(id))el(id).click()
     else el(id)?.scrollIntoView()
-  })
+  },{once:true})
 })()

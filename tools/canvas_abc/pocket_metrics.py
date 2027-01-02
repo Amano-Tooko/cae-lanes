@@ -12,7 +12,7 @@ HOOKS = (
     ('if(review.complete)finishRun(restoring)', 'review.complete&&!restoring', 'plate_complete'),
     ('w.postMessage(m)', '!resume', 'free_start'),
     ('cancel();result=data', '!resume', 'free_complete'),
-    ('worker.postMessage({params:p,wasm})', 'true', 'solid_start'),
+    ('worker.postMessage({params:p,wasm,grids})', 'true', 'solid_start'),
     ("check(fields,'wasm');record.fields={wasm:fields}", 'true', 'solid_complete'),
 )
 

@@ -3,6 +3,36 @@
 <div class="sv-row"><button id="sv-edit">载荷与网格</button><button id="sv-view">求解结果</button><button id="sv-export">导出 JSON</button></div>
 <button id="sv-resume" class="primary" hidden>找回原任务</button>
 <section id="sv-setup">
+<label class="ax-title">分析类型<select id="sv-analysis"><option value="quick">快速静力 · 单面 · TET4</option><option value="static">三维静力 · 多面与装配</option><option value="modal">模态 · 固有频率与振型</option></select></label>
+<div id="sv-advanced" hidden>
+<div class="sv-row"><label class="ax-title">单元类型<select id="sv-element"><option value="TET4">TET4 · 线性</option><option value="TET10">TET10 · 二次</option></select></label><button id="sv-bend">二次弯曲示例</button></div>
+<p id="sv-orderNote" hidden></p>
+<div class="sv-row" id="sv-presets"><button id="sv-compress">双件压合示例</button><button id="sv-lateral">侧压张开示例</button><button id="sv-axial">轴向模态示例</button></div>
+<p id="sv-tip"></p>
+<details id="sv-mate"><summary>零件与接触</summary>
+<label>连接方式<select id="sv-joint"><option value="none">单一零件</option><option value="contact">无摩擦 · 可分离</option><option value="bond">粘结 · 不分离</option></select></label>
+<div id="sv-pair" hidden>
+<label>零件 B · 独立快照<select id="sv-second"></select></label>
+<div class="sv-row"><label>A · 主面<select id="sv-pa"></select></label><label>B · 从面<select id="sv-pb"></select></label></div>
+<div class="sv-row">
+<label>间隙 mm<input type="number" step="any" id="sv-gap" value="0"></label>
+<label><span id="sv-d1">ΔY</span> mm<input type="number" step="any" id="sv-offset1" value="0"></label>
+<label><span id="sv-d2">ΔZ</span> mm<input type="number" step="any" id="sv-offset2" value="0"></label>
+</div>
+<p id="sv-pose"></p>
+<p>按面心平移对齐，偏移沿标注的全局轴。A 须为凸平面，B 接口须完全被覆盖。无摩擦仅传压，需限制零件的自由滑移。</p>
+</div></details>
+<details id="sv-material"><summary>材料 · 手动输入</summary>
+<div class="sv-row"><label>A · E MPa<input id="sv-e0" type="number" step="any"></label><label>ν<input id="sv-n0" type="number" step="any"></label><label class="ax-density">ρ kg/m³<input id="sv-r0" type="number" step="any" placeholder="kg/m³"></label></div>
+<div id="sv-matB" class="sv-row"><label>B · E MPa<input id="sv-e1" type="number" step="any"></label><label>ν<input id="sv-n1" type="number" step="any"></label><label class="ax-density">ρ kg/m³<input id="sv-r1" type="number" step="any" placeholder="kg/m³"></label></div>
+</details>
+<div class="ax-title" id="sv-bch">载荷与约束</div>
+<div id="sv-items"></div>
+<div class="sv-row"><button id="sv-addbc">＋ 添加条件</button></div>
+<label>网格与求解<select id="sv-backend"><option value="wasm">本机划分 · 本机求解</option><option value="grid">工作站 Gmsh · 本机求解</option></select></label>
+<p id="sv-limits"></p>
+</div>
+<div id="sv-quick">
 <div class="sv-row"><button id="sv-fix">① 点固定面</button><select id="sv-rest" aria-label="固定面"></select></div>
 <div class="sv-row"><button id="sv-load">② 点受力面</button><select id="sv-end" aria-label="受力面"></select></div>
 <p id="sv-areas"></p>
@@ -21,16 +51,17 @@
 <p id="sv-route"></p>
 <p>固定面锁定三个方向，合力沿全局坐标按受力面面积均布。蓝色固定、橙色受力。只选单个连通平面，曲面按小平片处理。相邻面或分离实体不能提交。</p>
 <p>各向同性小变形线弹性。四节点四面体，尺寸 mm。离线限规则长方体和小型 Z 向直拉伸体，最多 1750 节点。工作站使用当前实体的三角边界重建体网格，最多 12000 节点。单次计算三级网格。</p>
-</section>
+</div></section>
 <section id="sv-results" hidden>
+<div id="sv-modes" hidden></div>
 <div class="sv-row"><select id="sv-source" aria-label="查看解"></select><select id="sv-field" aria-label="查看结果分量">
-<option>位移幅值</option><option>Ux</option><option>Uy</option><option>Uz</option><option>von Mises</option><option>S11</option><option>S22</option><option>S33</option><option>S12</option><option>S13</option><option>S23</option></select></div>
+<option>位移幅值</option><option>Ux</option><option>Uy</option><option>Uz</option><option>von Mises</option><option>S11</option><option>S22</option><option>S33</option><option>S12</option><option>S13</option><option>S23</option><option hidden disabled>界面压强</option></select></div>
 <div class="sv-row" id="sv-levels"><button>粗 · 5</button><button>中 · 8</button><button>细 · 12</button></div>
 <div class="sv-row"><button id="sv-wire">网格</button><button id="sv-cut">Z 半剖</button><button id="sv-play">静力演示</button></div>
 <label id="sv-amp">静力变形 ×0</label><input type="range" id="sv-scale" min="0" max="500" value="0">
 <div id="sv-query">点选单元查看积分点与最近节点。</div>
 <div id="sv-summary"></div>
-<p>应力为各四面体单积分点值。位移为节点值，外表面色彩插值。半剖沿未变形模型 Z 中面切开，切点位移按单元线性插值，查询显示所属单元及其最近真实节点。收敛仅考察相同加载面平均位移向量和应变能，连续两次变化均须 ≤2%。局部峰值、固定边和薄壁弯曲需另行复核。</p>
+<p id="sv-reading">应力为各四面体单积分点值。位移为节点值，外表面色彩插值。半剖沿未变形模型 Z 中面切开，切点位移按单元线性插值，查询显示所属单元及其最近真实节点。收敛仅考察相同加载面平均位移向量和应变能，连续两次变化均须 ≤2%。局部峰值、固定边和薄壁弯曲需另行复核。</p>
 </section>
 <div id="sv-go" class="sv-row"><button id="sv-run" class="primary">③ 三级求解</button><button id="sv-stop" hidden>停止等待</button></div>
 </div>

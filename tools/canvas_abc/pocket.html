@@ -118,10 +118,10 @@ body[data-tab=projects] main>header{display:none}
 <div class="actions">
 <button id="trial-create"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4M13 21h8"/></svg>立即开始建模</button>
 <button id="trial-plate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4 20 12 6 20Z"/></svg>体验仿真算例</button>
-<a class="launch" href="https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.1/CAE-Pocket-beta.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>下载 Android</a>
+<a class="launch" href="https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.9.0/CAE-Pocket-beta.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>下载 Android</a>
 </div>
 <small>免安装、免注册。从空白画布开始，或试算预设开孔板。</small>
-<small class="compat"><b>Android v0.8.1 Beta</b> 请配套使用 v0.8.1 工作站。旧版 v0.8.0 不支持新版配对。<br><a href="https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/pocket/README.md" target="_blank" rel="noopener noreferrer">旧版连接教程</a>　<a href="https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.1/CAE-Pocket-beta.apk.sha256" rel="noreferrer">校验下载文件</a></small>
+<small class="compat"><b>Android v0.9.0 Beta</b> 请配套使用 v0.9.0 工作站。旧版 v0.8.0 不支持新版配对。<br><a href="https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/pocket/README.md" target="_blank" rel="noopener noreferrer">旧版连接教程</a>　<a href="https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.9.0/CAE-Pocket-beta.apk.sha256" rel="noreferrer">校验下载文件</a></small>
 </div>
 <div class="viewer" id="replay">
 <div class="caption"><b>偏心双孔板 · 预计算回放</b><span>未收敛 · 仅诊断</span></div>
@@ -137,11 +137,11 @@ body[data-tab=projects] main>header{display:none}
 <div><div class="tag">02　/　本机三维</div><h2>用一根杆验证位移</h2><p>60 × 20 × 10 mm，轴向拉力 2,000 N。点「三级求解」，用理论端位移 0.003 mm 核对结果。旋转、剖切或播放静力变形演示。</p><button id="trial-bar">试算三维轴拉　→</button></div>
 </div>
 <div class="split" id="workstation">
-<div><div class="tag">03　/　ANDROID + PC</div><h2>把计算交给自己的电脑</h2><p>电脑生成网格、求解并保留原始文件，手机取回结果。只用浏览器也能完成上面的本机试算。</p><small>扫码或输入一次性码需要 Android v0.8.1 Beta 和 v0.8.1 工作站。旧版 v0.8.0 与新协议不兼容，请按旧版教程连接。</small></div>
+<div><div class="tag">03　/　ANDROID + PC</div><h2>把计算交给自己的电脑</h2><p>网页可直接试算开孔板与三维杆。远程装配需要 Android 版和自己的 Windows 工作站，商用软件及许可另备。</p><p><a class="launch" rel="noreferrer" href="https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.9.0/CAE-Pocket-workstation.zip">下载电脑工作站</a>　<a rel="noreferrer" href="https://github.com/Amano-Tooko/cae-lanes/blob/v0.9.0/docs/pocket/WORKSTATION.md">安装与样例</a></p><small>工作站配对与 v0.8.0 不兼容。请配套使用 v0.9.0 App 和工作站。</small></div>
 <ol>
-<li><h3>在电脑上启动</h3><p>在已准备好依赖和构建产物的源码目录运行</p><code>python tools/canvas_abc/station.py --phone-port 14828</code></li>
-<li><h3>通过私有隧道配对</h3><p>仅转发电脑的回环端口 14828 到手机同一端口。打开配套 Android 测试版的「工作站连接」，扫码或输入电脑显示的一次性码。</p></li>
-<li><h3>在原工程取回结果</h3><p>选择可用的 Gmsh + CalculiX，提交三维轴拉。断线后回到同一工程，找回原任务。</p></li>
+<li><h3>在电脑上启动</h3><p>下载工作站 ZIP，解压后运行 install.cmd，再用 start.cmd 启动。</p></li>
+<li><h3>在同一局域网配对</h3><p>用 Android 扫描电脑二维码，在电脑上核对并允许连接。也可沿用私有隧道。</p></li>
+<li><h3>逐单批准并取回</h3><p>用自己的 Abaqus 2022 许可试跑公开梁壳样例。电脑逐单批准，手机查回。支持分场的任务可看合位移、分层应力和归一化振型。</p></li>
 </ol>
 </div>
 <div class="split">

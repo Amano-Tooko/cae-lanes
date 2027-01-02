@@ -1,0 +1,26 @@
+*Heading
+Open angle with corner stiffener, millimetres, mesh only
+*Part,name=Angle
+*Node
+11,0,0,0
+21,0,10,0
+31,0,0,10
+15,15,0,0
+25,15,10,0
+35,15,0,10
+19,30,0,0
+29,30,10,0
+39,30,0,10
+*Element,type=S4R,elset=SKIN
+51,11,15,25,21
+53,15,19,29,25
+55,31,35,15,11
+57,35,39,19,15
+*Element,type=B31,elset=RIB
+61,11,15
+63,15,19
+*Nset,nset=BASE
+11,21,31
+*Nset,nset=TIP
+19,29,39
+*End Part

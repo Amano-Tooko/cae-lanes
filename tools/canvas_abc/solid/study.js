@@ -7,7 +7,7 @@ const panel=$('study'),modelPanel=dialog.querySelector('.sl-panel')
 const {norm,sub,dot,sum,mul}=SolidFE
 const fmt=x=>Math.abs(x)<1e-11?'0':String(+x.toPrecision(6))
 const vector=a=>'('+a.map(fmt).join(', ')+')'
-const sourceName={wasm:'本机 WASM',ccx:'CalculiX'}
+const sourceName={advanced:'WASM · C3D4',wasm:'本机 WASM',ccx:'CalculiX'}
 const specs=['rest','end','x','y','z','young','poisson','engine']
 const press=(b,on)=>b.setAttribute('aria-pressed',String(on))
 const uuid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
@@ -15,7 +15,9 @@ let surface,params,active=false,placing='',record,view=false,running=false,seria
 let displayX,displayU,scaleNow=0
 let skin,grid,arrows,which=2,wire=true,cut=false,anim=0,pointer=null,current,tris,indices
 const status=(message,bad=false)=>{s('status').textContent=message;s('status').classList.toggle('warning',bad)}
+/*advanced-controls*/
 function subview(on){
+  ax.showControls()
   view=on
   s('setup').hidden=on;s('results').hidden=!on;s('go').hidden=on
   s('view').disabled=!record?.fields
@@ -24,10 +26,10 @@ function subview(on){
   panel.scrollTop=0
 }
 function halt(){
-  cancelAnimationFrame(anim);anim=0;s('play').textContent='静力演示'
+  cancelAnimationFrame(anim);anim=0;s('play').textContent=ax.modal()?'振型演示':'静力演示'
 }
 function clear(){
-  halt()
+  halt();ax.clearEdge()
   for(const o of [skin,grid])remove(o)
   if(arrows){
     for(const a of arrows.children)a.dispose()
@@ -39,7 +41,7 @@ function clear(){
 function hide(){
   if(!active)return
   serial++;worker?.terminate();worker=null;active=running=false
-  placing='';clear();controls.enabled=true;solid.visible=true
+  placing='';clear();restoreCamera();ax.discard();controls.enabled=true;solid.visible=true
   if(lines)lines.visible=keepLines
   $('note').textContent='单位 mm · 单指旋转 · 双指缩放平移'
   panel.hidden=true;modelPanel.hidden=false;$('sim').textContent='三维仿真'
@@ -59,23 +61,45 @@ function select(e){
   pointer=null
   const b=canvas.getBoundingClientRect(),ray=new T.Raycaster()
   ray.setFromCamera({x:2*(e.clientX-b.left)/b.width-1,y:1-2*(e.clientY-b.top)/b.height},camera)
-  const hit=ray.intersectObject(view?skin:solid,false)[0]
+  const target=view||ax.enabled()?skin:solid
+  if(!target||running||ax.busy)return
+  const hit=ray.intersectObject(target,false)[0]
   if(!hit)return
   if(!view){
+    if(ax.enabled())return ax.pick(hit)
     if(!placing||running)return
     const i=surface.group[hit.faceIndex]
     if(!Number.isInteger(i))return
     s(placing).value=i;placing='';changed();return
   }
   const point=hit.point.clone()
-  const i=tris[hit.faceIndex][3],stress=current.S[i]
+  const i=tris[hit.faceIndex][3],stress=current.S?.[i]
   let best=Infinity,j
-  for(const node of current.T[i]){
-    const x=sub(sum([current.X[node],mul(current.U[node],scaleNow)]),geom.center)
+  for(const node of i===undefined?tris[hit.faceIndex]:current.T[i]){
+    const x=sub(sum([current.X[node],mul(current.U[node],scaleNow)]),ax.viewCenter())
     const d=point.distanceToSquared(new T.Vector3(...x))
     if(d<best){best=d;j=node}
   }
   s('probe').hidden=false
+  if(i===undefined){
+    const q=current.joint.contact.find(c=>c.i===j)
+    s('probe').textContent='B · '+(j+1)+' · '+fmt(q.pressure)+' MPa · '+fmt(q.normal)+' N'
+    s('query').textContent=(q.closed?'闭合':'张开')+' · '+fmt(q.gap)+' mm · '+fmt(q.area)+' mm²'
+    return
+  }
+  if(current.element==='TET10'){
+    const ips=current.S.slice(4*i,4*i+4)
+    s('probe').textContent='TET10 · '+(i+1)+' · '+(window.pocketText||String)('节点')+' '+(j+1)+' · |U| '+fmt(norm(current.U[j]))+' mm'
+    s('query').textContent=['TET10 · '+(i+1)+' · MPa','S11 / 22 / 33 · S12 / 13 / 23 · Mises',
+      ...ips.map((q,h)=>'IP'+(h+1)+' '+vector(q.slice(0,3))+' '+vector(q.slice(3))+' '+fmt(von(q))),
+      '最近节点 '+(j+1)+' '+vector(current.X[j])+' mm','U '+vector(current.U[j])+' mm'].join('\n')
+    return
+  }
+  if(ax.modal()){
+    s('probe').textContent='φ · '+(j+1)+'  '+vector(current.U[j])
+    s('query').textContent='φ · '+(j+1)+'  '+vector(current.U[j])+' · max |φ| = 1'
+    return
+  }
   s('probe').textContent='单元 '+(i+1)+' · Mises '+fmt(von(stress))+' MPa　节点 '+(j+1)+' · |U| '+fmt(norm(current.U[j]))+' mm'
   s('query').textContent='四面体 '+(i+1)+' · 积分点 1 · MPa\nS11 / 22 / 33　'+vector(stress.slice(0,3))+
     '\nS12 / 13 / 23　'+vector(stress.slice(3))+'\nMises '+fmt(von(stress))+' MPa\n最近节点 '+(j+1)+' '+vector(current.X[j])+' mm\nU '+vector(current.U[j])+' mm'
@@ -84,7 +108,8 @@ canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointerup',
 function group(k){return s(k).value===''?null:surface.groups[+s(k).value]}
 function force(){return ['x','y','z'].map(k=>+s(k).value)}
 function showFaces(){
-  clear();subview(false);solid.visible=true
+  if(ax.enabled())return ax.preview()
+  clear();restoreCamera();subview(false);solid.visible=true
   if(lines)lines.visible=keepLines
   const fixed=group('rest'),loaded=group('end')
   const pos=[],colors=[]
@@ -121,12 +146,12 @@ function showFaces(){
   for(const [k,w] of [['fix','rest'],['load','end']])press(s(k),placing===w)
   render()
 }
-function values(){return {...Object.fromEntries(specs.map(k=>[k,s(k).value])),refine:s('refine').checked,dense:s('dense').checked}}
+function values(){return {...(ax.enabled()?{advanced:ax.snapshot()}:{}),...Object.fromEntries(specs.map(k=>[k,s(k).value])),refine:s('refine').checked,dense:s('dense').checked}}
 function same(){return record&&JSON.stringify(record.values)===JSON.stringify(values())}
 async function save(){
   const target=part
   target.study=record;target.date=Date.now()
-  try{await store(target);catalogue()}catch{if(active&&target===part)status('本机存储不足，请导出后再离开。',true)}
+  try{await store(target);catalogue();return true}catch{if(active&&target===part)status('本机存储不足，请导出后再离开。',true);return false}
 }
 function route(){
   const remote=s('engine').value!=='wasm'
@@ -139,7 +164,7 @@ function route(){
 }
 function changed(){
   if(!active||running)return
-  serial++;record=null;route()
+  serial++;record=null;route();ax.update();ax.resetMode()
   s('view').disabled=s('export').disabled=s('resume').hidden=true
   status('工况已变化，原结果无效。重新求解后查看。')
   const scroll=panel.scrollTop
@@ -179,8 +204,9 @@ function enter(benchmark=false){
     s('rest').value=surface.groups.findIndex(g=>direction(g)==='−X')
     s('end').value=surface.groups.findIndex(g=>direction(g)==='+X')
   }
-  route();lock(false);showFaces()
+  ax.reset(record?.values?.advanced);route();lock(false);showFaces()
   status(benchmark?'轴拉校验 · 60 × 20 × 10 mm · ν = 0，理论端均 Ux = 0.003 mm。':'单实体 · 线弹性静力 · N / mm / MPa')
+  if(ax.enabled())status(ax.modal()?'模态 · 固有频率与振型':'三维静力 · 多面与装配')
   if(benchmark) {record={values:values(),geometry:signature()};save()}
   s('resume').hidden=!record?.pending
   if(record?.fields)showResults()
@@ -189,11 +215,15 @@ function enter(benchmark=false){
 }
 function lock(b){
   running=b;s('edit').disabled=b
+  s('setup').inert=b
+  s('analysis').disabled=b
+  s('view').disabled=b||!record?.fields
   for(const k of [...specs,'dense','refine','fix','load','resume','run'])s(k).disabled=b
   s('stop').hidden=!b
   s('run').hidden=b
 }
 function request(){
+  if(ax.enabled())return ax.request()
   const fix=group('rest'),load=group('end')
   if(!fix||!load||fix===load)fail('请明确选择不同的固定面和受力面。')
   const shared=new Set(fix.faces.flatMap(i=>surface.T[i]))
@@ -203,7 +233,7 @@ function request(){
   if(!(E>=1&&E<=1e6&&nu>=0&&nu<=.45&&norm(F)>1e-5&&norm(F)<=1e6))fail('核对材料和非零合力，ν 范围 0 至 0.45。')
   return {...params,fix:fix.faces[0],load:load.faces[0],force:F,E,nu,refine:s('refine').checked,...(s('dense').checked?{dense:true}:{})}
 }
-async function local(p,ticket){
+async function local(p,ticket,grids=null){
   const code=await unpack('local3'),wasm=await unpack('band3',true)
   if(ticket!==serial)return
   return new Promise((resolve,reject)=>{
@@ -215,18 +245,19 @@ async function local(p,ticket){
       if(e.data.error)reject(Error(e.data.error))
       if(e.data.fields)resolve(e.data.fields)
     }
-    worker.postMessage({params:p,wasm})
+    worker.postMessage({params:p,wasm,grids})
   })
 }
 async function exchange(key,p,action,index=0){
-  const data={...key,params:p,action,index}
+  const data=key.digest?{...key,action,index,...(action==='start'?{source:JSON.stringify(p)}:{})}:{...key,params:p,action,index}
   let res
   if(window.volumeSession)res=await fetch('/solid-job',{method:'POST',headers:{'X-Canvas-Session':window.volumeSession,'Content-Type':'application/json'},body:JSON.stringify(data)})
   else if(window.Device&&typeof nativeRequest==='function')res=await nativeRequest('/solid-job',data)
+  if(key.digest&&action!=='start'&&[400,413,422].includes(res?.status))fail('工作站回执与当前工程不符。')
   if([400,413,422].includes(res?.status))throw Object.assign(Error('三维参数无效或模型过大。'),{terminal:true})
   if(!res?.ok)fail('工作站不可用或请求被拒绝。请检查首页配对与三维服务。')
   const a=await res.json()
-  if(a.id!==key.id||a.project!==key.project)fail('工作站回执与当前工程不符。')
+  if(a.id!==key.id||a.project!==key.project||key.digest&&(key.revision!==a.revision||key.digest!==a.digest))fail('工作站回执与当前工程不符。')
   if(a.status==='missing')fail('找不到原任务，请核对工作站和配对设备。保留任务号，不自动重算。')
   if(['failed','busy'].includes(a.status))throw Object.assign(Error(a.reason||(a.status==='busy'?'工作站忙，请稍后重试。':'原任务不存在，可重新发起。')),{terminal:true})
   return a
@@ -245,7 +276,7 @@ async function remote(p,ticket,resume){
   const out=[]
   for(let i=0;i<3;i++){
     if(ticket!==serial)return
-    status('接收已复核的三维场 '+(i+1)+'/3')
+    status((p.type==='mesh-study-1'?'接收体网格 ':'接收已复核的三维场 ')+(i+1)+'/3')
     a=await exchange(key,p,'field',i)
     if(a.index!==i||a.status!=='field')fail('原始结果不完整。')
     const b=Uint8Array.from(atob(a.data),v=>v.charCodeAt(0))
@@ -257,6 +288,11 @@ async function remote(p,ticket,resume){
 const von=([a,b,c,d,e,f])=>Math.sqrt(((a-b)**2+(a-c)**2+(b-c)**2)/2+3*(d*d+e*e+f*f))
 const vectorOK=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite)
 function check(data,k){
+  if(ax.enabled()){
+    if(k!=='advanced')fail('场数据、工况或数值复核不一致，已停止显示。')
+    return PocketMechanics.assessment(request(),data)
+  }
+  if(k==='advanced')fail('工作站回执与当前工程不符。')
   const limits=k==='wasm'?{force:1e-7,moment:1e-7,fixed:1e-7,residual:1e-7,energy:1e-7}:
     {force:1e-6,moment:1e-6,fixed:1e-9,residual:1e-6,energy:2e-5,stress:5e-4}
   if(!Array.isArray(data)||data.length!==3)fail('网格级数不完整。')
@@ -309,32 +345,40 @@ function report(){
 }
 function move(scale){
   scaleNow=scale
-  const a=skin.geometry.attributes.position,X=displayX,U=displayU
+  const a=skin.geometry.attributes.position,X=displayX,U=displayU,center=ax.viewCenter()
   for(let j=0;j<indices.length;j++){
     const i=indices[j]
-    for(let d=0;d<3;d++)a.array[j*3+d]=X[i][d]+scale*U[i][d]-geom.center[d]
+    for(let d=0;d<3;d++)a.array[j*3+d]=X[i][d]+scale*U[i][d]-center[d]
   }
   a.needsUpdate=true
   skin.geometry.computeBoundingSphere()
-  s('amp').textContent='静力缩放 ×'+Number(scale.toFixed(1))+' · 非瞬态'
+  s('amp').textContent=ax.modal()?'φ · max |φ| = 1 · '+Number(scale.toFixed(3))+' mm · '+(window.pocketText||String)('示意振幅'):'静力缩放 ×'+Number(scale.toFixed(1))+' · 非瞬态'
   render()
+}
+let zoomedInterface=false
+function restoreCamera(){
+  if(zoomedInterface){zoomedInterface=false;cameraView()}
 }
 function plot(){
   clear();solid.visible=false
   if(lines)lines.visible=false
-  current=record.fields[s('source').value][which]
+  current=ax.result(record.fields[s('source').value][which])
   const {T:cells,U,S}=current
-  const visible=cut?SolidFE.section(current,geom.center[2]):{X:current.X,U,tri:SolidFE.faces(cells)}
+  const iface=s('field').selectedIndex===11
+  if(iface)cut=false
+  const high=current.element==='TET10'
+  const visible=high?Tet10.surface(current,cut?ax.viewCenter()[2]:null,SolidFE):iface?{X:current.X,U,tri:current.joint.tri}:cut?SolidFE.section(current,ax.viewCenter()[2]):{X:current.X,U,tri:SolidFE.faces(cells)}
   tris=visible.tri;displayX=visible.X;displayU=visible.U
   indices=tris.flatMap(t=>t.slice(0,3))
-  const k=s('field').selectedIndex,unit=k<4?'mm':'MPa'
-  const a=k<4?U.map(u=>k===0?norm(u):u[k-1]):S.map(v=>k===4?von(v):v[k-5])
+  const k=s('field').selectedIndex,unit=ax.modal()?'φ':k<4?'mm':'MPa'
+  const pressure=iface?new Map(current.joint.contact.map(q=>[q.i,q.pressure])):null
+  const a=iface?[...pressure.values()]:k<4?U.map(u=>k===0?norm(u):u[k-1]):(high?visible.stress:S).map(v=>k===4?von(v):v[k-5])
   let lo=Math.min(...a),hi=Math.max(...a)
   if(hi-lo<Math.max(1e-10,Math.abs(hi)*1e-6))lo=hi=(lo+hi)/2
   const ramp=[0x163c92,0x1484cc,0x12b5ae,0x9cd668,0xfcc549,0xe05d19,0xa41d3c].map(c=>new T.Color(c))
   const colors=new Float32Array(indices.length*3),c=new T.Color()
   for(let j=0;j<indices.length;j++){
-    const v=k<4?(a[indices[j]]??(k?displayU[indices[j]][k-1]:norm(displayU[indices[j]]))):a[tris[Math.floor(j/3)][3]]
+    const v=iface?pressure.get(indices[j]):k<4?(a[indices[j]]??(k?displayU[indices[j]][k-1]:norm(displayU[indices[j]]))):a[high?indices[j]-current.X.length:tris[Math.floor(j/3)][3]]
     const x=hi===lo?3:Math.min(6,Math.max(0,6*(v-lo)/(hi-lo))),b=Math.min(5,Math.floor(x))
     c.copy(ramp[b]).lerp(ramp[b+1],x-b).toArray(colors,3*j)
   }
@@ -354,13 +398,31 @@ function plot(){
     b.textContent=['粗','中','细'][i]+' · '+record.fields[s('source').value][i].level
     press(b,i===which)
   })
-  report();move(+s('scale').value)
+  if(ax.enabled())ax.report(current,record.fields.advanced)
+  else report()
+  if(high)s('query').textContent=k<4?'TET10 · 节点位移，网格线含显示细分。轻点查看四个积分点。':'TET10 · 单元内应力外推至显示面，未做节点平均。色标取显示面，点选查四个原始积分点。'
+  if(ax.modal())s('query').textContent='φ · max |φ| = 1'
+  if(iface){
+    s('query').textContent='仅显示 B 接口 · 节点法向力除以分摊面积 · 压为正'
+    const points=current.joint.contact.map(c=>sub(current.X[c.i],ax.viewCenter()))
+    const center=mul(sum(points),1/points.length)
+    const n=surface.groups[request().joint.a].normal
+    const radius=Math.max(...points.map(x=>norm(sub(x,center))))
+    const target=new T.Vector3(...center)
+    controls.target.copy(target)
+    camera.position.copy(target).add(new T.Vector3(...n).multiplyScalar(-surface.span*2))
+    if(Math.abs(n[2])>.99)camera.position.y-=.0001
+    camera.zoom=Math.min(camera.right,camera.top)/(radius*1.18)
+    camera.updateProjectionMatrix();controls.update()
+    zoomedInterface=true
+  }else restoreCamera()
+  move(amplitude())
 }
 function showResults(){
   if(!same()||!record.fields||running)return
   try{
     for(const [k,data] of Object.entries(record.fields))check(data,k)
-    s('source').replaceChildren(...Object.keys(record.fields).map(k=>new Option(sourceName[k],k)))
+    s('source').replaceChildren(...Object.keys(record.fields).map(k=>new Option(k==='advanced'&&ax.high()?'WASM · TET10':sourceName[k],k)))
     subview(true);plot()
   }catch(e){
     delete record.fields;showFaces();status(e.message,true)
@@ -373,14 +435,18 @@ function terminate(){
   status(record?.pending?'已停止等待，电脑可能仍在计算，可找回原任务。':'已停止本机求解。',true)
 }
 async function run(){
-  if(running||!active)return
-  let p
-  const engine=s('engine').value,needsPC=engine!=='wasm'
+  if(running||ax.busy||!active)return
+  let p,study
+  const engine=ax.enabled()?s('backend').value:s('engine').value,needsPC=engine!=='wasm'
   panel.scrollTop=0
   if(needsPC&&!window.volumeSession&&!(window.Device&&window.solidReady)){
     status('未连接三维工作站。请从首页配对，或切换本机离线求解。',true);return
   }
   try{p=request()}catch(e){status(e.message,true);panel.scrollTop=0;return}
+  if(ax.enabled()){
+    study=p
+    if(needsPC)p={type:'mesh-study-1',parts:p.bodies.map(({v,t,volume})=>({v,t,volume}))}
+  }
   const resume=!!(same()&&record.pending)
   const ticket=++serial
   part.simId??=uuid()
@@ -392,19 +458,45 @@ async function run(){
   status(resume?'找回工作站原任务…':'准备体网格…')
   const own=()=>ticket===serial&&active&&same()
   try{
-    if(engine!=='ccx'&&!resume){
+    if(!study&&engine!=='ccx'&&!resume){
       const fields=await local(p,ticket)
       if(!own())return
       check(fields,'wasm');record.fields={wasm:fields}
     }
     if(needsPC){
-      if(!resume)record.pending={id:uuid(),project:part.simId}
-      await save()
+      if(!resume||record.pending?.digest){
+        let digest
+        if(record.pending?.digest||window.pocketCompact){
+          const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(p)))
+          if(!own())return
+          digest=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')
+        }
+        if(resume){
+          if(digest!==record.pending.digest||record.pending.revision!==part.remoteRev||
+             record.pending.project!==part.simId)fail('工作站回执与当前工程不符。')
+        }else{
+          const key={id:uuid(),project:part.simId}
+          if(digest){
+            part.remoteRev=(part.remoteRev||0)+1
+            Object.assign(key,{digest,revision:part.remoteRev})
+          }
+          record.pending=key
+        }
+      }
+      if(!await save())fail('本机存储不足，请导出后再离开。')
       if(!own())return
       const fields=await remote(p,ticket,resume)
       if(!own())return
       delete record.pending
-      check(fields,'ccx');record.fields={...record.fields,ccx:fields}
+      if(study){
+        const solved=await local(study,ticket,fields)
+        if(!own())return
+        check(solved,'advanced');record.fields={advanced:solved}
+      }else{check(fields,'ccx');record.fields={...record.fields,ccx:fields}}
+    }else if(study){
+      const fields=await local(study,ticket)
+      if(!own())return
+      check(fields,'advanced');record.fields={advanced:fields}
     }
   }catch(e){
     if(!own())return
@@ -429,20 +521,23 @@ for(const k of ['x','y','z','young','poisson'])s(k).oninput=changed
 for(const [k,w] of [['fix','rest'],['load','end']])act(k,()=>{placing=placing===w?'':w;showFaces()})
 for(const k of ['field','source'])s(k).onchange=plot
 Array.from(s('levels').children).forEach((b,i)=>b.onclick=()=>{which=i;plot()})
-act('cut',()=>{cut=!cut;plot()})
+act('cut',()=>{if(s('field').selectedIndex===11)s('field').selectedIndex=0;cut=!cut;plot()})
 act('wire',()=>{grid.visible=wire=!wire;press(s('wire'),wire);render()})
-s('scale').oninput=()=>{halt();move(+s('scale').value)}
+function amplitude(){return ax.modal()?+s('scale').value*surface.span*.001:+s('scale').value}
+s('scale').oninput=()=>{halt();move(amplitude())}
 act('play',()=>{
-  if(anim){halt();move(+s('scale').value);return}
-  if(!+s('scale').value)s('scale').value=Math.min(500,Math.max(1,Math.round(surface.span*.12/Math.max(...current.U.map(norm)))))
+  if(anim){halt();move(amplitude());return}
+  if(!+s('scale').value)s('scale').value=ax.modal()?45:Math.min(500,Math.max(1,Math.round(surface.span*.12/Math.max(...current.U.map(norm)))))
   const t=performance.now()
-  const tick=now=>{move(+s('scale').value*(1-Math.cos((now-t)*.0025))/2);anim=requestAnimationFrame(tick)}
+  const tick=now=>{move(ax.modal()?amplitude()*Math.sin((now-t)*.004):amplitude()*(1-Math.cos((now-t)*.0025))/2);anim=requestAnimationFrame(tick)}
   s('play').textContent='暂停';anim=requestAnimationFrame(tick)
 })
 act('export',()=>{
   if(running||!same()||!record?.fields)return
   const a=record.fields[s('source').value]||Object.values(record.fields)[0]
-  const data=JSON.stringify({schema:'cae-volume-1',units:'mm N MPa',stress:'IP1: xx yy zz xy xz yz',connectivity:'zero-based',
+  const data=JSON.stringify(ax.enabled()?{schema:ax.high()?'cae-mechanics-2':'cae-mechanics-1',element:s('element').value,
+    ...(ax.high()?{method:'straight TET10 / 4-point Gauss / WASM band Cholesky',edgeOrder:Tet10.edges,gaussBarycentric:Tet10.quadrature,
+      stressIndex:'S[4*elementIndex+ipIndex]',momentOrigin:'area centroid of fixed faces, or global origin without fixed faces'}:{}),units:'mm N MPa kg/m3 Hz',source:s('backend').value==='grid'?'Gmsh + WASM':'WASM',connectivity:'zero-based',field:ax.modal()?'dimensionless max |phi|=1':ax.high()?'IP1..4 xx yy zz xy xz yz':'IP1 xx yy zz xy xz yz',params:request(),settings:values(),assessment:PocketMechanics.assessment(request(),a),levels:a}:{schema:'cae-volume-1',units:'mm N MPa',stress:'IP1: xx yy zz xy xz yz',connectivity:'zero-based',
     params:request(),settings:values(),source:Object.keys(record.fields).find(k=>record.fields[k]===a),assessment:assessment(a),
     levels:a,otherSolver:record.problem||null})
   if(window.Device){
@@ -454,7 +549,8 @@ act('export',()=>{
   link.download='cae-volume.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 })
 act('example',()=>{
-  start();commit({...part,name:'三维轴拉校验',ops:[{kind:'box',mode:'join',l:60,w:20,h:10,x:0,y:0,z:0}]},'benchmark')
+  const name=(window.pocketText||String)('三维轴拉校验')
+  start();commit({...part,name,ops:[{kind:'box',mode:'join',l:60,w:20,h:10,x:0,y:0,z:0}]},'benchmark')
 })
 cue('sim',()=>enter())
 return {hide,enter}

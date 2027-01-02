@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 parser = argparse.ArgumentParser()
 parser.add_argument('lab', type=Path, help="Isolated SDK and CAE34 AVD directory")
 mode = parser.add_mutually_exclusive_group()
-mode.add_argument('--upgrade-from', type=Path, help='Test a signed v0.8.0 to v0.8.1 update in a fresh AVD')
+mode.add_argument('--upgrade-from', type=Path, help='Test a signed v0.8.1 to v0.9.0 update in a fresh AVD')
 mode.add_argument('--locale-test', action='store_true', help='Test a disposable side-by-side APK in a read-only AVD')
 mode.add_argument('--smoke', action='store_true', help="Check startup in a hidden emulator, then shut it down")
 parser.add_argument('--station', action='store_true', help='After an upgrade also verify private workstation pairing and a bar solve')

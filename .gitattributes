@@ -1,0 +1,4 @@
+examples/pocket-workstation/*.orbit text eol=lf
+examples/pocket-workstation/*.inp text eol=lf
+tools/canvas_abc/**/*.py text eol=lf
+tools/canvas_abc/**/*.js text eol=lf

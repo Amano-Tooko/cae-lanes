@@ -66,6 +66,7 @@ class Link:
         self.code = None
         self.attempts = 0
         self.sessions = {}
+        self.bridge = None
         self.scopes = {}
         self.port = 0
         self.deadline = 0
@@ -136,8 +137,32 @@ class Link:
             owner = sha256(data['client'].encode('ascii')).hexdigest()
             self.sessions = {k:v for k,v in self.sessions.items() if v[0] != owner}
             secret = secrets.token_hex(32)
-            self.sessions[secret] = (owner, self.clock()+3600)
+            self.sessions[secret] = (owner, self.clock()+3600, secrets.token_hex(16), {})
             return 200, dict(token=secret, seconds=3600)
+
+    def permission(self, binding, project, revision):
+        with self.lock:
+            self.cleanup()
+            for _, _, key, revisions in self.sessions.values():
+                if key == binding:
+                    return (project is None and revision is None or
+                            project in revisions and revisions[project] == revision)
+            return False
+
+    def context(self, headers, project=None, revision=None, advance=False):
+        # The device nonce scopes legacy jobs. Quest scope is unique to this live pairing.
+        with self.lock:
+            self.cleanup()
+            entry = self.sessions.get(headers.get('X-CAE-Phone'))
+            if not entry:
+                return None
+            _, _, key, revisions = entry
+            if project is not None:
+                if advance and revision > revisions.get(project, 0):
+                    revisions[project] = revision
+                if revisions.get(project) != revision:
+                    return None
+            return key
 
     def authorize(self, headers, revoke=False):
         keys = headers.get_all('X-CAE-Phone', [])
@@ -167,7 +192,12 @@ class Gateway(desktop.Handler):
         if self.path == '/fem-options':
             from fem.channel import armed
             opts = target.checks.options()
-            return self.response(200, dict(opts, solid=target.solids, ccx=target.ccx,
+            link = self.server.link
+            if link.bridge:
+                cap = link.bridge.call(self.headers, {'op':'capabilities','payload':{}})
+                if cap.get('available'):
+                    opts['pocketQuest'] = cap
+            return self.response(200, dict(opts, solid=target.solids, solidRef=1, ccx=target.ccx,
                 engines=self.server.link.engines, coupled=bool(target.fixture), ai=bool(target.slot),
                 quest=opts['quest'] or bool(target.slot and armed(target.slot))))
         if self.path == '/solid-fixture' and target.fixture:
@@ -189,6 +219,12 @@ class Gateway(desktop.Handler):
             return self.response(403)
         if self.path == '/unpair':
             return self.response(200, {'removed': True})
+        if self.path == '/quest' and self.server.link.bridge:
+            try:
+                body = self.read_json(4096)
+            except (ValueError, RecursionError, OSError):
+                return self.response(400)
+            return self.response(200, self.server.link.bridge.call(self.headers, body))
         if ((self.path == '/solid-job' and target.solids)
                 or (self.path in ('/ccx', '/check') and target.ccx)):
             return self.jobs(target, True)
@@ -196,8 +232,15 @@ class Gateway(desktop.Handler):
 
 
 @contextmanager
-def gateway(host, emulator=False, port=0, engines=None):
+def gateway(host, emulator=False, port=0, engines=None, *, pocket=None):
     link = Link(host, engines or probe())
+    if pocket and link.engines['CalculiX'] == 'ready':
+        from fem.quest_gateway import Bridge
+        try:
+            link.bridge = Bridge(link, *pocket)
+        except (ImportError, OSError, ValueError, RuntimeError):
+            # No dependency or retry on the normal offline and direct paths.
+            link.bridge = None
     with ThreadingHTTPServer(('127.0.0.1', port), Gateway) as mobile:
         link.port = mobile.server_port
         mobile.host = ('10.0.2.2:' if emulator else '127.0.0.1:') + str(link.port)

@@ -68,7 +68,7 @@ def attach(page, fetch=False, *, local_step=False):
             js=read(base+'.js')
             add(k,csp_bindings(js) if k=='occ' else js)
             add(k+'Bin',read(base+'.wasm'))
-    add('local3',b'\n'.join((HERE/f).read_bytes() for f in ['core.js','../solid/mechanics.js','../solid/worker.js']))
+    add('local3',b'\n'.join((HERE/f).read_bytes() for f in ['core.js','../solid/mechanics.js','../solid/tet10.js','../solid/advanced.js','../solid/worker.js']))
     add('band3',(OUT/'fem/band.wasm').read_bytes())
     add('worker',(HERE/'cad-worker.js').read_bytes())
     add('licenses','\n\n'.join(licenses).encode())
@@ -80,7 +80,7 @@ def attach(page, fetch=False, *, local_step=False):
     page=page.replace('id="fx-check">检查轮廓</button>', 'id="fx-check">检查轮廓</button><button id="fx-lift">转三维</button>',1)
     if 'id="fx-lift"' not in page or 'id="plateFolder"' not in page:
         raise ValueError('Viewer integration controls are missing')
-    cad=src('cad.js').replace('/*embed-study*/',src('../solid/mechanics.js')+'\n'+src('../solid/study.js')+'\n'+src('../solid/coupling.js'))
+    cad=src('cad.js').replace('/*embed-study*/',src('../solid/mechanics.js')+'\n'+src('../solid/tet10.js')+'\n'+src('../solid/advanced.js')+'\n'+src('../solid/study.js').replace('/*advanced-controls*/',src('../solid/advanced-ui.js'))+'\n'+src('../solid/coupling.js'))
     modal=src('cad.html').replace('<!--study-->',src('../solid/panel.html')+src('../solid/coupling.html'))
     if not local_step:
         modal=modal.replace('.step,.stp,.stl','.stl').replace('STEP 仅转面网格，','')

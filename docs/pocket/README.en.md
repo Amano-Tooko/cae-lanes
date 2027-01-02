@@ -1,16 +1,18 @@
 # CAE Pocket · Android Beta
 
-[中文](README.md) · [Try it in your browser](https://amano-tooko.github.io/cae-lanes/pocket/) · [Get the APK](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.1/CAE-Pocket-beta.apk) · [Build & test](BUILD.md) · [Checksums](RELEASE.md)
+[Workstation and public frame](WORKSTATION.md) · [Local statics, contact and modes](MECHANICS.md) · [Previous version](https://github.com/Amano-Tooko/cae-lanes/releases/tag/v0.8.1)
 
-Version 0.8.1 supports English and Simplified Chinese in the web studio and Android. Open `?lang=en` or use the header language button. Project names, inputs, units and results are preserved. Local text commands still use Chinese rules. The released v0.8.0 APK has a Chinese interface. The [main viewer](https://amano-tooko.github.io/cae-lanes/) still replays precomputed CalculiX data. The browser trial runs the local solver and has no workstation connection.
+[中文](README.md) · [Try it in your browser](https://amano-tooko.github.io/cae-lanes/pocket/) · [Get the APK](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.9.0/CAE-Pocket-beta.apk) · [Build & test](BUILD.md) · [Checksums](RELEASE.md)
+
+Version 0.9.0 supports English and Simplified Chinese in the web studio and Android. Open `?lang=en` or use the header language button. Project names, inputs, units and results are preserved. Local text commands still use Chinese rules. The released v0.8.0 APK has a Chinese interface. The [main viewer](https://amano-tooko.github.io/cae-lanes/) still replays precomputed CalculiX data. The browser trial runs the local solver and has no workstation connection.
 
 The [standalone start page](https://caepocket.cn/?lang=en) loads the studio on demand. For offline use, save the full copy under **My projects**. Local drafts stay with their origin. To keep a private copy of existing data, load the studio and use **Export local backup**. The backup preserves raw journals for recovery. Cross-device import is planned. See the [upgrade and regression notes](NEXT-01.md).
 
 ## Updating and getting started
 
-If you use the signed v0.8.0 Beta, finish pending jobs, export important results, then open the v0.8.1 APK and choose **Update**. Keep the app installed and its local data intact. Reopen your projects after the update. If Android reports a signature conflict, check the [package and certificate](RELEASE.md). A test key cannot update the public Beta.
+If you use the signed v0.8.1 Beta, finish pending jobs, export important results, then open the v0.9.0 APK and choose **Update**. Keep the app installed and its local data intact. Reopen your projects after the update. If Android reports a signature conflict, check the [package and certificate](RELEASE.md). A test key cannot update the public Beta.
 
-Pair the new app with the v0.8.1 workstation. If you are staying on v0.8.0, keep its [APK](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk) and [matching workstation instructions](https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/pocket/README.en.md). Do not rely on a downgrade for recovery.
+Pair the new app with the v0.9.0 workstation. If you are staying on v0.8.0, keep its [APK](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.0/CAE-Pocket-beta.apk) and [matching workstation instructions](https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/pocket/README.en.md). Do not rely on a downgrade for recovery.
 
 Open `build/pages/pocket/index.html`. Choose **Start modeling** for a blank 2D model, **Try a simulation** for an editable plate, or **Get Android** to download the released Beta. Use **My projects** to reopen or rename projects saved in this browser. The Android app stores its own projects.
 
@@ -31,7 +33,9 @@ The local 3D solver supports a small box or straight Z extrusion with one fixed 
 
 ## Optional workstation
 
-Follow [BUILD.md](BUILD.md) using the v0.8.1 source. For a simple bar, run `python -B tools/canvas_abc/station.py --phone-port 14828` on your computer. Set up private forwarding as described in [DUAL.md](DUAL.md). Only scanning requests camera access. You can also open a QR image or enter the one-time code.
+Use the [Windows kit](WORKSTATION.md) for QR pairing over your trusted LAN. The following source-based instructions cover the private tunnel option.
+
+Follow [BUILD.md](BUILD.md) using the v0.9.0 source. For a simple bar, run `python -B tools/canvas_abc/station.py --phone-port 14828` on your computer. Set up private forwarding as described in [DUAL.md](DUAL.md). Only scanning requests camera access. You can also open a QR image or enter the one-time code.
 
 For a registered multi-face STEP benchmark use these commands instead, from the source root in PowerShell. Choose a new output directory for each benchmark.
 

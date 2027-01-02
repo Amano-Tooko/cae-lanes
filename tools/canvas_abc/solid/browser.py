@@ -82,7 +82,11 @@ def verify(browser, width, height, step, srv=None):
         return json.loads(path.read_bytes())
 
     def solution():
-        expect(elem('sv-results')).to_be_visible(timeout=40000)
+        try:
+            expect(elem('sv-results')).to_be_visible(timeout=40000)
+        except AssertionError:
+            print('SOLID_WAIT',elem('sv-status').inner_text(),[c.get('action') for c in calls],errors,flush=True)
+            raise
         expect(elem('sv-summary')).to_contain_text('平衡与能量检查通过')
 
     def open_first():
@@ -122,7 +126,7 @@ def verify(browser, width, height, step, srv=None):
         assert all(abs(v[0]-10) < 1.e-4 and math.hypot(*v[1:]) < 1.e-4 for v in r['S'])
     if srv:
         assert len([p for p in calls if p['action'] == 'start']) == 1
-        assert len(list((srv.root/'solid').iterdir())) == 1
+        assert {p.name for p in (srv.root/'solid').iterdir()}=={calls[0]['id'],'project-'+calls[0]['project']+'.json'}
     for i in [0, 1, 2]:
         elem('sv-levels').locator('button').nth(i).tap()
         expect(elem('sv-summary')).to_contain_text(str(len(data['levels'][i]['T']))+' 四面体')
@@ -214,6 +218,16 @@ def verify(browser, width, height, step, srv=None):
         recheck(data)
         assert pc['params']==data['params']
         assert len([p for p in calls if p['action']=='start'])==2
+        refs={p['id']:p for p in calls if p['action']=='start'}
+        assert {p['action'] for p in calls}=={'start','poll','field'}
+        for p in calls:
+            submitted=refs[p['id']]
+            assert all(submitted[k]==p[k] for k in ['project','revision','digest'])
+            assert 'params' not in p and ('source' in p)==(p['action']=='start')
+        latest=refs[calls[-1]['id']]
+        old=dict(id=latest['id'],project=latest['project'],action=calls[-1]['action'],index=calls[-1]['index'],params=json.loads(latest['source']))
+        print('GEOMETRY_ONCE',len(json.dumps(old,separators=(',',':')).encode()),
+              len(json.dumps(calls[-1],separators=(',',':')).encode()),'B',flush=True)
         for i,r in enumerate(pc['levels']):
             original=srv.root/'solid'/calls[-1]['id']/str(i)/'field.json'
             assert json.loads(original.read_bytes())==r

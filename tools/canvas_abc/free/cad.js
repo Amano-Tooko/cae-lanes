@@ -12,6 +12,7 @@ const msg=(s,err=false)=>{$('msg').textContent=s;$('msg').classList.toggle('erro
 const fail=t=>{throw Error(t)}
 const cue=(name,fn)=>$(name).onclick=fn
 const empty=()=>({id:crypto.getRandomValues(new Uint32Array(4)).join('-'),name:'三维零件',ops:[],input:null})
+// catalogue:start
 function db(){
   return new Promise((resolve,reject)=>{
     const q=indexedDB.open('cae-solids-v1',1)
@@ -60,12 +61,14 @@ async function catalogue(){
     const card=document.createElement('article'),label=document.createElement('b'),info=document.createElement('small'),open=document.createElement('button')
     label.textContent=d.name;info.textContent=d.info+(d.study?.pending?' · 待取回':d.study?.fields?' · 有三维结果':'');open.textContent='打开'
     label.append(info);card.append(label,open);list.append(card)
-    open.onclick=()=>{
-      seenDates.set(d.id,d.date)
-      if(d.coupled)return coupling.open(d)
-      start();commit(d,'restore')
-    }
+    open.onclick=()=>restoreSolid(d)
   }
+}
+// catalogue:end
+function restoreSolid(d){
+  seenDates.set(d.id,d.date)
+  if(d.coupled)return coupling.open(d)
+  start();commit(d,'restore')
 }
 async function unpack(name,binary=false){
   if(cache[name])return cache[name]
@@ -102,7 +105,7 @@ function cameraView(side='iso'){
   if(!renderer||!geom)return
   const w=canvas.clientWidth,h=canvas.clientHeight
   if(!w||!h)return
-  const span=Math.hypot(...geom.mm)
+  const span=Math.hypot(...(geom.studyBox?.mm||geom.mm))
   const size=span*1.26*Math.max(1,h/w)/2
   renderer.setSize(w,h,false)
   camera.left=-size*w/h;camera.right=-camera.left;camera.top=size;camera.bottom=-size
@@ -394,10 +397,12 @@ $('file').onchange=async()=>{
   }catch{msg('本机文件读取失败。',true)}
 }
 cue('about',async()=>{$('license').textContent=await unpack('licenses')})
+// launcher:start
 const area=document.createElement('div')
 area.innerHTML='<div id="cadStart"><button id="cadCreate">＋ 三维建模</button><button id="cadImport">导入 STL</button></div><button id="sv-example">三维轴拉校验 · 试算三档网格</button><details class="projectFolder" id="cadFolder" hidden><summary id="cadCount">三维几何</summary><div id="cadList"></div></details>'
 if(hasStep)area.querySelector('#cadImport').textContent='导入 STEP / STL'
 document.getElementById('plateFolder').before(area)
+// launcher:end
 document.getElementById('cadCreate').onclick=()=>start()
 document.getElementById('cadImport').onclick=()=>{start();$('file').click()}
 /*embed-study*/

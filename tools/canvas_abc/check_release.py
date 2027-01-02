@@ -9,7 +9,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 URL = "https://amano-tooko.github.io/cae-lanes/pocket/"
-APK_URL = "https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.1/CAE-Pocket-beta.apk"
+APK_URL = "https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.9.0/CAE-Pocket-beta.apk"
 PARTS = {"core", "three", "orbit", "man", "manBin", "local3", "band3", "worker", "licenses"}
 ASSETS = {"LICENSE", "OrbitControls.js", "a.html", "b.html", "index.html", "solid.js",
           "three.core.min.js", "three.module.min.js"}

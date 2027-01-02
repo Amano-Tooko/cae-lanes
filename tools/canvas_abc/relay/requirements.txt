@@ -1,0 +1,3 @@
+# The blind relay has no solver, Quest or project dependencies.
+cryptography==51.0.1
+websockets==16.0

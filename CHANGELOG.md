@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 · CAE Pocket workstation and mobile mechanics
+
+- Update Android Beta in place and pair on a trusted LAN. Download the matching Windows kit and try the public frame example.
+- Add bounded 3D static, contact, TET10 and modal studies, the mobile workspace and on-demand web assets.
+- Review the [release scope](docs/pocket/RELEASE.md) and [workstation setup](docs/pocket/WORKSTATION.md). Existing CLI, MCP and viewer entry points remain available.
+
 ## 0.8.1 · CAE Pocket in English and Chinese
 
 - Start from a blank sketch, open an editable plate or get the Android Beta. Reopen saved projects separately. Switch languages without changing model inputs or results.

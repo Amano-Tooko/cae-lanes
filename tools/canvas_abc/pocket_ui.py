@@ -21,5 +21,8 @@ def attach_ui(html):
     ui = inline('pocket_lang.js', translations())
     css = (HERE / 'pocket_lang.css').read_text('utf8')
     assert html.count('</head>') == html.count('</body>') == 1
+    ui += '\n' + (HERE / 'workbench.js').read_text('utf8')
+    css += '\n' + (HERE / 'workbench.css').read_text('utf8')
+    css += '\n' + (HERE / 'canvas.css').read_text('utf8')
     return html.replace('</head>', f'<style>{css}</style><script>{guard}</script></head>').replace(
         '</body>', f'<script>{ui}</script></body>')

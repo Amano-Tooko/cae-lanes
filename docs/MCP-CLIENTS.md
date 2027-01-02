@@ -70,5 +70,5 @@ cae-lanes-cases    # 内置案例空间：哪些案例现在就能跑
 
 客户端的工具列表里应该能看到 `cae_cases`、`mesh_refine`、`cad_build`、`comsol_solve_cmd` 等 29 个工具（PyPI 0.7.0）。
 
-从 GitHub v0.8.1 源码根目录运行 `python -m pip install .` 并重新连接客户端，可使用 33 个工具。新增 `nastran_bdf_inspect`、`nastran_bdf_create`、`nastran_bdf_convert` 和 `nastran_model`。最后一项默认只生成模型，显式传入 `execute=true` 会启动本机 MSC Nastran 并占用许可证。
+从 GitHub v0.9.0 源码根目录运行 `python -m pip install .` 并重新连接客户端，可使用 33 个工具。新增 `nastran_bdf_inspect`、`nastran_bdf_create`、`nastran_bdf_convert` 和 `nastran_model`。最后一项默认只生成模型，显式传入 `execute=true` 会启动本机 MSC Nastran 并占用许可证。
 先从 `cae_cases` 问起："现在本机能跑哪些案例？"

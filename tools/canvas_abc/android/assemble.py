@@ -36,8 +36,24 @@ def scanner(fetch=False):
     return OUT/files[0][0]
 
 
+def websocket(fetch=False):
+    from urllib.request import urlopen
+    target=OUT/'nv-websocket-client-2.14.jar'
+    expected='eed0fb6f5ef5db17d087039f1e829cfe827363b2863265258a96f0ed323313b7'
+    if fetch and not target.exists():
+        body=urlopen('https://repo.maven.apache.org/maven2/com/neovisionaries/'
+                     'nv-websocket-client/2.14/'+target.name,timeout=30).read()
+        if hashlib.sha256(body).hexdigest()!=expected:
+            raise ValueError('WebSocket dependency hash mismatch')
+        target.write_bytes(body)
+    if not target.is_file() or hashlib.sha256(target.read_bytes()).hexdigest()!=expected:
+        raise ValueError('Prepare verified dependencies with --fetch-scanner')
+    return target
+
+
 def package(*, test_only=False):
     qr=scanner()
+    ws=websocket()
     key=Path(os.environ['CAE_POCKET_KEYSTORE']).resolve(strict=True)
     if not key.is_file() or not os.environ.get('CAE_POCKET_STOREPASS'):
         raise ValueError('Set CAE_POCKET_KEYSTORE and CAE_POCKET_STOREPASS')
@@ -70,12 +86,13 @@ def package(*, test_only=False):
             shutil.copyfile(OUT/'three'/name,assets/name)
         with (assets/'LICENSE').open('ab') as f:
             f.write(b'\nZXing core 3.5.3 - Copyright ZXing authors\n'+(OUT/'zxing-LICENSE').read_bytes())
+            f.write(b'\nnv-websocket-client 2.14 - Copyright Neo Visionaries Inc. - Apache 2.0 (license above)\n')
         shutil.copyfile(SOURCE/'solid.js',assets/'solid.js')
         html=(OUT/'fem'/'开孔板求解.html').read_text('utf8')
         html=html.replace("script-src 'unsafe-inline'","script-src 'self' 'unsafe-inline'").replace(
             "default-src 'none';","default-src 'none'; frame-src 'self';",1)
         html=html.replace('</style>',(HERE/'phone.css').read_text('utf8')+'</style>',1)
-        html=html.replace('\nboot()</script>', '\n'+(HERE/'phone.js').read_text('utf8')+'\nphoneBoot()\n</script>')
+        html=html.replace('\nboot()</script>', '\n'+(HERE/'phone.js').read_text('utf8')+'\n'+(HERE/'review.js').read_text('utf8')+'\n'+(HERE/'conditions.js').read_text('utf8')+'\n'+(HERE/'geo28.js').read_text('utf8')+'\n'+(HERE/'geometry.js').read_text('utf8')+'\n'+(HERE/'general.js').read_text('utf8')+'\n'+(HERE/'assembly.js').read_text('utf8')+'\n'+(HERE/'licensed.js').read_text('utf8')+'\n'+(HERE/'tasks.js').read_text('utf8')+'\n'+(HERE/'ice.js').read_text('utf8')+'\nphoneBoot()\n</script>')
         assert 'phoneBoot()' in html and 'Device.pair' in html
         (assets/'index.html').write_bytes(attach_ui(include_cad(html)).encode())
         res=folder/'res'
@@ -90,8 +107,8 @@ def package(*, test_only=False):
             manifest=manifest.replace('android:name=".', 'android:name="org.caelanes.pocket.beta.')
         (folder/'AndroidManifest.xml').write_text(manifest,encoding='utf8')
         run('aapt2','link','-I',jar,'--manifest',folder/'AndroidManifest.xml','-A',assets,'-o',raw,folder/'res.zip')
-        cmd(java/'javac','--release','8','-encoding','UTF-8','-classpath',str(jar)+os.pathsep+str(qr),'-d',folder,HERE/'Studio.java',HERE/'Scan.java')
-        run('d8','--min-api','26','--lib',jar,'--output',folder,qr,*sorted(folder.rglob('*.class')))
+        cmd(java/'javac','--release','8','-encoding','UTF-8','-classpath',os.pathsep.join(map(str,[jar,qr,ws])),'-d',folder,HERE/'Studio.java',HERE/'Scan.java',HERE/'PocketRemote.java')
+        run('d8','--min-api','26','--lib',jar,'--output',folder,qr,ws,*sorted(folder.rglob('*.class')))
         with ZipFile(raw,'a',ZIP_DEFLATED) as z:
             z.write(folder/'classes.dex','classes.dex')
         run('zipalign','-f','4',raw,folder/'aligned.apk')
@@ -109,5 +126,6 @@ def package(*, test_only=False):
 if __name__=='__main__':
     if sys.argv[1:]==['--fetch-scanner']:
         scanner(True)
+        websocket(True)
     else:
         package()

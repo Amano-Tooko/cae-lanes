@@ -1,4 +1,5 @@
 """Independent analytical patch, bad inputs, raw-output and receipt gates. No solver required."""
+from hashlib import sha256
 import json
 from pathlib import Path
 import sys
@@ -31,6 +32,17 @@ class SolidChecks(unittest.TestCase):
                     dict(command='ignored'),dict(load=True),dict(t=[99,2,1]),dict(refine=1),dict(dense='yes')]:
             with self.subTest(key=list(bad)),self.assertRaises(ValueError):
                 v.patches(dict(p,**bad))
+
+    def test_mesh_only_contract(self):
+        body = {k: block()[k] for k in ('v', 't', 'volume')}
+        req = dict(type='mesh-study-1', parts=[body])
+        v.mesh_study(req)
+        v.mesh_study(dict(req, parts=[body, body]))
+        for forbidden in (dict(req, command='no'), dict(req, parts=[]), dict(req, parts=[body]*3),
+                          dict(req, parts=[dict(body, path='no')]), dict(req, parts=[block()]),
+                          dict(req, parts=[dict(body, volume=-1)])):
+            with self.assertRaises(ValueError):
+                v.mesh_study(forbidden)
 
     def test_inverted_and_volume(self):
         X=np.vstack([np.zeros(3),np.eye(3)])
@@ -70,6 +82,44 @@ class SolidChecks(unittest.TestCase):
                 f.write_text(s,'ascii')
                 with self.assertRaises(ValueError):
                     v.read(f,1,1,[0])
+
+    def test_compact_binding_and_recovery(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp, patch.object(bridge.threading,'Thread') as thread:
+            srv=SimpleNamespace(root=Path(tmp),volume_lock=threading.Lock(),lock=threading.Lock(),
+                                checks=SimpleNamespace(work=Path('instanceA')))
+            src=json.dumps(block())
+            meta=dict(id=uuid.uuid4().hex,project=uuid.uuid4().hex,revision=1,
+                      index=0,digest=sha256(src.encode()).hexdigest())
+            def call(**kwargs):
+                return bridge.process(srv,dict(meta,action='poll') | kwargs)['status']
+            self.assertEqual(call(),'missing')
+            for bad in [dict(action='read'),dict(revision=True),dict(revision=0),dict(index=3),
+                        dict(source=src),dict(action='start',source=src+' '),dict(params=block())]:
+                with self.assertRaises(ValueError):
+                    call(**bad)
+            self.assertEqual(call(action='start',source=src),'running')
+            self.assertEqual(call(action='start',source=src),'running')
+            self.assertEqual(call(),'running')
+            self.assertEqual(thread.call_count,1)
+            for bad in [dict(revision=2),dict(digest='d'*64),
+                        dict(action='start',source=src,id=uuid.uuid4().hex)]:
+                with self.assertRaises(ValueError):
+                    call(**bad)
+            srv.checks.work=Path('instanceB')
+            self.assertEqual(call(),'failed')
+            srv.volume_lock.release()
+            other=uuid.uuid4().hex
+            self.assertEqual(call(action='start',id=other,revision=2,source=src),'running')
+            for op in ('poll','field'):
+                with self.assertRaises(ValueError):
+                    call(action=op)
+            self.assertEqual(thread.call_count,2)
+            folder=srv.root/'solid'/other
+            ref=json.loads((folder/'ref.json').read_bytes())
+            (folder/'ref.json').write_text(json.dumps(dict(ref,source=src+' ')))
+            with self.assertRaises(ValueError):
+                call(id=other,revision=2)
 
     def test_job_identity_and_integrity(self):
         with tempfile.TemporaryDirectory() as tmp:

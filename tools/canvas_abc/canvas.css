@@ -1,0 +1,223 @@
+/* Engineering views. Keep the tools outside both canvases and the hit-testing area. */
+#free2 .fx-title,.sl-head,.pk-views,.sl-camera{flex-shrink:0}
+#free2 .fx-title .fx-actions{display:flex;min-width:0;flex:1;max-width:305px;border:0;padding:0}
+#free2 .fx-title #fx-projects{min-width:0;width:0;flex:auto;min-height:38px;padding:4px 7px;text-overflow:ellipsis}
+#free2 .fx-title b{margin-right:10px}
+#free2 .fx-title #fx-rev{flex:none;font-size:12px;font-variant-numeric:tabular-nums}
+#free2 .fx-title .fx-nav{margin:0 auto;border:0;padding:3px;border-radius:13px;background:var(--pk-panel);gap:3px}
+html #free2 .fx-title .fx-nav button{white-space:nowrap;min-width:96px;flex:auto;padding:0 12px;font-size:13px}
+html #free2 .fx-title .fx-nav button[aria-pressed=true]{background:var(--pk-card);box-shadow:var(--pk-shadow);color:var(--pk-accent)}
+#free2 .fx-title .fx-nav button .pk-icon{width:18px}
+#free2 .fx-space{grid-template-columns:minmax(0,1fr) clamp(336px,28vw,406px)}
+#free2 .fx-inspector{padding:16px 18px;scroll-padding-bottom:24px}
+#free2 .fx-inspector button .pk-icon,#solidLab :is(#sl-apply,#sv-export) .pk-icon{width:17px;height:17px;margin-right:5px}
+#free2 .fx-inspector .pk-match{border:1px solid var(--pk-accent);box-shadow:inset 3px 0 var(--pk-accent)}
+#free2 .pk-related{display:flex;flex-wrap:wrap;gap:5px}
+#free2 .pk-related button{font-size:13px;background:var(--pk-tint);color:var(--pk-accent);border:0;min-height:40px;margin-top:5px}
+#free2 .pk-field{flex:1;min-height:0;display:flex}
+#free2 .fx-stage{min-width:0;overflow:hidden}
+#free2 .pk-field #fx-tools{
+  align-self:center;display:grid;grid-template-columns:1fr;align-content:start;flex:none;gap:2px;
+  background:var(--pk-card);box-shadow:var(--pk-shadow);border:1px solid var(--pk-sep);
+  padding:4px;width:71px;margin:0 0 0 10px;max-height:calc(100% - 16px);overflow:auto;scrollbar-width:thin
+}
+#free2 .pk-field #fx-tools button{flex-direction:column;padding:4px 1px;min-height:56px;font-size:12px;gap:3px;line-height:1.3}
+html #free2 .pk-field #fx-tools button[aria-pressed=true]{color:var(--pk-accent);background:var(--pk-tint)}
+#free2:not([data-step=sketch]) .pk-field #fx-tools,#free2:not(:is([data-step=bound],[data-step=sketch])) #fx-ids{display:none}
+#free2 #fx-board.pk-pan{cursor:grab}
+#free2 #fx-board.pk-pan:active{cursor:grabbing}
+#free2:has(#fx-pan[aria-pressed=true]) #fx-tools button{color:var(--pk-soft);background:transparent}
+#free2 .pk-views,html #solidLab .sl-camera{
+  position:static;transform:none;display:flex;align-items:center;justify-content:center;
+  gap:4px;background:var(--pk-card);width:100%;padding:3px 10px;border-top:1px solid var(--pk-sep)
+}
+html #free2 .pk-views button,html #solidLab .sl-camera button,html .pk-drawer .pk-close,html body main>header .pk-link{
+  background:transparent;color:var(--pk-ink);border:none;display:inline-flex;justify-content:center;align-items:center;
+  gap:6px;min-width:42px;min-height:40px;padding:4px;border-radius:11px;white-space:nowrap;font-size:13px
+}
+html #solidLab .sl-camera button{padding-inline:12px}
+html #solidLab .sl-camera button.pk-link{margin-left:auto}
+html #free2 .pk-views button[aria-pressed=true],html #solidLab .sl-camera button[aria-pressed=true],
+html #solidLab .sl-camera button:hover,html #free2 .pk-views button:hover{
+  background:var(--pk-tint);color:var(--pk-accent)
+}
+#free2 .pk-ruler{
+  display:grid;justify-items:center;gap:3px;min-width:67px;margin-right:auto;
+  font:600 11px/1.25 system-ui;color:var(--pk-soft);font-variant-numeric:tabular-nums
+}
+#free2 .pk-ruler i{border:solid currentColor;border-width:0 1.5px 1.5px;height:5px}
+#free2 .pk-coord{color:var(--pk-soft);font:12px ui-monospace,monospace;white-space:nowrap}
+#free2 #fx-tips{padding:6px 12px;flex-shrink:0;line-height:1.45;max-height:62px}
+#free2 .pk-gate,#solidLab .pk-gate{display:none}
+#free2 .fx-visual:has(#fx-tips:not(.bad)) .pk-gate:not([hidden]),#solidLab:is(.pk-focus,[data-dock=mini]) .pk-gate:not([hidden]){
+  display:block;background:var(--pk-amber);color:var(--pk-warn);font-size:12px;line-height:1.4;padding:6px 12px;
+  max-height:60px;overflow:auto;flex-shrink:0
+}
+#free2 #fx-info{max-width:calc(100% - 24px);line-height:1.4;overflow-wrap:anywhere}
+#free2 #fx-legend{max-width:98%;font-variant-numeric:tabular-nums;font-size:12px}
+#free2 #fx-legend i{min-width:38px;flex-shrink:1}
+
+/* The same dock for modeling, face selection, and a solved 3D field. */
+html #solidLab{background:var(--pk-stage);color:var(--pk-ink);overflow:hidden}
+html #solidLab .sl-head{background:var(--pk-card);color:var(--pk-ink);border-bottom:1px solid var(--pk-sep);gap:5px}
+html #solidLab .sl-head button{color:inherit;border:0;border-radius:12px;min-width:40px;min-height:40px;padding:0;background:transparent}
+html #solidLab .sl-head #sl-back{background:var(--pk-panel);border-radius:50%}
+#solidLab .sl-main{grid-template-columns:minmax(0,1fr) clamp(356px,30vw,434px)}
+.pk-orbit{display:flex;flex-direction:column;min-height:0;min-width:0}
+#solidLab .sl-frame{flex:1;background:radial-gradient(ellipse at 50% 40%,var(--pk-card),var(--pk-panel))}
+#solidLab #sl-note{background:var(--pk-card);box-shadow:var(--pk-shadow);border-radius:9px;padding:5px 9px;color:var(--pk-soft);font-size:12px;max-width:94%}
+#solidLab #sl-axes{bottom:4px}
+#solidLab .sl-panel{border-left:1px solid var(--pk-sep);background:var(--pk-card);padding:12px 16px;scrollbar-width:thin}
+#solidLab .sl-panel :is(input,button,select),#solidLab .sl-foot button{border-radius:11px;min-height:42px;border-color:var(--pk-sep)}
+#solidLab .sl-panel input:not([type=range]):not([type=checkbox]){background:var(--pk-panel);color:var(--pk-ink);padding-inline:9px}
+#solidLab .sl-panel input[type=checkbox]{min-height:17px}
+#solidLab :is(#sl-msg,#sv-status,#sv-query,#sv-summary){border-radius:11px;font-size:13px;line-height:1.5}
+#solidLab .sl-foot{border-color:var(--pk-sep);gap:8px}
+#solidLab .sl-foot button:not(.primary){background:var(--pk-panel);color:var(--pk-ink);border:0}
+#solidLab .primary{background:var(--pk-primary);color:white;border:0;font-weight:600}
+#solidLab .pk-solid-grip{display:none}
+@media(max-width:1059px){
+  #free2 .fx-title .fx-actions{max-width:none}
+  #free2 .fx-title b{display:none}
+  #free2 .fx-title .fx-actions #fx-projects{font-size:13px}
+}
+@media(max-width:1059px),(max-height:555px){
+  html #solidLab .sl-camera,html:lang(en) #solidLab .sl-camera{width:100%;gap:3px;padding-inline:5px}
+  html #solidLab .sl-camera button{padding-inline:6px;min-width:38px;gap:3px;font-size:12px}
+  html #solidLab .sl-camera :is(#sl-fit,#sl-front,#sl-top,#sl-lines) svg{display:none}
+  #free2 .pk-coord{display:none}
+}
+@media(orientation:landscape) and (max-height:545px){
+  #free2 .fx-space,#solidLab .sl-main{grid-template-columns:minmax(0,1.25fr) minmax(280px,1fr)}
+  #free2 .fx-inspector,#solidLab .sl-panel{padding:9px}
+  #free2 .fx-title,#solidLab .sl-head{padding-block:3px}
+  #free2 .pk-field #fx-tools{margin-left:3px;width:54px;padding:1px}
+  #free2 .pk-field #fx-tools button{min-height:40px;font-size:10px;gap:1px;flex-direction:column}
+  #free2 .pk-field #fx-tools button svg{width:16px;height:16px}
+  #free2 .pk-views,#solidLab .sl-camera{padding:0 3px;gap:2px}
+  html #free2 .pk-views button,html #solidLab .sl-camera button{min-width:35px;min-height:35px;padding:0}
+  #free2 .fx-nav button{min-height:37px}
+  #free2 #fx-tips{max-height:42px;font-size:11px}
+}
+@media(max-width:760px) and (orientation:portrait){
+  #free2 .fx-space,#solidLab .sl-main{--split:57%;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--split) 38px minmax(0,1fr)}
+  #free2[data-dock=normal][data-step=sketch] .fx-space{--split:61%}
+  #free2[data-dock=normal][data-step=bound] .fx-space{--split:53%}
+  #solidLab .sl-main{--split:48%}
+  #solidLab[data-dock=large] .sl-main{--split:32%}
+  #solidLab[data-dock=mini] .sl-main{--split:calc(100% - 38px)}
+  #solidLab[data-dock=mini] .sl-panel{visibility:hidden;min-height:0;padding:0}
+  #solidLab .pk-solid-grip{
+    background:var(--pk-card);color:var(--pk-soft);display:flex;align-items:center;justify-content:space-between;border:0;padding:0 16px;
+    border-radius:18px 18px 0 0;position:relative;touch-action:none;user-select:none;min-height:38px;
+    box-shadow:0 -4px 12px #12344109;font-size:12px
+  }
+  #solidLab .pk-solid-grip i{width:38px;height:4px;border-radius:4px;background:#91aab47a;position:absolute;left:calc(50% - 19px);top:8px}
+  #solidLab[data-dock=mini] .pk-solid-grip svg{transform:rotate(180deg)}
+  #solidLab .sl-panel,#free2 .fx-inspector{padding:0 12px 28px;border-left:0}
+  #solidLab .sl-panel{padding-bottom:12px}
+  html #free2 .fx-title,html:lang(en) #free2 .fx-title{gap:1px;padding:5px 6px}
+  #free2 .fx-title .fx-actions{gap:1px}
+  #free2 .fx-title #fx-rev{display:none}
+  html #free2 .fx-title #fx-projects{padding-inline:3px;font-size:12px}
+  html #free2 .fx-title #fx-new{padding:0;min-width:35px}
+  html #free2 .fx-title #fx-rev.pk-unsaved{display:block;color:var(--pk-warn);position:absolute;right:8px;top:55px;z-index:3;background:var(--pk-amber);border-radius:6px;padding:3px 6px}
+  #free2 .fx-title #fx-exit{margin-right:2px}
+  #free2 .pk-field{flex-direction:column}
+  #free2 .pk-field #fx-tools{grid-template-columns:repeat(6,minmax(0,1fr));width:100%;border:0;
+    border-radius:0;border-bottom:1px solid var(--pk-sep);margin:0;padding:4px 6px;max-height:none;box-shadow:none}
+  #free2 .pk-field #fx-tools button{min-height:48px;padding:2px;font-size:11px}
+  #free2 .pk-views{padding:2px 6px;gap:1px}
+  html #free2 .pk-views button{min-width:39px}
+  #free2 .fx-inspector .fx-group{gap:6px}
+  #free2 .fx-inspector button .pk-icon{margin-right:3px}
+  #free2 .fx-inspector #fx-spot,#free2 .fx-inspector #fx-generate{padding-inline:1px}
+  #free2 .fx-inspector #fx-output .fx-group button{padding-inline:3px;font-size:12px}
+}
+@media(max-width:359px){
+  html #free2 .pk-views button{min-width:33px}
+  #free2 .pk-ruler{min-width:54px}
+  #free2 .fx-title button,html #free2 .fx-title #fx-new{min-width:32px;padding:0}
+}
+html #free2.pk-focus .fx-space,html #solidLab.pk-focus .sl-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+html #free2.pk-focus :is(.fx-inspector,.pk-grip),html #solidLab.pk-focus :is(.sl-panel,.pk-solid-grip){display:none}
+html #free2.pk-focus .fx-wrap>.fx-nav,html #solidLab.pk-focus .sl-foot{display:none}
+
+/* Left-hand connection panel, above the current editor and below the keyboard. */
+#pk-drawer{
+  box-sizing:border-box;position:fixed;inset:0 auto 0 0;margin:0;padding:0 16px max(24px,env(safe-area-inset-bottom));
+  width:min(390px,91vw);max-width:none;height:100dvh;max-height:none;overflow:auto;overscroll-behavior:contain;
+  border:0;border-radius:0 22px 22px 0;background:var(--pk-bg);color:var(--pk-ink);touch-action:pan-y;
+  box-shadow:20px 0 70px #00182724;font-size:14px;line-height:1.55;scroll-padding:65px 0 110px
+}
+#pk-drawer::backdrop{background:#071c3075}
+#pk-drawer .pk-close{
+  position:sticky;top:12px;z-index:1;float:right;color:var(--pk-ink);background:var(--pk-card);
+  box-shadow:var(--pk-shadow);border-radius:50%;margin-top:12px
+}
+#pk-drawer h2,#pk-drawer summary{
+  display:flex;align-items:center;gap:8px;font-size:18px;line-height:1.3;font-weight:650;min-height:66px;
+  border:0;list-style:none;padding:8px 6px 8px 0;margin:0;color:var(--pk-ink);cursor:pointer
+}
+#pk-drawer summary::-webkit-details-marker{display:none}
+#pk-drawer :is(summary,h2) svg{color:var(--pk-accent);width:22px}
+#pk-drawer #station{margin:0;padding:0;background:none;border:none;box-shadow:none}
+html #solidLab .sl-main .sl-camera{width:100%;max-width:100%;box-sizing:border-box}
+#pk-drawer #linkState{font:600 11px system-ui;max-width:108px;white-space:normal}
+#pk-drawer :is(#localInfo,.pk-intro){clear:both;font-size:13px;line-height:1.7;margin:0 0 14px;color:var(--pk-soft)}
+#pk-drawer #station .run{display:flex;gap:8px;margin:8px 0;position:static;flex-wrap:wrap}
+#pk-drawer #station .run button{
+  flex:1;min-height:47px;border:1px solid var(--pk-sep);color:var(--pk-ink);background:var(--pk-card);
+  border-radius:14px;padding:8px;font-size:13px;font-weight:600;line-height:1.4;white-space:normal;min-width:0
+}
+#pk-drawer #station .run :is(#scanPC,#imagePC){display:flex;align-items:center;flex-direction:column;gap:8px;padding:16px 4px}
+#pk-drawer :is(#scanPC,#imagePC) svg{width:34px;height:34px;color:var(--pk-accent)}
+#pk-drawer #station .run #connect{flex:1 0 100%;background:var(--pk-primary);color:white;font-size:15px}
+#pk-drawer #station .run #disconnect{color:var(--pk-warn)}
+#pk-drawer #station #morePC{width:100%;margin:4px 0;color:var(--pk-accent);background:transparent;border:1px dashed var(--pk-sep);border-radius:12px;min-height:44px}
+#pk-drawer :is(.pk-codes,#candidatePC,#knownPC,#pathPC,#morePC,#pairPC)[hidden]{display:none}
+#pk-drawer #pathPC{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:13px;margin:6px 0}
+#pk-drawer #pathPC label{display:flex;align-items:center;gap:8px;min-height:38px}
+#pk-drawer #pathPC input{width:18px;min-height:18px;height:18px;padding:0;accent-color:var(--pk-accent)}
+#pk-drawer #knownPC{background:transparent;color:var(--pk-ink);margin:0 0 8px}
+#pk-drawer #knownPC>b{font-size:13px;font-weight:600}
+#pk-drawer #remembered button{display:block;width:100%;text-align:left;padding:10px 12px;min-height:46px;margin-top:6px;border-radius:12px;background:var(--pk-card);color:var(--pk-accent);overflow-wrap:anywhere}
+#pk-drawer #candidatePC{background:var(--pk-tint);border-radius:14px;padding:12px;color:var(--pk-accent);overflow-wrap:anywhere}
+#pk-drawer #candidatePC p{margin:4px 0}
+#pk-drawer #station #pathStatus{color:var(--pk-accent)}
+#pk-drawer .pk-codes{display:grid;grid-template-columns:32% 1fr;gap:10px;margin:22px 0 12px}
+#pk-drawer .pk-codes label{color:var(--pk-soft);font-size:13px;font-weight:550;min-width:0;display:flex;flex-direction:column;justify-content:flex-end}
+#pk-drawer .pk-codes :is(#code,#pairPort){
+  width:100%;min-width:0;font:500 16px/1.3 ui-monospace,monospace;border:1px solid var(--pk-sep);
+  border-radius:12px;min-height:46px;background:var(--pk-card);color:var(--pk-ink);padding:8px;margin:6px 0 0
+}
+#pk-drawer .pk-codes input:focus{outline:2px solid var(--pk-accent)}
+#pk-drawer :is(#connected,#capabilities),#pk-drawer ol{
+  color:var(--pk-ink);background:var(--pk-card);border-radius:14px;padding:14px;margin:12px 0;
+  overflow-wrap:anywhere;line-height:1.65;font-size:13px
+}
+#pk-drawer ol{padding-left:32px}
+#pk-drawer h3{font-size:15px;margin:8px 0 4px}
+#pk-drawer code{white-space:normal;color:var(--pk-accent)}
+#pk-drawer #station :is(small,p){color:var(--pk-soft);font-size:13px}
+#pk-drawer #station #connected{color:var(--pk-ink);border-left:3px solid var(--pk-accent)}
+#pk-drawer #capabilities:empty,#pk-drawer.pk-in-study #remoteBar{display:none}
+html body main>header .pk-link{flex:none;min-width:38px;color:inherit;margin:0}
+html body[data-tab=projects] main>header .pk-link{background:var(--pk-card);color:var(--pk-ink);border-radius:50%}
+.pk-link{position:relative}
+.pk-link.pk-bound:after{content:"";position:absolute;right:5px;top:6px;width:8px;height:8px;border-radius:50%;background:#16ae8a;border:1px solid var(--pk-card)}
+#projects,.fx-title,.sl-head,main>header{touch-action:pan-y pinch-zoom}
+body.pk-edge::after{
+  content:"";position:fixed;pointer-events:none;z-index:2;left:2px;top:calc(36% - 27px);
+  width:4px;height:54px;border-radius:6px;background:var(--pk-accent);opacity:.5
+}
+@media(prefers-reduced-motion:no-preference){
+  #pk-drawer[open]{animation:pk-in .19s ease-out}
+  @keyframes pk-in{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+}
+@media(max-width:380px){
+  #pk-drawer #station summary{font-size:16px;gap:4px}
+  #pk-drawer #station summary svg{display:none}
+  #pk-drawer #linkState{font-size:10px;padding:4px 5px}
+  body[data-tab=projects] #workspace svg{display:none}
+}

@@ -181,7 +181,7 @@ class Handler(BaseHTTPRequestHandler):
             html=OUT/'cad04'/'CAE工程台.html'
             if not html.is_file():return self.response(404)
             text=html.read_text('utf8').replace("default-src 'none';","default-src 'none'; connect-src 'self';",1)
-            return self.response(200,text.replace('/*solid-host*/', "window.volumeSession="+json.dumps(self.server.token)+";",1).encode())
+            return self.response(200,text.replace('/*solid-host*/', "window.pocketCompact=true;window.volumeSession="+json.dumps(self.server.token)+";",1).encode())
         if self.path == '/solid-fixture':
             if not self.authorized():return self.response(403)
             if not self.server.fixture:return self.response(404)
@@ -312,6 +312,8 @@ def main(argv=None):
     cli.add_argument('--solids',action='store_true',help='Enable authenticated Gmsh/CCX volume jobs and /solid')
     cli.add_argument('--fixture',type=Path,help='Explicit local registration for coupled solids, requires --solids')
     cli.add_argument('--slot',type=key)
+    cli.add_argument('--pocket-quest-home', type=Path, help='Opt in to the paired Pocket v1 adapter')
+    cli.add_argument('--pocket-quest-port', type=int, help='Local dedicated Quest service port')
     cli.add_argument('--quest-port',type=int)
     cli.add_argument('--quest-workspace',type=Path)
     cli.add_argument('--open',action='store_true',help='Open this local workstation in a browser')
@@ -320,6 +322,13 @@ def main(argv=None):
     args = cli.parse_args(argv)
     if not 0 <= args.phone_port <= 65535 or (args.phone_port and args.phone_port < 1024):
         cli.error('Use port 0 or a non-privileged port')
+    pocket = None
+    if args.pocket_quest_home is not None or args.pocket_quest_port is not None:
+        if not (args.phone and args.pocket_quest_home and args.pocket_quest_home.is_dir()
+                and args.pocket_quest_port and 0 < args.pocket_quest_port <= 65535
+                and args.quest_port is None and not args.slot):
+            cli.error('Use --phone and both --pocket-quest-* options without legacy dispatch')
+        pocket = (args.pocket_quest_home.resolve(), args.pocket_quest_port)
     root = INBOX/args.session
     if not 1 <= args.minutes <= 1440:
         cli.error('Pick a duration between 1 and 1440 minutes')
@@ -350,11 +359,13 @@ def main(argv=None):
                 app.fixture=prepare(args.fixture)
             from station import gateway
             publish(root/'port',str(app.server_port).encode())
-            with gateway(app,args.emulator_test,args.phone_port) if args.phone else nullcontext():
+            with gateway(app,args.emulator_test,args.phone_port,pocket=pocket) if args.phone else nullcontext():
                 url = 'http://'+app.host+('/pair' if args.phone else '/solid' if args.solids else '/')
                 print(url, flush=True)
                 if args.phone:
                     print('Station session', args.session, 'phone port', app.link.port, flush=True)
+                    if pocket:
+                        print('Pocket Quest adapter:', 'loaded' if app.link.bridge else 'unavailable, direct mode only', flush=True)
                 if args.open and not args.no_open:
                     import webbrowser
                     webbrowser.open(url)

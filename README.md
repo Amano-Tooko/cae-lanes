@@ -29,9 +29,11 @@
 
 Edit a load, generate a mesh and solve a 2D plate or a small 3D bar in your browser. The new landing page also replays a synthetic two-hole study across four meshes. It did not converge and is for diagnosis only.
 
-[**Try Pocket in your browser**](https://amano-tooko.github.io/cae-lanes/pocket/) · [Download Android Beta](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.1/CAE-Pocket-beta.apk) · [Tutorial & checks](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/pocket/README.en.md)
+[**Try Pocket in your browser**](https://amano-tooko.github.io/cae-lanes/pocket/) · [Download Android Beta](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.9.0/CAE-Pocket-beta.apk) · [Tutorial & checks](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/pocket/README.en.md)
 
-The Web and Android studios support English and Simplified Chinese. [Open the English homepage](https://caepocket.cn/?lang=en). Install **Android v0.8.1 Beta** over the official v0.8.0 APK without uninstalling it. Pair with a matching v0.8.1 workstation through a private tunnel. [Legacy v0.8.0 guide](https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/pocket/README.en.md). The browser trial runs locally. Multi-face coupling and geometric nonlinearity require registered workstation cases.
+[English homepage](https://caepocket.cn/?lang=en) · [Windows workstation](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.9.0/CAE-Pocket-workstation.zip) · [Setup and public frame example](docs/pocket/WORKSTATION.md)
+
+Try local solves in the browser. Back up projects and install Android v0.9.0 Beta over [official v0.8.1](https://github.com/Amano-Tooko/cae-lanes/releases/tag/v0.8.1) without uninstalling. Pair your computer on a trusted LAN to edit sections, mesh the frame and locate conflicts. Commercial runs need your own software, license and per-job approval on the PC.
 
 [Local and paired modes](docs/pocket/DUAL.md) · [Standalone site and compatibility checks](docs/pocket/SITE-CN.md)
 
@@ -43,7 +45,7 @@ The Web and Android studios support English and Simplified Chinese. [Open the En
 
 The first two panels show offline Android 14 emulator solves. The animation uses a transverse load on the same bar. Static displacements are magnified and mesh convergence is pending.
 
-> GitHub v0.8.1 includes a separate Android Beta. The install commands below use the existing PyPI and MCP Registry release 0.7.0.
+> GitHub v0.9.0 includes a separate Android Beta. The install commands below use the existing PyPI and MCP Registry release 0.7.0.
 
 [![cae-lanes · CalculiX · WebGL](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/docs/viewer/media/readme.gif)](https://amano-tooko.github.io/cae-lanes/?case=beam&lang=en)
 
@@ -66,7 +68,7 @@ Drag to rotate, click a face to probe it, or move the mesh slider. Guided tour w
 <a id="responses"></a>
 ## Nine local response studies
 
-[Explore the interactive study guide](https://amano-tooko.github.io/cae-lanes/?guide=responses&lang=en) · [Generate results and launch the viewer](https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.1/docs/viewer/responses.en.md)
+[Explore the interactive study guide](https://amano-tooko.github.io/cae-lanes/?guide=responses&lang=en) · [Generate results and launch the viewer](https://github.com/Amano-Tooko/cae-lanes/blob/v0.9.0/docs/viewer/responses.en.md)
 
 The beam and plate are ready to explore on Pages and in the base install. For the nine studies below, generate benchmark outputs with licensed local software. The package supplies templates and checks. Commercial results and licenses stay outside the distribution.
 
@@ -114,11 +116,11 @@ python -m cae_lanes.plate check --out demo_out/hole
 
 **4 · Connect an agent**
 
-Use <code>cae-lanes-mcp</code> as the stdio command in Codex, DSH or another MCP client. Start with <code>cae_cases</code>. The v0.8.1 source exposes 33 tools (29 in the 0.7.0 PyPI package), including command builders and independent checks. [MCP](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/MCP-CLIENTS.md)
+Use <code>cae-lanes-mcp</code> as the stdio command in Codex, DSH or another MCP client. Start with <code>cae_cases</code>. The v0.9.0 source exposes 33 tools (29 in the 0.7.0 PyPI package), including command builders and independent checks. [MCP](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/MCP-CLIENTS.md)
 
 **5 · Prepare Nastran cases**
 
-From the v0.8.1 source root, inspect the [cantilever model](examples/bdf_cases/sample.bdf), generate a SOL 400 transient case and convert it to SOL 103 normal modes. These commands use only the Python standard library and create new files without running a solver.
+From the v0.9.0 source root, inspect the [cantilever model](examples/bdf_cases/sample.bdf), generate a SOL 400 transient case and convert it to SOL 103 normal modes. These commands use only the Python standard library and create new files without running a solver.
 
 **Create a deck from scratch**　Edit the [plate model](examples/bdf_cases/plate.json) and run the command below from the repository root. Omit --options for ten SOL 103 modes. The MCP tool `nastran_bdf_create` accepts a model object, an output path and an optional options object.
 
@@ -136,7 +138,7 @@ python -m cae_lanes.nastran_cases convert case400.bdf --options examples/bdf_cas
 
 Edit the [transient settings](examples/bdf_cases/dynamic.json) or [modal settings](examples/bdf_cases/modal.json) and choose a new output filename for each run. Keep the transient deck because the modal conversion removes time-dependent loads. MCP clients can use `nastran_bdf_inspect` and `nastran_bdf_convert`.
 
-**From engineering input to results**　Install the v0.8.1 source, NumPy and h5py. Set `CAE_NASTRAN_EXE` to a licensed local MSC Nastran installation and run from the repository root.
+**From engineering input to results**　Install the v0.9.0 source, NumPy and h5py. Set `CAE_NASTRAN_EXE` to a licensed local MSC Nastran installation and run from the repository root.
 
 ~~~bash
 python -m cae_lanes.nastran_cases run examples/bdf_cases/beam.txt

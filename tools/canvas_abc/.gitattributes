@@ -1,0 +1,3 @@
+# Inputs to the Pocket workstation's registered study digests.
+/read_axial_odb.py text eol=lf
+/Axial.java text eol=lf

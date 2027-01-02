@@ -50,8 +50,9 @@ function persist(){
   book.open=root.open
   try{
     saveBook()
+    $('rev').classList.remove('pk-unsaved')
     $('rev').textContent='V'+p.rev
-  }catch(e){$('rev').textContent='未保存';tip(e.message==='protected'?'为避免覆盖已停止保存。请先导出备份。':'本机存储不足，请先导出。',true)}
+  }catch(e){$('rev').classList.add('pk-unsaved');$('rev').textContent='未保存';tip(e.message==='protected'?'为避免覆盖已停止保存。请先导出备份。':'本机存储不足，请先导出。',true)}
 }
 function cancel(){
   if(busy)busy.terminate()
@@ -59,6 +60,7 @@ function cancel(){
 }
 function invalidate(){
   cancel();halt();result=preview=probe=null
+  if($('gate'))$('gate').hidden=true
   $('patches').replaceChildren();$('output').hidden=true;$('empty').hidden=false
   set('counts','当前无网格。请选择等级生成，也可以直接做四级计算。')
 }
@@ -72,6 +74,7 @@ function alter(fn,message,keep=false,record=true){
   refresh();tip(message||'已修改。请重新划分网格并求解。');persist()
 }
 function activate(i){
+  setPan(false)
   pts.clear();gesture=null
   invalidate();book.active=i;p=book.items[i];m=p.m;page=p.page||'sketch'
   view=p.view||null;level=p.level||12;tool=m.closed?'pick':'chain'
@@ -83,7 +86,8 @@ function activate(i){
   tab(page)
   if(p.history[0]?.rev===p.rev)run(true)
 }
-function create(name='二维工程',model=F.base()){
+// Localize a fresh title once. A saved name can match an old default exactly.
+function create(name=document.documentElement.lang==='en'?'2D project':'二维工程',model=F.base()){
   const i=book.items.length
   book.items.push({name:String(i+1).padStart(2,'0')+' · '+name,m:model,rev:1,history:[]})
   activate(i)
@@ -94,8 +98,10 @@ function enter(){
   else activate(book.active)
 }
 function tab(next){
+  setPan(false)
   if(page!==next){selected=[];editIndex=-1;spot=false;draft=null;probe=null;halt()}
   page=next
+  root.dataset.step=page
   for(const b of all('[data-page]')){
     const on=b.dataset.page===page
     press(b,on);$(b.dataset.page).hidden=!on
@@ -113,6 +119,7 @@ function refresh(){
     const g=preview?.level===level?preview:current()
     if(g)set('counts',counts(g))
   }
+  if($('gate'))$('gate').hidden=true
   if(page==='result')report()
   draw()
 }
@@ -164,6 +171,7 @@ function addShape(a,b,r){
     else v.holes.push([...a,r])
     v.closed=true
   })
+  root.querySelector('.fx-inspector').scrollTop=0
   fit();inspect()
 }
 function move(k,a,r){
@@ -235,10 +243,26 @@ function shapeEvents(){
 }
 function selection(){
   press($('edges'),!vertex);press($('points'),vertex)
+  root.dataset.hasTarget=String(selected.length>0)
   set('targets',selected.length?'已选 '+selected.join('、')+' · 再点取消':vertex?'请点选顶点 V':'请点选一条或多条边、圆或孔壁')
   $('put').textContent=editIndex<0?'添加条件':'更新条件 '+(editIndex+1)
   $('range').hidden=vertex
+  relatedConditions()
   draw()
+}
+// Route a picked edge back to its existing editor, keeping the original
+// handling of groups, partial intervals and stale boundary references.
+function relatedConditions(){
+  const links=$('related')
+  if(!links)return
+  links.replaceChildren()
+  for(const [i,row] of Array.from($('bcs').children).entries()){
+    const bc=m.bc[i]
+    const hit=!!bc&&!stale(bc)&&bc.keys.some(k=>selected.includes(k))
+    row.classList.toggle('pk-match',hit)
+    if(!hit||editIndex===i)continue
+    button(links,'修改条件 #'+(i+1)+' · '+F.kinds[bc.type],()=>row.querySelector('button').click())
+  }
 }
 function bcInputs(c){
   const k=$('kind').value,unit=F.units[k]
@@ -274,6 +298,7 @@ function conditions(){
     button(line,'删除',()=>alter(v=>v.bc.splice(i,1),'已删除条件 '+(i+1)))
     a.append(line);$('bcs').append(a)
   })
+  relatedConditions()
 }
 function boundaryEvents(){
   for(const [k,v] of Object.entries(F.kinds))$('kind').add(new Option(v,k))
@@ -393,6 +418,10 @@ function report(){
   if(r){
     levels('steps',v=>{level=v;probe=null;report();draw();persist()})
     const check=result.review,delta=check.changes[F.levels.indexOf(level)]
+    if($('gate')){
+      $('gate').hidden=!(check.diagnostic||!check.checks||!check.mesh)
+      set('gate',status(check))
+    }
     const support=r.reactions.reduce((s,a,i)=>s+(Math.abs(r.X[i][0])<1e-7?a[0]:0),0)
     set('probe',probe?.info||'点图查询单元应力和最近节点位移。')
     set('report',status(check)+'\n'+counts(r)+'\n'+loadText(r.applied)+'\nΣR ('+pair(r.reaction.slice(0,2))+') N · M₀ '+num(r.reaction[2])+' N·mm'+
@@ -477,7 +506,7 @@ function domainHome(){
   if(!book.items.length){
     const empty=document.createElement('div')
     empty.className='emptyDomain'
-    empty.textContent='这里会保存你的二维工程。点右上角「＋ 新工程」开始绘制。'
+    empty.textContent='还没有二维工程。点「＋ 新工程」开始绘制。'
     list.append(empty);return
   }
   const order=book.items.map((_,i)=>i).reverse()
@@ -509,7 +538,28 @@ function domainHome(){
       }
       domainHome()
     })
-    card.append(label,desc,info,controls);list.append(card)
+    card.append(label,desc,info,controls)
+    // Miniature of the saved profile, including arcs. It has no result field.
+    if(v.pts.length||v.round){
+      try{
+        const paths=F.edges(v).map(e=>[...F.sample(e),e.at(1)])
+        const points=paths.flat()
+        const extent=k=>[Math.min(...points.map(a=>a[k])),Math.max(...points.map(a=>a[k]))]
+        const [x,X]=extent(0),[y,Y]=extent(1)
+        const cv=document.createElement('canvas'),ctx=cv.getContext('2d')
+        cv.width=128;cv.height=112;cv.className='profile-thumb';cv.setAttribute('aria-hidden','true')
+        const z=Math.min(102/Math.max(.001,X-x),86/Math.max(.001,Y-y))
+        ctx.translate(64,56);ctx.scale(z,-z);ctx.translate(-(x+X)/2,-(y+Y)/2)
+        for(const [j,points] of paths.entries()){
+          if(!j||j>=v.pts.length)ctx.moveTo(...points[0])
+          for(const xy of points)ctx.lineTo(...xy)
+        }
+        if(v.closed){ctx.fillStyle='#54bbaa55';ctx.fill('evenodd')}
+        ctx.strokeStyle='#158b80';ctx.lineWidth=3/z;ctx.stroke()
+        card.prepend(cv)
+      }catch{} // An unfinished sketch must still open.
+    }
+    list.append(card)
   }
 }
 function startFree(){
@@ -529,8 +579,13 @@ function startFree(){
   document.getElementById('create').onclick=()=>{
     root.showModal()
     snap=true;wire=false
-    create('二维工程')
+    create()
   }
+  document.addEventListener('pocket-example',e=>{
+    const option=Array.from($('sample').options).find(o=>o.value===e.detail)
+    if(root.open||!option)return
+    root.showModal();$('sample').value=option.value;$('load').click()
+  })
   domainHome()
   // close events are queued. Commit the navigation before a reload or next open.
   function leave(){
@@ -542,7 +597,7 @@ function startFree(){
   click('exit',leave)
   click('new',()=>create())
   $('projects').onchange=safely(()=>activate(+$('projects').value))
-  click('load',()=>create($('sample').selectedOptions[0].dataset.originalLabel||$('sample').selectedOptions[0].text,F.example($('sample').value)))
+  click('load',()=>create($('sample').selectedOptions[0].text,F.example($('sample').value)))
   click('parse',propose)
   $('request').oninput=()=>$('patches').replaceChildren()
   click('fit',()=>{fit();draw();persist()})
@@ -555,6 +610,8 @@ function startFree(){
   }
   for(const b of all('[data-page]'))b.onclick=safely(()=>tab(b.dataset.page))
   shapeEvents();boundaryEvents();resultsEvents();touch()
+  document.addEventListener('pocket-theme',()=>{if(root.open&&p)draw()})
   new ResizeObserver(()=>{if(root.open&&p)draw()}).observe(board)
-  if(book.open&&parent===window)enter()
+  // A direct link or an explicit home action wins over an interrupted draft.
+  if(book.open&&parent===window&&!document.getElementById('projects')?.dataset.landing)enter()
 }

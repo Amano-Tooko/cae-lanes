@@ -29,9 +29,11 @@
 
 在浏览器里改载荷、划网格，直接试算二维开孔板或小型三维直杆。新版首页的偏心双孔板使用公开的合成几何，提供四级网格预计算回放，尚未收敛，仅供诊断。
 
-[**打开手机工程台**](https://amano-tooko.github.io/cae-lanes/pocket/) · [Android Beta 下载](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.8.1/CAE-Pocket-beta.apk) · [上手与复核](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/pocket/README.md)
+[**打开手机工程台**](https://amano-tooko.github.io/cae-lanes/pocket/) · [Android Beta 下载](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.9.0/CAE-Pocket-beta.apk) · [上手与复核](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/pocket/README.md)
 
-网页与 Android 支持中英文切换。[打开独立官网](https://caepocket.cn/?lang=zh)。**Android v0.8.1 Beta** 可直接覆盖安装官方 v0.8.0，请保留原应用与草稿。扫码或手动配对需 v0.8.1 工作站及已有私有隧道。仍用旧版请看 [v0.8.0 指南](https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.0/docs/pocket/README.md)。网页版在本机求解，多面耦合与几何非线性限工作站登记工况。
+[独立官网](https://caepocket.cn/?lang=zh) · [下载 Windows 工作站](https://github.com/Amano-Tooko/cae-lanes/releases/download/v0.9.0/CAE-Pocket-workstation.zip) · [安装与公开桁架样例](docs/pocket/WORKSTATION.md)
+
+网页可直接在本机试算。Android v0.9.0 Beta 支持从[正式 v0.8.1](https://github.com/Amano-Tooko/cae-lanes/releases/tag/v0.8.1) 覆盖升级，请先备份，保留旧应用数据。在可信局域网配对自己的电脑，即可用公开桁架练习改截面、划网格和定位冲突。远程商用求解需自备软件和许可，每单由电脑批准。
 
 [双模式试用说明](docs/pocket/DUAL.md) · [caepocket.cn 独立站路径与验收](docs/pocket/SITE-CN.md)
 
@@ -43,7 +45,7 @@
 
 前两张为 Android 14 模拟器离线实算。动图把轴拉示例改成横向载荷，放大静力位移，网格尚未收敛。
 
-> GitHub 源码为 v0.8.1，Android 为独立 Beta。下方安装命令沿用已发布的 PyPI 与 MCP Registry 版本 0.7.0。
+> GitHub 源码为 v0.9.0，Android 为独立 Beta。下方安装命令沿用已发布的 PyPI 与 MCP Registry 版本 0.7.0。
 
 [![cae-lanes · CalculiX · WebGL](https://raw.githubusercontent.com/Amano-Tooko/cae-lanes/main/docs/viewer/media/readme.gif)](https://amano-tooko.github.io/cae-lanes/?case=beam&lang=zh)
 
@@ -66,7 +68,7 @@
 <a id="responses"></a>
 ## 九个本机响应工况
 
-[交互查看九个工况的用途与命令](https://amano-tooko.github.io/cae-lanes/?guide=responses&lang=zh) · [准备结果与启动](https://github.com/Amano-Tooko/cae-lanes/blob/v0.8.1/docs/viewer/responses.md)
+[交互查看九个工况的用途与命令](https://amano-tooko.github.io/cae-lanes/?guide=responses&lang=zh) · [准备结果与启动](https://github.com/Amano-Tooko/cae-lanes/blob/v0.9.0/docs/viewer/responses.md)
 
 在线演示和基础安装可直接回放悬臂梁、开孔板。九个响应工况需要用对应的本机授权软件生成标准算例结果。公开包提供模板和复核代码，不含商业求解结果或许可证。
 
@@ -114,11 +116,11 @@ python -m cae_lanes.plate check --out demo_out/hole
 
 **4 · 接入智能体**
 
-在 Codex、DSH 或通用 MCP 客户端中设置 stdio 命令 <code>cae-lanes-mcp</code>，先调用 <code>cae_cases</code>。GitHub v0.8.1 源码提供 33 个工具（PyPI 0.7.0 提供 29 个），包括命令生成与结果复核。 [MCP](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/MCP-CLIENTS.md)
+在 Codex、DSH 或通用 MCP 客户端中设置 stdio 命令 <code>cae-lanes-mcp</code>，先调用 <code>cae_cases</code>。GitHub v0.9.0 源码提供 33 个工具（PyPI 0.7.0 提供 29 个），包括命令生成与结果复核。 [MCP](https://github.com/Amano-Tooko/cae-lanes/blob/main/docs/MCP-CLIENTS.md)
 
 **5 · Nastran 前处理与工况管理**
 
-在 v0.8.1 源码根目录运行以下预处理命令，检查[悬臂板模型](examples/bdf_cases/sample.bdf)，生成 SOL 400 瞬态工况，再转为 SOL 103 模态工况。检查和转换只需 Python 标准库，不会启动求解器。
+在 v0.9.0 源码根目录运行以下预处理命令，检查[悬臂板模型](examples/bdf_cases/sample.bdf)，生成 SOL 400 瞬态工况，再转为 SOL 103 模态工况。检查和转换只需 Python 标准库，不会启动求解器。
 
 **从零建模**　无需已有 BDF。编辑[板模型参数](examples/bdf_cases/plate.json)，在仓库根目录运行下列命令。省略 --options 时默认生成十阶 SOL 103。MCP 工具 `nastran_bdf_create` 接受 model 对象、output 路径和可选的 options 对象。
 
@@ -136,7 +138,7 @@ python -m cae_lanes.nastran_cases convert case400.bdf --options examples/bdf_cas
 
 可修改[瞬态参数](examples/bdf_cases/dynamic.json)或[模态参数](examples/bdf_cases/modal.json)。每次转换请指定新的输出文件名。转为模态工况时会移除时变载荷，请保留原瞬态文件。MCP 客户端可调用 `nastran_bdf_inspect` 和 `nastran_bdf_convert`。
 
-**从工程描述到求解结果**　需要本机 MSC Nastran 许可证及 NumPy、h5py。请从 v0.8.1 源码安装，设置 `CAE_NASTRAN_EXE`，在仓库根目录运行。
+**从工程描述到求解结果**　需要本机 MSC Nastran 许可证及 NumPy、h5py。请从 v0.9.0 源码安装，设置 `CAE_NASTRAN_EXE`，在仓库根目录运行。
 
 ~~~bash
 python -m cae_lanes.nastran_cases run examples/bdf_cases/beam.txt

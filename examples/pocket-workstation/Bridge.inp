@@ -1,0 +1,29 @@
+*Heading
+bare two-piece mesh, dimensions in millimetres
+*Part,name=Tile
+*Node
+1,0,0,0
+2,10,0,0
+3,10,10,0
+4,0,10,0
+5,0,0,10
+6,10,0,10
+7,10,10,10
+8,0,10,10
+*Element,type=C3D8,elset=CORE
+1,1,2,3,4,5,6,7,8
+*Nset,nset=FOOT
+1,2,3,4
+*Nset,nset=CAP,generate
+5,8,1
+*End Part
+*Assembly,name=Stack
+*Instance,name=LOWER,part=Tile
+*End Instance
+*Instance,name=UPPER,part=Tile
+0,0,10
+0,0,0,0,0,1,0
+*End Instance
+*Nset,nset=RIM,instance=UPPER
+5,6,7,8
+*End Assembly

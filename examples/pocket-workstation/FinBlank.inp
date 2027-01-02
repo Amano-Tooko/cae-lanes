@@ -1,0 +1,57 @@
+*Heading
+Folded mast study - mm N t s - meshed assembly, no steps or coupling points
+*Part, name=Vane
+*Node
+3,0,0,0
+12,40,0,0
+17,40,30,0
+27,0,30,0
+46,20,15,0
+*Element,type=S3
+10,3,12,46
+33,12,17,46
+36,17,27,46
+38,27,3,46
+*Elset,elset=Skin
+10,33,36,38
+*Nset,nset=Rail
+3,27
+*Nset,nset=Outboard
+12,17
+** Section: Cover
+*Shell Section,elset=Skin,material=Metal
+1.6,5
+*End Part
+*Part,name=Spar
+*Node
+2,0,0,0
+5,0,0,12
+8,0,0,24
+11,0,0,36
+*Element,type=B31
+103,2,5
+113,5,8
+122,8,11
+*Elset,elset=Tube
+103,113,122
+*Nset,nset=Seat
+2
+*Nset,nset=Tip
+8,11
+** Section: Pin
+*Beam Section,elset=Tube,material=Metal,section=CIRC
+1.
+1.,0.,0.
+*End Part
+*Assembly,name=Fixture
+*Instance,name=Leaf,part=Vane
+*End Instance
+*Instance,name=Pole,part=Spar
+20,15,0
+*End Instance
+*End Assembly
+*Material,name=Metal
+*Density
+7.8E-9
+*Elastic
+200000,0.3
