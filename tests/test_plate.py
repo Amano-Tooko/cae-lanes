@@ -60,6 +60,23 @@ class TestPlate(unittest.TestCase):
         for n, v in plate.recover(grid, ccx, False).items():
             self.assertAlmostEqual(abaqus[n][0], v[0])
 
+    def test_nonlinear_through_thickness_stress_recovery(self):
+        grid = {'tri': {42: [1, 2, 3, 4, 5, 6]}}
+        # Three in-plane points per layer; S11 in MPa, all other components zero.
+        # Weighted reference: (5 * 0 + 8 * 9 + 5 * 0) / 18 = 4 MPa.
+        # An unweighted mean would return 3 MPa instead.
+        stress = {
+            (42, 3 * k + j + 1): [s11, 0.0, 0.0, 0.0, 0.0, 0.0]
+            for k, s11 in enumerate((0.0, 9.0, 0.0))
+            for j in range(3)
+        }
+        corners = plate.recover(grid, stress, False)
+        self.assertEqual(set(corners), {1, 2, 3})
+        for n in (1, 2, 3):
+            with self.subTest(node=n):
+                self.assertAlmostEqual(corners[n][0], 4.0, delta=1e-12)
+                self.assertEqual(corners[n][1:], (0.0, 0.0))
+
     def test_bad_tables(self):
         grid = {'xy': {1: (0, 10)}, 'tri': {2: []}}
         text = 'displacements for set ALLN and time 1\n1 0 0 0\nforces for set XSYM and time 1\n1 -500 0 0\nstresses for set PLATE and time 1\n'
